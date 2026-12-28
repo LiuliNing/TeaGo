@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>TeaGo - 茶柜</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#404943",
+            "surface-container-high": "#eae8e3",
+            "on-tertiary-fixed": "#370c0f",
+            "inverse-on-surface": "#f2f1ec",
+            "tertiary-container": "#864b4b",
+            "on-tertiary-fixed-variant": "#6d3737",
+            "on-secondary-container": "#744600",
+            "secondary-fixed": "#ffddba",
+            "on-secondary": "#ffffff",
+            "surface-tint": "#326850",
+            "inverse-primary": "#99d3b5",
+            "surface-variant": "#e4e2dd",
+            "surface-container-low": "#f5f3ee",
+            "primary": "#134e37",
+            "on-primary-container": "#a7e1c3",
+            "on-primary-fixed": "#002114",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#ffb964",
+            "inverse-surface": "#30312e",
+            "on-primary-fixed-variant": "#17503a",
+            "on-background": "#1b1c19",
+            "surface-bright": "#fbf9f4",
+            "on-error": "#ffffff",
+            "on-tertiary-container": "#ffc7c5",
+            "background": "#fbf9f4",
+            "primary-fixed-dim": "#99d3b5",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#b5efd0",
+            "error": "#ba1a1a",
+            "surface-container": "#f0eee9",
+            "primary-container": "#2f664e",
+            "on-primary": "#ffffff",
+            "outline": "#707973",
+            "secondary": "#875300",
+            "secondary-container": "#fdb55e",
+            "surface-container-highest": "#e4e2dd",
+            "surface-dim": "#dbdad5",
+            "on-surface": "#1b1c19",
+            "surface": "#fbf9f4",
+            "tertiary": "#6a3435",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#663e00",
+            "error-container": "#ffdad6",
+            "tertiary-fixed": "#ffdad9",
+            "tertiary-fixed-dim": "#ffb3b2",
+            "on-secondary-fixed": "#2b1700",
+            "outline-variant": "#c0c9c2"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Noto Sans SC",
+              "Noto Sans",
+              "sans-serif"
+            ],
+            "display": [
+              "Noto Sans SC",
+              "Noto Sans",
+              "sans-serif"
+            ],
+            "body": [
+              "Noto Sans SC",
+              "Noto Sans",
+              "sans-serif"
+            ],
+            "label": [
+              "JetBrains Mono",
+              "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="max-w-[390px] mx-auto min-h-screen bg-background relative flex flex-col pb-28">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface/95 backdrop-blur-md flex justify-between items-center w-full px-4 py-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-2xl" style="font-variation-settings: 'FILL' 1;">eco</span>
+<h1 class="text-xl font-bold tracking-tight text-primary font-headline">TeaGo</h1>
+<span class="bg-surface-container-high text-on-surface-variant font-label text-xs font-medium px-2 py-0.5 rounded-full tabular-nums">18 款</span>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="搜索" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</button>
+<button aria-label="扫码同步" class="w-9 h-9 rounded-full flex items-center justify-center bg-primary-fixed/50 text-primary hover:bg-primary-fixed/80 active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">qr_code_scanner</span>
+</button>
+<button aria-label="切换视图" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150" id="view-toggle-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">grid_view</span>
+</button>
+</div>
+</header>
+<!-- Two-row Horizontal Scrollable Filter Chips -->
+<section class="px-4 pt-1 pb-3 space-y-2.5 bg-surface">
+<!-- Row 1: Status Pills -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="status-filters">
+<button class="filter-status-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-primary-container text-on-primary transition-colors active:scale-95" data-filter="all" type="button">全部</button>
+<button class="filter-status-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors active:scale-95 tabular-nums" data-filter="drinking" type="button">在喝 6</button>
+<button class="filter-status-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors active:scale-95 tabular-nums" data-filter="wishlist" type="button">种草 5</button>
+<button class="filter-status-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors active:scale-95 tabular-nums" data-filter="aging" type="button">存茶 3</button>
+<button class="filter-status-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors active:scale-95 tabular-nums" data-filter="finished" type="button">已喝完 4</button>
+<button class="filter-status-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors active:scale-95" data-filter="avoid" type="button">避雷</button>
+</div>
+<!-- Row 2: Six Tea Category Filter Chips -->
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="category-filters">
+<button class="filter-cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-primary-fixed text-on-primary-fixed transition-colors active:scale-95" data-cat="all" type="button">全部茶类</button>
+<button class="filter-cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:bg-surface-container transition-colors active:scale-95" data-cat="green" type="button">绿茶</button>
+<button class="filter-cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:bg-surface-container transition-colors active:scale-95" data-cat="white" type="button">白茶</button>
+<button class="filter-cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:bg-surface-container transition-colors active:scale-95" data-cat="yellow" type="button">黄茶</button>
+<button class="filter-cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:bg-surface-container transition-colors active:scale-95" data-cat="oolong" type="button">乌龙</button>
+<button class="filter-cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:bg-surface-container transition-colors active:scale-95" data-cat="black" type="button">红茶</button>
+<button class="filter-cat-btn shrink-0 px-3 py-1 rounded-full text-xs font-medium bg-surface-container-low border border-outline-variant/60 text-on-surface-variant hover:bg-surface-container transition-colors active:scale-95" data-cat="dark" type="button">黑茶</button>
+</div>
+</section>
+<!-- Main Tea Cabinet List -->
+<main class="px-4 pt-1 space-y-3 flex-1" id="tea-list">
+<!-- Card 1: 武夷山正岩老枞水仙 (乌龙) -->
+<article class="bg-surface-container-lowest border border-outline-variant/70 rounded-2xl p-3 shadow-sm flex items-start gap-3 hover:bg-surface-container-low/40 transition-colors cursor-pointer">
+<img class="w-[76px] h-[76px] rounded-xl object-cover shrink-0 bg-surface-container" data-alt="A close-up overhead photograph of dark roasted Wuyi rock oolong tea leaves beside a small white porcelain tasting cup filled with clear amber-gold tea liquor. The scene is set on a warm rice paper and natural linen surface, illuminated by soft diffused morning daylight. The aesthetic is serene, minimalist, and botanical, matching a Warm Paper and Celadon Chinese tea journal palette." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDhUD2PTR7dATCGoCXMeAarwDl6UtPuKYdQ9OrevExkXn5Yj0hxqC4rr2bkDFqMzPX42ijtlVURCkgREMgK-l25GnFtezG73xgTYfaSsf698UqhzllA0p9FNqmMxY8HaVgqIMmAkErJHI0oT2zSKW7oNZAAj-K5ZtYoHxKPkXVwBVK3ONCy9uhbRCgZFVgt-KwFPkz1E-0Hd0t0skeNRKXItvVJxO7yodTjeHGBsEgU3rlTteh-bAuOhHSCQ9qMb9M"/>
+<div class="flex-1 min-w-0 flex flex-col gap-1">
+<div class="flex items-center gap-1.5">
+<h2 class="text-[15px] font-bold text-on-surface truncate">武夷山正岩老枞水仙</h2>
+<span class="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-secondary-fixed/70 text-on-secondary-fixed-variant">乌龙</span>
+</div>
+<p class="font-label text-[11px] text-on-surface-variant truncate tabular-nums">海堤 · 武夷山 · 2025 · GB/T 18745</p>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-label text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-surface-container text-on-surface tabular-nums">¥1.65/g · 余 35g</span>
+</div>
+<div class="flex flex-wrap gap-1 mt-1">
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant">兰花香</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant">焙火香</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant">岩韵</span>
+</div>
+</div>
+<div class="shrink-0 flex flex-col items-end gap-1.5">
+<div class="px-2 py-1 rounded-lg bg-primary-fixed/50 text-primary text-right">
+<span class="block text-[9px] leading-tight opacity-85">国标</span>
+<span class="font-label text-xs font-semibold tabular-nums">89.5</span>
+</div>
+<div class="px-2 py-1 rounded-lg bg-secondary-fixed/60 text-secondary text-right">
+<span class="block text-[9px] leading-tight opacity-85">喜爱</span>
+<span class="font-label text-xs font-semibold tabular-nums">92</span>
+</div>
+</div>
+</article>
+<!-- Card 2: 西湖明前龙井 (绿茶) -->
+<article class="bg-surface-container-lowest border border-outline-variant/70 rounded-2xl p-3 shadow-sm flex items-start gap-3 hover:bg-surface-container-low/40 transition-colors cursor-pointer">
+<img class="w-[76px] h-[76px] rounded-xl object-cover shrink-0 bg-surface-container" data-alt="A serene macro photograph of fresh flat emerald-green West Lake Longjing green tea leaves next to a clear glass cup of pale jade-green tea infusion. Placed on a warm off-white rice paper background with soft natural window light. Minimalist modern Chinese tea journal aesthetic with crisp textures and calm celadon green tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDyNc-PkY38fz7Z1vcvw3NGffW4D_Q6yJgW5ETiu3grHL13GDVtrfZ9tvACkrC5RsD2fWMPBMhtm3wgDyv3_7pvsR9TJGGgbPXPlA_JChiwj6aEOcXdy26IFJ7mt2I-WnmxZnxVuxk5xN8nj5tkG9Gau1z3r3R0w7v1TDr5-bsRwnW-ifFD9zxFFd15BqpR-OSlMaqzhiIaB8vY9BgAyP4Tu9_yKl00cVed97ZzgdRrMGTaqzpedFBIjMNg8OxTlaA"/>
+<div class="flex-1 min-w-0 flex flex-col gap-1">
+<div class="flex items-center gap-1.5">
+<h2 class="text-[15px] font-bold text-on-surface truncate">西湖明前龙井</h2>
+<span class="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-primary-fixed/60 text-primary">绿茶</span>
+</div>
+<p class="font-label text-[11px] text-on-surface-variant truncate tabular-nums">贡牌 · 杭州西湖 · 2025 · GB/T 18650</p>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-label text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-surface-container text-on-surface tabular-nums">¥3.20/g · 余 50g</span>
+</div>
+<div class="flex flex-wrap gap-1 mt-1">
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant">豆香</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant">鲜爽</span>
+</div>
+</div>
+<div class="shrink-0 flex flex-col items-end gap-1.5">
+<div class="px-2 py-1 rounded-lg bg-primary-fixed/50 text-primary text-right">
+<span class="block text-[9px] leading-tight opacity-85">国标</span>
+<span class="font-label text-xs font-semibold tabular-nums">91.0</span>
+</div>
+<div class="px-2 py-1 rounded-lg bg-secondary-fixed/60 text-secondary text-right">
+<span class="block text-[9px] leading-tight opacity-85">喜爱</span>
+<span class="font-label text-xs font-semibold tabular-nums">95</span>
+</div>
+</div>
+</article>
+<!-- Card 3: 福鼎老白茶寿眉 (白茶 - 种草待评) -->
+<article class="bg-surface-container-lowest border border-outline-variant/70 rounded-2xl p-3 shadow-sm flex items-start gap-3 hover:bg-surface-container-low/40 transition-colors cursor-pointer">
+<img class="w-[76px] h-[76px] rounded-xl object-cover shrink-0 bg-surface-container" data-alt="A calm overhead photograph of aged Fuding Shoumei white tea cake fragments with silvery-olive and warm brown leaves beside a celadon porcelain gaiwan. Resting on a warm cream rice paper mat under soft, even studio lighting. Clean botanical field-guide style with warm neutral and celadon tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAnMjhzegvzpYJiGtuPObYf2acN22fTveXD9Bjg9JWukK55dsQWP5x_AESNakQNffiiVRZSst2uL-Glk6EeZaOHMJ12SPr3fOW41FUgLtwb-BdYnLo3rI-K6TLYFPqU1eHtSk1a3MDFRoSizURaMc2Yq5wEz4-Ksk9iZxWDb5luZI6_vh4gNrD9qE-t4uduEnVESHdWPbV4gC4g5Dn_SZk9hQdOjoWLjdSeevuGDPR4PhHJ2LFXKzZ06CQs90v3-sA"/>
+<div class="flex-1 min-w-0 flex flex-col gap-1">
+<div class="flex items-center gap-1.5">
+<h2 class="text-[15px] font-bold text-on-surface truncate">福鼎老白茶寿眉</h2>
+<span class="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-surface-container-high text-on-surface-variant">白茶</span>
+</div>
+<p class="font-label text-[11px] text-on-surface-variant truncate tabular-nums">品品香 · 福鼎 · 2021 · GB/T 22291</p>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-label text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-surface-container text-on-surface tabular-nums">¥0.85/g · 300g</span>
+</div>
+<div class="flex flex-wrap gap-1 mt-1">
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant">枣香</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant">药香</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant">甘醇</span>
+</div>
+</div>
+<div class="shrink-0 flex flex-col items-end">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container text-on-surface-variant text-[11px] font-medium">待评</span>
+</div>
+</article>
+<!-- Card 4: 凤庆古树滇红 (红茶) -->
+<article class="bg-surface-container-lowest border border-outline-variant/70 rounded-2xl p-3 shadow-sm flex items-start gap-3 hover:bg-surface-container-low/40 transition-colors cursor-pointer">
+<img class="w-[76px] h-[76px] rounded-xl object-cover shrink-0 bg-surface-container" data-alt="A refined overhead photograph of golden-tipped Yunnan Dianhong black tea leaves next to a white porcelain cup holding luminous amber-red tea liquor. Set on a warm rice paper and pale wood surface with soft natural daylight. Modern Chinese tea journal aesthetic, clean composition, high whitespace." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBpgTRu5tdWoxKfW_t7WgmzgSPUFD-Ym2RWXRscqoiUvmjdVwxPb5VXzVDqNj-pSjoH0ceebCzrRbDFpz7Tt26YQ10y1SfFK1jFPSjfDG1kxE6PneMYcBtVXSSgy5Mr98ri8TU_zK0DK5lV09JS98_foQMV_a5SIGTDxf28iNf3Ta6C0x991P_stRbm9sAEOlm8qNEBj9pLZvDDuoY8RZO_fxrBvFiu2FaDMpDq7Gko8scX7mDzbaYPYgxgaM6Uw_g"/>
+<div class="flex-1 min-w-0 flex flex-col gap-1">
+<div class="flex items-center gap-1.5">
+<h2 class="text-[15px] font-bold text-on-surface truncate">凤庆古树滇红</h2>
+<span class="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-tertiary-fixed/70 text-tertiary">红茶</span>
+</div>
+<p class="font-label text-[11px] text-on-surface-variant truncate tabular-nums">凤牌 · 临沧凤庆 · 2024 · GB/T 13738.2</p>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-label text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-surface-container text-on-surface tabular-nums">¥1.10/g · 余 80g</span>
+</div>
+<div class="flex flex-wrap gap-1 mt-1">
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant">蜜香</span>
+<span class="text-[10px] px-1.5 py-0.5 rounded bg-surface-container-low text-on-surface-variant">焦糖甜</span>
+</div>
+</div>
+<div class="shrink-0 flex flex-col items-end gap-1.5">
+<div class="px-2 py-1 rounded-lg bg-primary-fixed/50 text-primary text-right">
+<span class="block text-[9px] leading-tight opacity-85">国标</span>
+<span class="font-label text-xs font-semibold tabular-nums">88.0</span>
+</div>
+<div class="px-2 py-1 rounded-lg bg-secondary-fixed/60 text-secondary text-right">
+<span class="block text-[9px] leading-tight opacity-85">喜爱</span>
+<span class="font-label text-xs font-semibold tabular-nums">90</span>
+</div>
+</div>
+</article>
+</main>
+<!-- Floating Action Button (+ 记一款茶) -->
+<div class="fixed bottom-20 right-4 z-40 max-w-[390px]">
+<button class="flex items-center gap-1.5 bg-primary-container text-on-primary px-4 py-3 rounded-full shadow-md hover:bg-primary active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span class="text-sm font-semibold tracking-wide">记一款茶</span>
+</button>
+</div>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto z-50 bg-surface-container-lowest shadow-sm flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center bg-primary-fixed dark:bg-primary-container text-on-primary-fixed dark:text-on-primary-container rounded-full px-4 py-1.5 active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">inventory_2</span>
+<span class="font-body text-xs font-medium mt-0.5">茶柜</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-1.5 hover:bg-surface-container-low rounded-full active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">edit_note</span>
+<span class="font-body text-xs mt-0.5">记茶</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-1.5 hover:bg-surface-container-low rounded-full active:scale-95 transition-transform duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">menu_book</span>
+<span class="font-body text-xs mt-0.5">茶谱</span>
+</a>
+</nav>
+</div>
+<script>
+    // Interactive filter pill selection
+    document.querySelectorAll('.filter-status-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-status-btn').forEach(b => {
+          b.classList.remove('bg-primary-container', 'text-on-primary');
+          b.classList.add('bg-surface-container', 'text-on-surface-variant');
+        });
+        btn.classList.remove('bg-surface-container', 'text-on-surface-variant');
+        btn.classList.add('bg-primary-container', 'text-on-primary');
+      });
+    });
+
+    document.querySelectorAll('.filter-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-cat-btn').forEach(b => {
+          b.classList.remove('bg-primary-fixed', 'text-on-primary-fixed');
+          b.classList.add('bg-surface-container-low', 'border', 'border-outline-variant/60', 'text-on-surface-variant');
+        });
+        btn.classList.remove('bg-surface-container-low', 'border', 'border-outline-variant/60', 'text-on-surface-variant');
+        btn.classList.add('bg-primary-fixed', 'text-on-primary-fixed');
+      });
+    });
+  </script>
+</body></html>

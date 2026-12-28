@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>新建茶卡 - TeaGo</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#dbdad5",
+            "surface-container-lowest": "#ffffff",
+            "inverse-on-surface": "#f2f1ec",
+            "surface-container-high": "#eae8e3",
+            "on-secondary-fixed-variant": "#663e00",
+            "surface-bright": "#fbf9f4",
+            "on-primary-fixed-variant": "#17503a",
+            "inverse-surface": "#30312e",
+            "tertiary": "#6a3435",
+            "tertiary-container": "#864b4b",
+            "surface-container-low": "#f5f3ee",
+            "on-error-container": "#93000a",
+            "surface-container-highest": "#e4e2dd",
+            "tertiary-fixed": "#ffdad9",
+            "on-error": "#ffffff",
+            "outline": "#707973",
+            "on-secondary-container": "#744600",
+            "outline-variant": "#c0c9c2",
+            "on-primary-container": "#a7e1c3",
+            "primary": "#134e37",
+            "primary-fixed": "#b5efd0",
+            "surface": "#fbf9f4",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed": "#002114",
+            "on-surface-variant": "#404943",
+            "surface-variant": "#e4e2dd",
+            "secondary-fixed": "#ffddba",
+            "on-secondary-fixed": "#2b1700",
+            "on-tertiary-fixed-variant": "#6d3737",
+            "on-background": "#1b1c19",
+            "on-surface": "#1b1c19",
+            "on-primary": "#ffffff",
+            "secondary-fixed-dim": "#ffb964",
+            "on-tertiary-fixed": "#370c0f",
+            "tertiary-fixed-dim": "#ffb3b2",
+            "inverse-primary": "#99d3b5",
+            "on-tertiary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface-tint": "#326850",
+            "surface-container": "#f0eee9",
+            "primary-container": "#2f664e",
+            "error-container": "#ffdad6",
+            "primary-fixed-dim": "#99d3b5",
+            "background": "#fbf9f4",
+            "on-tertiary-container": "#ffc7c5",
+            "secondary": "#875300",
+            "secondary-container": "#fdb55e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Noto Sans",
+              "Noto Sans SC",
+              "sans-serif"
+            ],
+            "display": [
+              "Noto Sans",
+              "Noto Sans SC",
+              "sans-serif"
+            ],
+            "body": [
+              "Noto Sans",
+              "Noto Sans SC",
+              "sans-serif"
+            ],
+            "label": [
+              "JetBrains Mono",
+              "monospace"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Noto Sans', 'Noto Sans SC', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Hide scrollbar for horizontal chips if needed */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Mobile Viewport Container (390x844 reference) -->
+<div class="max-w-[390px] mx-auto min-h-screen bg-surface flex flex-col relative shadow-sm">
+<!-- Clean Top Bar (No border-b per Shell Border Ban; subtle tonal shift & shadow) -->
+<header class="sticky top-0 z-40 bg-surface/95 backdrop-blur-md px-4 py-3.5 flex items-center justify-between shadow-sm">
+<div class="w-9"></div>
+<h1 class="font-headline text-lg font-bold tracking-tight text-on-surface">新建茶卡</h1>
+<button aria-label="关闭" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+</header>
+<!-- Main Scrollable Form Content -->
+<main class="flex-1 px-4 pt-3 pb-28 space-y-4">
+<!-- Top 5-way Segmented Status Control -->
+<section aria-label="茶品状态">
+<div class="bg-surface-container p-1 rounded-xl grid grid-cols-5 gap-1 border border-outline-variant/40" id="status-segmented">
+<button class="status-btn py-2 px-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all duration-150" data-status="种草" type="button">
+            种草
+          </button>
+<button class="status-btn py-2 px-1 rounded-lg text-xs font-semibold bg-primary-container text-on-primary shadow-sm transition-all duration-150" data-status="在喝" type="button">
+            在喝
+          </button>
+<button class="status-btn py-2 px-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all duration-150" data-status="存茶" type="button">
+            存茶
+          </button>
+<button class="status-btn py-2 px-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all duration-150" data-status="已喝完" type="button">
+            已喝完
+          </button>
+<button class="status-btn py-2 px-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all duration-150" data-status="避雷" type="button">
+            避雷
+          </button>
+</div>
+</section>
+<!-- Card 1: 基础信息 -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 p-4 shadow-sm space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-sm font-bold text-on-surface tracking-tight flex items-center gap-1.5">
+<span class="w-1.5 h-3.5 rounded-full bg-primary-container inline-block"></span>
+            基础信息
+          </h2>
+<span class="text-[11px] text-on-surface-variant font-label">01</span>
+</div>
+<!-- Tea Name Input -->
+<div class="space-y-1.5">
+<label class="block text-xs font-medium text-on-surface-variant" for="tea-name">茶品名称 <span class="text-error">*</span></label>
+<input class="w-full rounded-xl bg-surface-container-low border border-outline-variant/60 px-3.5 py-2.5 text-sm font-medium text-on-surface placeholder:text-on-surface-variant/50 focus:bg-surface-container-lowest focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="tea-name" placeholder="输入茶品全称或俗称" type="text" value="武夷山正岩老枞水仙"/>
+</div>
+<!-- 2x3 Visual Tile Grid for 6 Chinese Tea Types -->
+<div class="space-y-2">
+<label class="block text-xs font-medium text-on-surface-variant">六大茶类</label>
+<div class="grid grid-cols-3 gap-2" id="tea-category-grid">
+<!-- 绿茶 -->
+<button class="tea-cat-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-outline-variant/50 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150" data-category="绿茶" type="button">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="text-xs font-medium">绿茶</span>
+</button>
+<!-- 白茶 -->
+<button class="tea-cat-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-outline-variant/50 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150" data-category="白茶" type="button">
+<span class="w-2 h-2 rounded-full bg-outline"></span>
+<span class="text-xs font-medium">白茶</span>
+</button>
+<!-- 黄茶 -->
+<button class="tea-cat-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-outline-variant/50 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150" data-category="黄茶" type="button">
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+<span class="text-xs font-medium">黄茶</span>
+</button>
+<!-- 乌龙茶 (Selected by default) -->
+<button class="tea-cat-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border-2 border-primary-container bg-secondary-fixed/50 text-on-surface font-semibold shadow-sm transition-all duration-150" data-category="乌龙茶" type="button">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="text-xs font-semibold">乌龙茶</span>
+</button>
+<!-- 红茶 -->
+<button class="tea-cat-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-outline-variant/50 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150" data-category="红茶" type="button">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="text-xs font-medium">红茶</span>
+</button>
+<!-- 黑茶 -->
+<button class="tea-cat-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-outline-variant/50 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150" data-category="黑茶" type="button">
+<span class="w-2 h-2 rounded-full bg-on-surface"></span>
+<span class="text-xs font-medium">黑茶</span>
+</button>
+</div>
+</div>
+<!-- Brand, Origin, Harvest Year -->
+<div class="grid grid-cols-2 gap-3 pt-1">
+<div class="space-y-1.5">
+<label class="block text-xs font-medium text-on-surface-variant" for="tea-brand">品牌 / 制茶师</label>
+<input class="w-full rounded-xl bg-surface-container-low border border-outline-variant/60 px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:bg-surface-container-lowest focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="tea-brand" placeholder="如：戏球名茶" type="text"/>
+</div>
+<div class="space-y-1.5">
+<label class="block text-xs font-medium text-on-surface-variant" for="tea-origin">产地</label>
+<input class="w-full rounded-xl bg-surface-container-low border border-outline-variant/60 px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:bg-surface-container-lowest focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="tea-origin" placeholder="如：福建武夷山" type="text"/>
+</div>
+</div>
+<div class="space-y-1.5">
+<label class="block text-xs font-medium text-on-surface-variant" for="tea-year">采摘 / 生产年份</label>
+<div class="relative">
+<input class="w-full rounded-xl bg-surface-container-low border border-outline-variant/60 px-3 py-2 text-sm font-label tabular-nums text-on-surface placeholder:text-on-surface-variant/50 focus:bg-surface-container-lowest focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="tea-year" placeholder="2025" type="number" value="2025"/>
+<span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-on-surface-variant">年</span>
+</div>
+</div>
+</section>
+<!-- Card 2: 执行标准与等级 -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 p-4 shadow-sm space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-sm font-bold text-on-surface tracking-tight flex items-center gap-1.5">
+<span class="w-1.5 h-3.5 rounded-full bg-primary-container inline-block"></span>
+            执行标准与等级
+          </h2>
+<span class="text-[11px] text-on-surface-variant font-label">02</span>
+</div>
+<!-- Quick-select GB Chips -->
+<div class="space-y-2">
+<label class="block text-xs font-medium text-on-surface-variant">常用国标快选</label>
+<div class="flex flex-wrap gap-1.5" id="gb-chips">
+<button class="gb-chip px-2.5 py-1.5 rounded-lg text-[11px] font-label tabular-nums border border-primary-container bg-primary-fixed/40 text-primary font-semibold transition-all duration-150" data-gb="GB/T 18745" type="button">
+              GB/T 18745 岩茶
+            </button>
+<button class="gb-chip px-2.5 py-1.5 rounded-lg text-[11px] font-label tabular-nums border border-outline-variant/60 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150" data-gb="GB/T 19598" type="button">
+              GB/T 19598 铁观音
+            </button>
+<button class="gb-chip px-2.5 py-1.5 rounded-lg text-[11px] font-label tabular-nums border border-outline-variant/60 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150" data-gb="GB/T 30357.6" type="button">
+              GB/T 30357.6 单丛
+            </button>
+<button class="gb-chip px-2.5 py-1.5 rounded-lg text-[11px] font-label tabular-nums border border-outline-variant/60 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150" data-gb="GB/T 18650" type="button">
+              GB/T 18650 龙井
+            </button>
+<button class="gb-chip px-2.5 py-1.5 rounded-lg text-[11px] font-label tabular-nums border border-outline-variant/60 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150" data-gb="GB/T 22111" type="button">
+              GB/T 22111 普洱
+            </button>
+</div>
+</div>
+<!-- Manual GB Standard Input -->
+<div class="space-y-1.5">
+<label class="block text-xs font-medium text-on-surface-variant" for="gb-input">执行标准号</label>
+<input class="w-full rounded-xl bg-surface-container-low border border-outline-variant/60 px-3.5 py-2 text-sm font-label tabular-nums text-on-surface placeholder:text-on-surface-variant/50 focus:bg-surface-container-lowest focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="gb-input" placeholder="手动输入标准号，如 GB/T 18745" type="text" value="GB/T 18745"/>
+</div>
+<!-- Grade Chips -->
+<div class="space-y-2">
+<label class="block text-xs font-medium text-on-surface-variant">产品等级</label>
+<div class="grid grid-cols-3 gap-2" id="grade-chips">
+<button class="grade-chip py-2 rounded-xl text-xs font-semibold border border-primary-container bg-primary-fixed/40 text-primary transition-all duration-150" data-grade="特级" type="button">
+              特级
+            </button>
+<button class="grade-chip py-2 rounded-xl text-xs font-medium border border-outline-variant/60 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150" data-grade="一级" type="button">
+              一级
+            </button>
+<button class="grade-chip py-2 rounded-xl text-xs font-medium border border-outline-variant/60 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150" data-grade="二级" type="button">
+              二级
+            </button>
+</div>
+</div>
+</section>
+<!-- Card 3: 购入与成本 -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/60 p-4 shadow-sm space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="text-sm font-bold text-on-surface tracking-tight flex items-center gap-1.5">
+<span class="w-1.5 h-3.5 rounded-full bg-secondary inline-block"></span>
+            购入与成本
+          </h2>
+<span class="text-[11px] text-on-surface-variant font-label">03</span>
+</div>
+<!-- Price & Weight Side by Side -->
+<div class="grid grid-cols-2 gap-3">
+<div class="space-y-1.5">
+<label class="block text-xs font-medium text-on-surface-variant" for="tea-price">购入总价</label>
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-label text-on-surface-variant">¥</span>
+<input class="w-full rounded-xl bg-surface-container-low border border-outline-variant/60 pl-7 pr-3 py-2 text-sm font-label font-medium tabular-nums text-on-surface focus:bg-surface-container-lowest focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="tea-price" placeholder="0" step="0.01" type="number" value="165"/>
+</div>
+</div>
+<div class="space-y-1.5">
+<label class="block text-xs font-medium text-on-surface-variant" for="tea-weight">净含量</label>
+<div class="relative">
+<input class="w-full rounded-xl bg-surface-container-low border border-outline-variant/60 pl-3 pr-7 py-2 text-sm font-label font-medium tabular-nums text-on-surface focus:bg-surface-container-lowest focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="tea-weight" placeholder="0" step="1" type="number" value="100"/>
+<span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-label text-on-surface-variant">g</span>
+</div>
+</div>
+</div>
+<!-- Live Highlighted Monospace Unit-Cost Banner -->
+<div class="rounded-xl bg-secondary-fixed/40 border border-secondary-fixed-dim/50 px-3.5 py-2.5 flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-secondary">
+<span class="material-symbols-outlined text-[18px]">calculate</span>
+<span class="text-xs font-medium">单泡成本估算</span>
+</div>
+<p class="text-xs font-label font-semibold tabular-nums text-on-secondary-fixed" id="unit-cost-banner">
+            折合 ¥1.65/g · 约 ¥8.25/泡
+          </p>
+</div>
+</section>
+</main>
+<!-- Fixed Bottom White Bar with Primary CTA -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-40 bg-surface-container-lowest/95 backdrop-blur-md px-4 py-3 shadow-lg">
+<button class="w-full py-3.5 rounded-xl bg-primary-container text-on-primary font-semibold text-sm tracking-wide shadow-sm hover:bg-primary active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2" id="save-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span>保存茶卡</span>
+</button>
+</div>
+</div>
+<script>
+    // 1. 5-way Segmented Status Control
+    const statusBtns = document.querySelectorAll('.status-btn');
+    statusBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        statusBtns.forEach(b => {
+          b.className = 'status-btn py-2 px-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-on-surface transition-all duration-150';
+        });
+        btn.className = 'status-btn py-2 px-1 rounded-lg text-xs font-semibold bg-primary-container text-on-primary shadow-sm transition-all duration-150';
+      });
+    });
+
+    // 2. 6 Tea Categories 2x3 Grid
+    const catBtns = document.querySelectorAll('.tea-cat-btn');
+    catBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        catBtns.forEach(b => {
+          b.className = 'tea-cat-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-outline-variant/50 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150';
+          b.querySelector('span:last-child').classList.remove('font-semibold');
+        });
+        btn.className = 'tea-cat-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border-2 border-primary-container bg-secondary-fixed/50 text-on-surface font-semibold shadow-sm transition-all duration-150';
+        btn.querySelector('span:last-child').classList.add('font-semibold');
+      });
+    });
+
+    // 3. GB Standard Quick-select Chips
+    const gbChips = document.querySelectorAll('.gb-chip');
+    const gbInput = document.getElementById('gb-input');
+    gbChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        gbChips.forEach(c => {
+          c.className = 'gb-chip px-2.5 py-1.5 rounded-lg text-[11px] font-label tabular-nums border border-outline-variant/60 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150';
+        });
+        chip.className = 'gb-chip px-2.5 py-1.5 rounded-lg text-[11px] font-label tabular-nums border border-primary-container bg-primary-fixed/40 text-primary font-semibold transition-all duration-150';
+        gbInput.value = chip.dataset.gb;
+      });
+    });
+
+    // 4. Grade Chips
+    const gradeChips = document.querySelectorAll('.grade-chip');
+    gradeChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        gradeChips.forEach(c => {
+          c.className = 'grade-chip py-2 rounded-xl text-xs font-medium border border-outline-variant/60 bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-all duration-150';
+        });
+        chip.className = 'grade-chip py-2 rounded-xl text-xs font-semibold border border-primary-container bg-primary-fixed/40 text-primary transition-all duration-150';
+      });
+    });
+
+    // 5. Live Unit-Cost Calculation (assuming 5g per brew)
+    const priceInput = document.getElementById('tea-price');
+    const weightInput = document.getElementById('tea-weight');
+    const costBanner = document.getElementById('unit-cost-banner');
+
+    function updateUnitCost() {
+      const price = parseFloat(priceInput.value) || 0;
+      const weight = parseFloat(weightInput.value) || 0;
+      if (weight > 0) {
+        const perGram = price / weight;
+        const perBrew = perGram * 5;
+        costBanner.textContent = `折合 ¥${perGram.toFixed(2)}/g · 约 ¥${perBrew.toFixed(2)}/泡`;
+      } else {
+        costBanner.textContent = '折合 ¥0.00/g · 约 ¥0.00/泡';
+      }
+    }
+
+    priceInput.addEventListener('input', updateUnitCost);
+    weightInput.addEventListener('input', updateUnitCost);
+  </script>
+</body></html>

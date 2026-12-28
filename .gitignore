@@ -1,0 +1,58 @@
+# IDE / editor
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/tasks.json
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local configuration and secrets
+local.properties
+*.keystore
+*.jks
+*.p12
+*.pem
+.env
+.env.*
+!.env.example
+
+# Root Gradle / Kotlin build output
+.gradle/
+.kotlin/
+build/
+teago-app/.gradle/
+teago-app/.kotlin/
+teago-app/build/
+teago-app/app/build/
+
+# Gradle wrapper downloaded distributions
+gradle/wrapper/gradle-*-bin.zip
+gradle/wrapper/gradle-*-all.zip
+
+# Root test and coverage output
+coverage/
+htmlcov/
+*.ec
+*.exec
+*.prof
+*.profm
+
+# Node / Obsidian plugin build artifacts
+node_modules/
+teago-ob-plugin/node_modules/
+teago-ob-plugin/main.js
+teago-ob-plugin/dist/
+*.log
+
+# Local AI/tooling caches
+.reasonix/
+.understand-anything/
+.codex/
+.agents/*
+!.agents/skills/
+!.agents/skills/**

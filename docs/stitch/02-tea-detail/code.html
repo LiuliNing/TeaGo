@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>TeaGo - 茶品详情</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Noto+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "background": "#fbf9f4",
+            "on-primary": "#ffffff",
+            "surface-container-highest": "#e4e2dd",
+            "primary": "#134e37",
+            "on-primary-container": "#a7e1c3",
+            "on-tertiary-container": "#ffc7c5",
+            "outline-variant": "#c0c9c2",
+            "on-secondary-fixed": "#2b1700",
+            "on-primary-fixed": "#002114",
+            "tertiary-fixed-dim": "#ffb3b2",
+            "on-background": "#1b1c19",
+            "surface-container-high": "#eae8e3",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "secondary-fixed-dim": "#ffb964",
+            "on-primary-fixed-variant": "#17503a",
+            "on-tertiary-fixed": "#370c0f",
+            "inverse-on-surface": "#f2f1ec",
+            "on-surface": "#1b1c19",
+            "on-secondary-fixed-variant": "#663e00",
+            "surface": "#fbf9f4",
+            "error-container": "#ffdad6",
+            "primary-container": "#2f664e",
+            "secondary-container": "#fdb55e",
+            "tertiary-container": "#864b4b",
+            "primary-fixed": "#b5efd0",
+            "inverse-surface": "#30312e",
+            "surface-bright": "#fbf9f4",
+            "inverse-primary": "#99d3b5",
+            "tertiary-fixed": "#ffdad9",
+            "on-error": "#ffffff",
+            "surface-dim": "#dbdad5",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "surface-container": "#f0eee9",
+            "surface-variant": "#e4e2dd",
+            "surface-tint": "#326850",
+            "surface-container-low": "#f5f3ee",
+            "on-tertiary-fixed-variant": "#6d3737",
+            "outline": "#707973",
+            "on-surface-variant": "#404943",
+            "tertiary": "#6a3435",
+            "primary-fixed-dim": "#99d3b5",
+            "secondary-fixed": "#ffddba",
+            "secondary": "#875300",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-container": "#744600"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Noto Sans",
+              "Noto Sans SC"
+            ],
+            "display": [
+              "Noto Sans",
+              "Noto Sans SC"
+            ],
+            "body": [
+              "Noto Sans",
+              "Noto Sans SC"
+            ],
+            "label": [
+              "JetBrains Mono"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Noto Sans SC', 'Noto Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container-high text-on-background antialiased">
+<div class="max-w-[390px] mx-auto min-h-screen bg-background relative shadow-xl overflow-x-hidden pb-24">
+<!-- 1. Top 240dp Full-Width Hero Tea Photo Carousel -->
+<section class="relative w-full h-[240px] bg-surface-container overflow-hidden">
+<!-- Carousel Slides -->
+<div class="w-full h-full relative" id="hero-carousel">
+<div class="hero-slide absolute inset-0 w-full h-full transition-opacity duration-300 opacity-100" data-index="0">
+<img class="w-full h-full object-cover" data-alt="Close-up macro photography of dry Wuyi rock oolong tea leaves, Lao Cong Shui Xian, twisted dark-brown and charcoal-roasted strips with subtle frost bloom, resting on a warm off-white handmade rice paper surface. Soft natural morning window light, serene botanical field-guide aesthetic, clean warm rice paper and celadon palette, high detail." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAY1c6UgqjkbRNXJFgMnDPEahkXuKapxc6o0YPXBhWKLUs9_4yAS0ZKzbsvKuuRrbAAkwYkql8Ef9aYvufpYpTnAdusFn5U1AwWeonp3sayamQUSkWUlMNg3pI1QKW3lam-T-ZucHTxgyE1r_dhEXnDUYEpq_moAQ5r_ZlSa-Ae80cfsefqirGexDJEYi6443CY7GMO-xrtDRQ7YhwmkMwksf3J3mYbDTCZlRFpJPt7viRd32XSV3zOTpI0WkCoqyE"/>
+</div>
+<div class="hero-slide absolute inset-0 w-full h-full transition-opacity duration-300 opacity-0 pointer-events-none" data-index="1">
+<img class="w-full h-full object-cover" data-alt="Overhead angled shot of a clear celadon-rimmed porcelain teacup filled with bright amber-orange Wuyi rock oolong tea liquor, subtle steam rising, resting on a warm rice paper table. Soft diffused natural daylight, serene modern Chinese tea journal aesthetic, crisp focus, warm paper and celadon tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDa_Gb8PuEOXlDSZvHL2cdifWHVMj8Khi-iEgJaxhvM-Uo852Rm7qqUP5lYyzL0qFnZjbagKvfPgNdmtV0r0YeZ-Ywqv11C_jktPoEjbTcYXhBIhB3lLTKfui60XBmlpxsIBXXRq-aML0CDj2XJSnbWgv6koyOMP89w_13Il3CzAet81b8tSrQqdBolhv-ISYut_uf1nDKCnhd0WkrqpXcYJ4Td1y_I-Y3GWvYppBUtj96eTzTEgvN1Ld8XBGBnCbo"/>
+</div>
+<div class="hero-slide absolute inset-0 w-full h-full transition-opacity duration-300 opacity-0 pointer-events-none" data-index="2">
+<img class="w-full h-full object-cover" data-alt="Macro photograph of brewed wet Wuyi rock oolong tea leaves, showing thick, supple, olive-green leaves with classic red-edged bruising from traditional roasting, spread on a white porcelain tasting tray. Clean bright natural lighting, warm rice paper background, botanical field-guide style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDrdbGi8TmQjb32Lej8ww75zvaS0kpYhOJlx7_sy-kCoMRg_as-v13E3N-An9jgs4Hz1NLBCEklOs4Q6WxLCaGARUWrj_c961xkFPWAMneLwmQQ_FEekbt2r_3D4uzBqvenjSD4TOz2xLB95BOcf64ERiBYi22g-Wmn88st9Egxe3QF0-NJxkVJIlbCsqvyIHlzx630G_h8yaWcH6Na-HXPUpA4bORkPRn0WuCN2P57_q5mMONnzcPrAm1h-2qylyk"/>
+</div>
+</div>
+<!-- Subtle gradient overlay for legibility -->
+<div class="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-on-background/30 to-transparent pointer-events-none"></div>
+<div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-on-background/35 to-transparent pointer-events-none"></div>
+<!-- Floating Top-Left Circular Back Button -->
+<button aria-label="返回" class="absolute top-4 left-4 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md border border-outline-variant/60 flex items-center justify-center text-on-surface shadow-sm active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<!-- Floating Top-Right Circular Edit Button -->
+<button aria-label="编辑" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md border border-outline-variant/60 flex items-center justify-center text-on-surface shadow-sm active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[19px]">edit</span>
+</button>
+<!-- Floating Bottom-Left 3-Way Switcher Pills -->
+<div class="absolute bottom-3.5 left-4 flex items-center gap-1.5 bg-on-background/45 backdrop-blur-md p-1 rounded-full border border-surface-container-lowest/20">
+<button class="hero-tab px-3 py-1 rounded-full text-xs font-medium transition-all bg-surface-container-lowest text-on-surface shadow-sm" data-slide="0" type="button">
+          干茶
+        </button>
+<button class="hero-tab px-3 py-1 rounded-full text-xs font-medium transition-all text-surface-container-lowest/90 hover:text-surface-container-lowest" data-slide="1" type="button">
+          汤色
+        </button>
+<button class="hero-tab px-3 py-1 rounded-full text-xs font-medium transition-all text-surface-container-lowest/90 hover:text-surface-container-lowest" data-slide="2" type="button">
+          叶底
+        </button>
+</div>
+</section>
+<!-- 2. Scrollable Column with 12dp (gap-3) Spacing -->
+<main class="px-4 pt-3 flex flex-col gap-3">
+<!-- Card 1: Basic Info & Cost -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-4 shadow-[0_2px_8px_rgba(27,28,25,0.03)]">
+<!-- Header Row -->
+<div class="flex items-start justify-between gap-2">
+<h1 class="text-lg font-bold text-on-surface leading-snug tracking-tight">
+            武夷山正岩老枞水仙
+          </h1>
+<div class="relative shrink-0">
+<button class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-fixed/60 text-primary text-xs font-medium border border-primary/15 active:scale-95 transition-transform" id="status-btn" type="button">
+<span id="status-text">在喝</span>
+<span class="text-[10px] leading-none">▾</span>
+</button>
+</div>
+</div>
+<!-- Subtitle Metadata & Monospace GB Chip -->
+<div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
+<span>海堤 · 武夷山 · <span class="font-label tabular-nums">2025</span></span>
+<span class="px-2 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/70 font-label text-[11px] text-on-surface-variant tabular-nums">
+            GB/T 18745-2006 · 一级
+          </span>
+</div>
+<!-- 3-Column Cost Breakdown Strip -->
+<div class="mt-3.5 pt-3 border-t border-outline-variant/50 grid grid-cols-3 divide-x divide-outline-variant/50 text-center">
+<div class="px-1">
+<div class="text-[11px] text-on-surface-variant mb-0.5">购入</div>
+<div class="font-label text-sm font-semibold text-on-surface tabular-nums">¥165</div>
+</div>
+<div class="px-1">
+<div class="text-[11px] text-on-surface-variant mb-0.5">净重</div>
+<div class="font-label text-sm font-semibold text-on-surface tabular-nums">100g</div>
+</div>
+<div class="px-1">
+<div class="text-[11px] text-on-surface-variant mb-0.5">单价</div>
+<div class="font-label text-xs font-semibold text-on-surface tabular-nums leading-5">¥1.65/g · ¥8.3/泡</div>
+</div>
+</div>
+</section>
+<!-- Card 2: Dual-Track Evaluation Showcase -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-4 shadow-[0_2px_8px_rgba(27,28,25,0.03)]">
+<!-- Side-by-Side Large Tabular Monospace Scores -->
+<div class="grid grid-cols-2 gap-3 pb-3.5 border-b border-outline-variant/50">
+<!-- Objective Score -->
+<div class="bg-primary-fixed/30 rounded-xl p-3 border border-primary/10">
+<div class="text-xs font-medium text-primary-container mb-1">国标加权</div>
+<div class="font-label text-2xl font-bold text-primary-container tabular-nums tracking-tight">
+              89.5
+            </div>
+</div>
+<!-- Personal Preference Score -->
+<div class="bg-secondary-fixed/40 rounded-xl p-3 border border-secondary/15 relative">
+<div class="flex items-center justify-between gap-1 mb-1">
+<span class="text-xs font-medium text-secondary">个人喜爱</span>
+<span class="px-1.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant text-[10px] font-semibold">
+                会复购
+              </span>
+</div>
+<div class="font-label text-2xl font-bold text-secondary tabular-nums tracking-tight">
+              92
+            </div>
+</div>
+</div>
+<!-- 5 Horizontal Weighted Factor Progress Bars (GB/T 23776-2018) -->
+<div class="mt-3.5 space-y-2.5">
+<div class="flex items-center justify-between text-[11px] text-on-surface-variant mb-1">
+<span>GB/T 23776-2018 感官审评因子</span>
+</div>
+<!-- Factor 1: 外形 -->
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span class="text-on-surface font-medium">外形 <span class="font-label text-on-surface-variant text-[11px] tabular-nums">20%</span></span>
+<span class="font-label font-semibold text-primary-container tabular-nums">88</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 88%"></div>
+</div>
+</div>
+<!-- Factor 2: 汤色 -->
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span class="text-on-surface font-medium">汤色 <span class="font-label text-on-surface-variant text-[11px] tabular-nums">10%</span></span>
+<span class="font-label font-semibold text-primary-container tabular-nums">90</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 90%"></div>
+</div>
+</div>
+<!-- Factor 3: 香气 -->
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span class="text-on-surface font-medium">香气 <span class="font-label text-on-surface-variant text-[11px] tabular-nums">30%</span></span>
+<span class="font-label font-semibold text-primary-container tabular-nums">91</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 91%"></div>
+</div>
+</div>
+<!-- Factor 4: 滋味 -->
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span class="text-on-surface font-medium">滋味 <span class="font-label text-on-surface-variant text-[11px] tabular-nums">30%</span></span>
+<span class="font-label font-semibold text-primary-container tabular-nums">90</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 90%"></div>
+</div>
+</div>
+<!-- Factor 5: 叶底 -->
+<div>
+<div class="flex justify-between text-xs mb-1">
+<span class="text-on-surface font-medium">叶底 <span class="font-label text-on-surface-variant text-[11px] tabular-nums">10%</span></span>
+<span class="font-label font-semibold text-primary-container tabular-nums">86</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container rounded-full overflow-hidden">
+<div class="h-full bg-primary-container rounded-full" style="width: 86%"></div>
+</div>
+</div>
+</div>
+<!-- Flavor Tag Cloud -->
+<div class="mt-4 pt-3 border-t border-outline-variant/50 flex flex-wrap gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-xs border border-outline-variant/60">兰花香</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-xs border border-outline-variant/60">焙火香</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-xs border border-outline-variant/60">枞味</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-xs border border-outline-variant/60">岩韵</span>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface text-xs border border-outline-variant/60">醇厚回甘</span>
+</div>
+</section>
+<!-- Card 3: Tasting History Timeline -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-4 shadow-[0_2px_8px_rgba(27,28,25,0.03)]">
+<div class="flex items-center justify-between mb-3">
+<h2 class="text-sm font-bold text-on-surface">品饮记录</h2>
+<span class="font-label text-xs text-on-surface-variant tabular-nums">共 2 次</span>
+</div>
+<div class="relative pl-4 space-y-4 before:content-[''] before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-outline-variant/70">
+<!-- Timeline Item 1 -->
+<div class="relative">
+<span class="absolute -left-4 top-1.5 w-2.5 h-2.5 rounded-full bg-primary-container ring-4 ring-surface-container-lowest"></span>
+<div class="bg-surface-container-low/70 rounded-xl p-3 border border-outline-variant/60">
+<div class="flex items-center justify-between gap-2 mb-1.5">
+<span class="font-label text-xs font-semibold text-on-surface tabular-nums">2025-05-12</span>
+<span class="font-label text-[11px] font-medium text-primary-container tabular-nums">
+                  国标 89.5 · <span class="text-secondary">喜爱 92</span>
+</span>
+</div>
+<div class="text-[11px] text-on-surface-variant font-label tabular-nums mb-1.5">
+                盖碗 110ml · 7g · 100℃
+              </div>
+<p class="text-xs text-on-surface leading-relaxed">
+                前三泡兰花香显，四泡后木质枞味出，汤感醇厚回甘持久。
+              </p>
+</div>
+</div>
+<!-- Timeline Item 2 -->
+<div class="relative">
+<span class="absolute -left-4 top-1.5 w-2.5 h-2.5 rounded-full bg-outline-variant ring-4 ring-surface-container-lowest"></span>
+<div class="bg-surface-container-low/70 rounded-xl p-3 border border-outline-variant/60">
+<div class="flex items-center justify-between gap-2 mb-1.5">
+<span class="font-label text-xs font-semibold text-on-surface tabular-nums">2025-04-28</span>
+<span class="font-label text-[11px] font-medium text-primary-container tabular-nums">
+                  国标 88.0 · <span class="text-secondary">喜爱 90</span>
+</span>
+</div>
+<div class="text-[11px] text-on-surface-variant font-label tabular-nums mb-1.5">
+                盖碗 110ml · 7g · 100℃
+              </div>
+<p class="text-xs text-on-surface leading-relaxed">
+                初开罐焙火气略明显，醒茶一周后预期更佳，水路顺滑。
+              </p>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- 3. Fixed Bottom White Dock -->
+<footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-surface-container-lowest border-t border-outline-variant px-4 py-3 flex items-center gap-3 z-40">
+<button class="flex-1 py-2.5 px-4 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface text-sm font-medium active:scale-95 transition-transform" type="button">
+        编辑茶卡
+      </button>
+<button class="flex-[1.5] py-2.5 px-4 rounded-xl bg-primary-container text-on-primary text-sm font-semibold shadow-sm active:scale-95 transition-transform" type="button">
+        + 新增品饮评测
+      </button>
+</footer>
+</div>
+<script>
+    // Hero 3-way switcher interaction
+    const tabs = document.querySelectorAll('.hero-tab');
+    const slides = document.querySelectorAll('.hero-slide');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.getAttribute('data-slide');
+        
+        tabs.forEach(t => {
+          t.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          t.classList.add('text-surface-container-lowest/90');
+        });
+        tab.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+        tab.classList.remove('text-surface-container-lowest/90');
+
+        slides.forEach(s => {
+          if (s.getAttribute('data-index') === target) {
+            s.classList.remove('opacity-0', 'pointer-events-none');
+            s.classList.add('opacity-100');
+          } else {
+            s.classList.add('opacity-0', 'pointer-events-none');
+            s.classList.remove('opacity-100');
+          }
+        });
+      });
+    });
+
+    // Status pill cycle interaction
+    const statusBtn = document.getElementById('status-btn');
+    const statusText = document.getElementById('status-text');
+    const statuses = ['在喝', '待开封', '已喝完'];
+    let currentStatusIdx = 0;
+
+    statusBtn.addEventListener('click', () => {
+      currentStatusIdx = (currentStatusIdx + 1) % statuses.length;
+      statusText.textContent = statuses[currentStatusIdx];
+    });
+  </script>
+</body></html>

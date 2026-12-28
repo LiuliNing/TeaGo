@@ -1,0 +1,8 @@
+# 复制本文件为 teago-app/local.properties 后填入本机路径与签名信息（禁止提交真实密钥）
+sdk.dir=C\:\\Users\\LiuLiNing\\AppData\\Local\\Android\\Sdk
+
+# 可选：Release 正式签名配置（不配置时仅支持 Debug 构建）
+# RELEASE_STORE_FILE=D\:\\path\\to\\your-release.jks
+# RELEASE_STORE_PASSWORD=your_store_password
+# RELEASE_KEY_ALIAS=your_key_alias
+# RELEASE_KEY_PASSWORD=your_key_password
