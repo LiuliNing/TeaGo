@@ -221,3 +221,11 @@ updated_at: 2026-12-28T14:20:00+08:00
 3. **性价比口粮茶**（Table）：过滤 `price_per_gram > 0`，按 `price_per_gram` 升序 + `personal_score` 筛选。
 4. **茶类图鉴卡片**（Cards）：按 `category` 分组展示封面与风味标签。
 5. **种草与避雷池**（Table）：过滤 `status == "种草" || status == "避雷"`。
+
+---
+
+## 5. 茶叶包装视觉识别（`TeaPackagingVisionService`）
+
+- **配置与密钥隔离**：`TeaAiSettingsStore` 读取用户在本机弹窗保存的 `visionBaseUrl`、`visionApiKey`、`visionModel`，留空时回退 `teago-app/local.properties` 注入的 `BuildConfig.VISION_*`（均被 `.gitignore` 排除）。内置 DeepSeek、阿里云百炼、智谱、硅基流动、OpenRouter 预设。
+- **调用与防盲答约束**：支持 1~2 张包装正反面照片（EXIF 纠偏后压至长边 ≤ `1280px` JPEG Data URL），对 DeepSeek 非 `reasoner` 模型默认注入 `thinking: {"type":"disabled"}` 并在 400/422 时回退；严格检测纯文本模型拒答话术，禁止静默降级盲答。
+- **抽取结构与空项补齐**：严格解析 RFC 8259 JSON（`name`、`category`、`brand`、`origin`、`harvestYear`、`standardCode`、`grade`、`netWeightG`），仅回填表单当前为空的字段，完整保留用户已手填内容。

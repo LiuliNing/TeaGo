@@ -4,6 +4,16 @@
 
 ---
 
+## [0.2.0] - 2026-12-28（`teago-app` `0.2.0` `versionCode = 2` / `teago-ob-plugin` `0.1.0`）
+**AI 拍包装自动填表与评茶交互细节升级（圆点式滑块、风味双击快填、直达拍照）**
+- **AI 拍包装识字自动填表（`teago-app`）**：
+  - 新增 `TeaAiSettingsStore`、`TeaPackagingVisionService` 与轻量 `TeaAiSettingsDialog`（复用 WalkGo 同款 DeepSeek / 阿里云百炼 / 智谱 / 硅基流动 / OpenRouter 多厂商预设，并支持 `local.properties` 默认 `VISION_*` 注入）；
+  - 新建/编辑茶卡页顶部新增「拍包装识字（1~2 张正反面）」，识别后自动补齐空缺字段并完整保留用户已手填内容。
+- **评茶与拍照体验升级（`teago-app`）**：
+  - 新增自定义 `TeaGoCircleSlider`（`6dp` 圆角轨道 + `18dp` 带白色描边圆点拇指），将国标五因子与个人喜爱度滑块还原为 Stitch 原型圆点样式；
+  - `FlavorWheelCard` 风味标签支持**单击切换选中、双击确保选中并自动以顿号追加填入品饮短评**；
+  - 彻底移除干茶/汤色/叶底拍照提示弹窗，点击槽位直接拉起系统相机，槽位角标直达系统相册。
+
 ## [0.1.0] - 2026-12-28（`teago-app` `0.1.0` `versionCode = 1` / `teago-ob-plugin` `0.1.0`）
 **TeaGo v0.1 MVP 双端核心闭环完成（宣纸青瓷评茶 App + Obsidian 零后端扫码同步插件）**
 - **Android 客户端（`teago-app` `0.1.0`，`versionCode = 1`）**：
