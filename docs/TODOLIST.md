@@ -14,11 +14,11 @@
 
 ## 一、高优先级（P0 · `v0.1` MVP 核心闭环）
 
-- [ ] **[M1] 双端工程脚手架初始化**：建立 `teago-app`（Gradle/Compose/Room，对齐 WalkGo 基线）与 `teago-ob-plugin`（TS/esbuild/pnpm）并验证空工程编译通过。
-- [ ] **[M2] `teago-ob-plugin` 核心实现**：完成按需局域网 HTTP 接收器（9 个 `/api/v1/` 端点）、`tea_id` 索引与分区 Markdown 渲染、`Tea-Cabinet.base` 生成及扫码/恢复弹窗。
-- [ ] **[M3] `teago-app` 数据与国标规则层**：完成 Room v1 数据库、`GB/T 23776-2018` 五因子权数引擎、国标标准与风味轮词库、`TeaCostCalculator` 及 WebP/SHA-256 图片压缩去重。
-- [ ] **[M4] `teago-app` 宣纸青瓷 UI 高保真落地**：完成茶柜首页、茶品详情页、国标与主观评茶页、新建茶卡页、`记茶` Tab 与 `茶谱` Tab。
-- [ ] **[M5] 微信风格扫码器与端到端真机联调**：复用 WalkGo CameraX 扫码器实现双端推送与恢复闭环，通过 [验收规范](test-acceptance.md) 全项检查。
+- [x] **[M1] 双端工程脚手架初始化**：建立 `teago-app`（Gradle/Compose/Room，对齐 WalkGo 基线）与 `teago-ob-plugin`（TS/esbuild/pnpm）并验证编译通过。
+- [x] **[M2] `teago-ob-plugin` 核心实现**：完成按需局域网 HTTP 接收器（9 个 `/api/v1/` 端点）、`tea_id` 索引与分区 Markdown 渲染、`Tea-Cabinet.base` 生成及扫码/恢复弹窗（Vitest 3/3 通过）。
+- [x] **[M3] `teago-app` 数据与国标规则层**：完成 Room v1 数据库、`GB/T 23776-2018` 五因子权数引擎、国标标准与风味轮词库、`TeaCostCalculator` 及 WebP/SHA-256 图片压缩去重。
+- [x] **[M4] `teago-app` 宣纸青瓷 UI 高保真落地**：完成茶柜首页、茶品详情页、国标与主观评茶页、新建茶卡页、`记茶` Tab 与 `茶谱` Tab。
+- [ ] **[M5] 微信风格扫码器与端到端真机联调**（双端代码与本地单测/编译已就绪，待真机 + Obsidian 联调验收）：复用 WalkGo CameraX 扫码器实现双端推送与恢复闭环，按 [验收规范](test-acceptance.md) 完成 Redmi K60 与 `28-Tea/` 实测。
 
 ---
 

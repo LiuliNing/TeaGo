@@ -211,7 +211,7 @@ updated_at: 2026-12-28T14:20:00+08:00
 <!-- 此标题及以下区域归用户自由编辑，TeaGo 同步时绝不修改 -->
 ```
 
-> **分区替换规则**：更新已存在笔记时，仅用合并后的托管 YAML 字段刷新 Frontmatter（保留用户额外添加的自定义 Frontmatter 字段如 `aliases`、`cssclasses` 或关联健康链接），并用新渲染块替换 `<!-- TEAGO:AUTO:START -->` 到 `<!-- TEAGO:AUTO:END -->` 之间的内容；若文件中缺少标记，则在 Frontmatter 之后安全追加，绝不覆盖现有正文。
+> **分区替换规则**：更新已存在笔记时，仅用合并后的托管 YAML 字段刷新 Frontmatter（保留用户额外添加的自定义 Frontmatter 字段如 `aliases`、`cssclasses` 或关联健康链接），并用新渲染块替换 `<!-- TEAGO:AUTO:START -->` 到 `<!-- TEAGO:AUTO:END -->` 之间的内容；若文件中缺少标记，则在 Frontmatter 之后安全追加，绝不覆盖现有正文。托管块末尾同时内嵌一行紧凑注释 `<!-- TEAGO:DATA:v1 <base64> -->` 用于 Obsidian → App 恢复包无损还原多条品饮记录。
 
 ### 4.3 `28-Tea/Tea-Cabinet.base` 原生视图规划
 
