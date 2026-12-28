@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 允许局域网纯扫码同步访问桌面端 Obsidian 插件提供的 http://<lanIp>:18765 -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

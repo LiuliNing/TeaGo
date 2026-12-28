@@ -31,8 +31,8 @@ teago-app/build/
 teago-app/app/build/
 
 # Gradle wrapper downloaded distributions
-gradle/wrapper/gradle-*-bin.zip
-gradle/wrapper/gradle-*-all.zip
+**/gradle/wrapper/gradle-*-bin.zip
+**/gradle/wrapper/gradle-*-all.zip
 
 # Root test and coverage output
 coverage/

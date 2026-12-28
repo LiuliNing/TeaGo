@@ -1,0 +1,397 @@
+package com.teago.data.sync
+
+import android.os.Build
+import com.teago.BuildConfig
+import com.teago.data.repository.TeaRepository
+import com.teago.domain.TastingSession
+import com.teago.domain.TeaItem
+import com.teago.platform.TeaPhotoEncoder
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** 局域网同步实时进度状态，用于驱动底部抽屉展示。 */
+data class SyncProgressSnapshot(
+    val vaultName: String = "Obsidian 桌面端",
+    val teaCount: Int = 0,
+    val tastingCount: Int = 0,
+    val totalMediaCount: Int = 0,
+    val skippedMediaCount: Int = 0,
+    val uploadedMediaCount: Int = 0,
+    val progressPercent: Int = 0,
+    val stageMessage: String = "",
+)
+
+/**
+ * TeaGo 局域网纯扫码同步客户端：
+ * 严格实现 docs/contracts/v0.1-sync-contract.md（并发 ping 探测、SHA-256 媒体去重、推送与恢复）。
+ */
+class TeaGoLanSyncClient(
+    private val repository: TeaRepository,
+    private val photoEncoder: TeaPhotoEncoder,
+) {
+    private val probeClient = OkHttpClient.Builder()
+        .connectTimeout(3, TimeUnit.SECONDS)
+        .readTimeout(3, TimeUnit.SECONDS)
+        .build()
+
+    private val syncClient = OkHttpClient.Builder()
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    /** 并发探测候选局域网地址，返回最快可用基址与 Vault 名称。 */
+    suspend fun probeFastestBaseUrl(candidateBaseUrls: List<String>): Pair<String, String> =
+        withContext(Dispatchers.IO) {
+            if (candidateBaseUrls.isEmpty()) error("二维码中无可用局域网地址")
+            coroutineScope {
+                val jobs = candidateBaseUrls.map { baseUrl ->
+                    async {
+                        val trimmed = baseUrl.trimEnd('/')
+                        val req = Request.Builder()
+                            .url("$trimmed/api/v1/sync/ping")
+                            .get()
+                            .build()
+                        probeClient.newCall(req).execute().use { resp ->
+                            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
+                            val body = resp.body.string()
+                            val json = JSONObject(body)
+                            if (!json.optBoolean("ok", false)) throw IOException("ping ok=false")
+                            val vaultName = json.optString("vaultName").ifBlank { "Obsidian 桌面端" }
+                            trimmed to vaultName
+                        }
+                    }
+                }
+                val winner = runCatching {
+                    select<Pair<String, String>?> {
+                        for (job in jobs) {
+                            job.onAwait { it }
+                        }
+                    }
+                }.getOrNull()
+
+                if (winner != null) {
+                    jobs.forEach { it.cancel() }
+                    return@coroutineScope winner
+                }
+
+                // 若首个完成异常导致 select 退出，顺序等待剩余候选任务
+                for (job in jobs) {
+                    val res = runCatching { job.await() }.getOrNull()
+                    if (res != null) {
+                        jobs.forEach { it.cancel() }
+                        return@coroutineScope res
+                    }
+                }
+                error("无法连接电脑 Obsidian，请确认手机与电脑处于同一 Wi-Fi 且防火墙已放行")
+            }
+        }
+
+    /** 执行 App -> Obsidian 推送同步闭环。 */
+    suspend fun pushAllToObsidian(
+        payload: QrPayload.PushSession,
+        baseUrl: String,
+        vaultName: String,
+        onProgress: (SyncProgressSnapshot) -> Unit,
+    ): CommitResult = withContext(Dispatchers.IO) {
+        val bundles = repository.getAllSyncBundle()
+        val activeTeas = bundles.filter { !it.first.isDeleted }
+        val tastingCount = activeTeas.sumOf { it.second.size }
+        val allHashes = collectMediaHashes(bundles)
+
+        onProgress(
+            SyncProgressSnapshot(
+                vaultName = vaultName,
+                teaCount = activeTeas.size,
+                tastingCount = tastingCount,
+                totalMediaCount = allHashes.size,
+                progressPercent = 10,
+                stageMessage = "正在与电脑端握手…",
+            ),
+        )
+
+        // 1. Handshake
+        val hsBody = JSONObject()
+            .put("deviceName", "${Build.MANUFACTURER} ${Build.MODEL}".trim())
+            .put("appVersion", BuildConfig.VERSION_NAME)
+            .put("teaCount", activeTeas.size)
+            .put("sessionCount", tastingCount)
+            .put("mediaCount", allHashes.size)
+            .toString()
+        postJson(
+            "$baseUrl/api/v1/sync/sessions/${payload.sessionId}/handshake",
+            payload.token,
+            hsBody,
+        )
+
+        // 2. Media check (SHA-256 去重)
+        val missingHashes = if (allHashes.isEmpty()) {
+            emptyList()
+        } else {
+            val checkResp = postJson(
+                "$baseUrl/api/v1/sync/sessions/${payload.sessionId}/media/check",
+                payload.token,
+                JSONObject().put("sha256List", JSONArray(allHashes)).toString(),
+            )
+            val missingArr = JSONObject(checkResp).optJSONArray("missing") ?: JSONArray()
+            buildList(missingArr.length()) {
+                for (i in 0 until missingArr.length()) add(missingArr.getString(i))
+            }
+        }
+        val skippedCount = (allHashes.size - missingHashes.size).coerceAtLeast(0)
+
+        // 3. Upload missing WebP photos
+        missingHashes.forEachIndexed { idx, sha ->
+            val bytes = photoEncoder.readMediaBytes(sha)
+            if (bytes != null) {
+                val pct = 20 + ((idx + 1) * 65 / missingHashes.size.coerceAtLeast(1))
+                val msg = "正在同步压缩图片 ${idx + 1} / ${missingHashes.size}"
+                onProgress(
+                    SyncProgressSnapshot(
+                        vaultName = vaultName,
+                        teaCount = activeTeas.size,
+                        tastingCount = tastingCount,
+                        totalMediaCount = allHashes.size,
+                        skippedMediaCount = skippedCount,
+                        uploadedMediaCount = idx + 1,
+                        progressPercent = pct,
+                        stageMessage = msg,
+                    ),
+                )
+                putBinary(
+                    "$baseUrl/api/v1/sync/sessions/${payload.sessionId}/media/$sha",
+                    payload.token,
+                    bytes,
+                )
+                reportProgress(baseUrl, payload.sessionId, payload.token, "UPLOADING", pct, msg, idx + 1, missingHashes.size)
+            }
+        }
+
+        // 4. Commit
+        val commitMsg = "正在写入 Obsidian 茶叶档案…"
+        onProgress(
+            SyncProgressSnapshot(
+                vaultName = vaultName,
+                teaCount = activeTeas.size,
+                tastingCount = tastingCount,
+                totalMediaCount = allHashes.size,
+                skippedMediaCount = skippedCount,
+                uploadedMediaCount = missingHashes.size,
+                progressPercent = 92,
+                stageMessage = commitMsg,
+            ),
+        )
+        val commitResp = postJson(
+            "$baseUrl/api/v1/sync/sessions/${payload.sessionId}/commit",
+            payload.token,
+            SyncJsonMapper.encodeCommitBody(bundles),
+        )
+        val result = SyncJsonMapper.parseCommitResult(commitResp)
+        onProgress(
+            SyncProgressSnapshot(
+                vaultName = vaultName,
+                teaCount = activeTeas.size,
+                tastingCount = tastingCount,
+                totalMediaCount = allHashes.size,
+                skippedMediaCount = skippedCount,
+                uploadedMediaCount = missingHashes.size,
+                progressPercent = 100,
+                stageMessage = "同步完成：新建 ${result.createdNotes} 篇，更新 ${result.updatedNotes} 篇",
+            ),
+        )
+        result
+    }
+
+    /** 拉取恢复清单供用户确认。 */
+    suspend fun fetchRestoreManifest(
+        payload: QrPayload.RestoreBundle,
+        baseUrl: String,
+    ): RestoreManifest = withContext(Dispatchers.IO) {
+        val json = getString(
+            "$baseUrl/api/v1/sync/restore-bundles/${payload.bundleId}/manifest",
+            payload.token,
+        )
+        SyncJsonMapper.parseRestoreManifest(json)
+    }
+
+    /** 执行 Obsidian -> App 全量恢复闭环。 */
+    suspend fun executeRestore(
+        payload: QrPayload.RestoreBundle,
+        baseUrl: String,
+        manifest: RestoreManifest,
+        onProgress: (SyncProgressSnapshot) -> Unit,
+    ): Int = withContext(Dispatchers.IO) {
+        onProgress(
+            SyncProgressSnapshot(
+                vaultName = manifest.vaultName,
+                teaCount = manifest.teaCount,
+                tastingCount = manifest.tastingCount,
+                totalMediaCount = manifest.mediaCount,
+                progressPercent = 20,
+                stageMessage = "正在拉取茶卡与评测数据…",
+            ),
+        )
+        val rawPayload = getString(
+            "$baseUrl/api/v1/sync/restore-bundles/${payload.bundleId}/payload",
+            payload.token,
+        )
+        val (bundles, mediaRefs) = SyncJsonMapper.parseRestorePayload(rawPayload)
+        val missingHashes = mediaRefs
+            .mapNotNull { TeaPhotoEncoder.extractSha256(it) }
+            .distinct()
+            .filter { photoEncoder.resolveMediaFile("media:$it") == null }
+        val skipped = (mediaRefs.size - missingHashes.size).coerceAtLeast(0)
+
+        missingHashes.forEachIndexed { idx, sha ->
+            val pct = 30 + ((idx + 1) * 55 / missingHashes.size.coerceAtLeast(1))
+            onProgress(
+                SyncProgressSnapshot(
+                    vaultName = manifest.vaultName,
+                    teaCount = manifest.teaCount,
+                    tastingCount = manifest.tastingCount,
+                    totalMediaCount = mediaRefs.size,
+                    skippedMediaCount = skipped,
+                    uploadedMediaCount = idx + 1,
+                    progressPercent = pct,
+                    stageMessage = "正在恢复茶照 ${idx + 1} / ${missingHashes.size}",
+                ),
+            )
+            val bytes = getBytes("$baseUrl/api/v1/media/$sha", payload.token)
+            photoEncoder.storeRestoredMedia(sha, bytes)
+        }
+
+        onProgress(
+            SyncProgressSnapshot(
+                vaultName = manifest.vaultName,
+                teaCount = manifest.teaCount,
+                tastingCount = manifest.tastingCount,
+                totalMediaCount = mediaRefs.size,
+                skippedMediaCount = skipped,
+                uploadedMediaCount = missingHashes.size,
+                progressPercent = 92,
+                stageMessage = "正在写入本地 Room 数据库…",
+            ),
+        )
+        repository.upsertFromRestore(bundles)
+        onProgress(
+            SyncProgressSnapshot(
+                vaultName = manifest.vaultName,
+                teaCount = bundles.size,
+                tastingCount = manifest.tastingCount,
+                totalMediaCount = mediaRefs.size,
+                skippedMediaCount = skipped,
+                uploadedMediaCount = missingHashes.size,
+                progressPercent = 100,
+                stageMessage = "已恢复 ${bundles.size} 款茶卡到本地",
+            ),
+        )
+        bundles.size
+    }
+
+    private fun collectMediaHashes(bundles: List<Pair<TeaItem, List<TastingSession>>>): List<String> {
+        val set = LinkedHashSet<String>()
+        fun addRef(ref: String?) {
+            TeaPhotoEncoder.extractSha256(ref)?.let(set::add)
+        }
+        for ((tea, sessions) in bundles) {
+            addRef(tea.coverDryRef)
+            addRef(tea.coverLiquorRef)
+            addRef(tea.coverLeafRef)
+            for (s in sessions) {
+                addRef(s.dryPhotoRef)
+                addRef(s.liquorPhotoRef)
+                addRef(s.leafPhotoRef)
+            }
+        }
+        return set.toList()
+    }
+
+    private fun reportProgress(
+        baseUrl: String,
+        sessionId: String,
+        token: String,
+        status: String,
+        percent: Int,
+        message: String,
+        uploaded: Int,
+        total: Int,
+    ) {
+        runCatching {
+            val body = JSONObject()
+                .put("status", status)
+                .put("progressPercent", percent)
+                .put("stageMessage", message)
+                .put("uploadedMediaCount", uploaded)
+                .put("totalMediaCount", total)
+                .toString()
+            postJson("$baseUrl/api/v1/sync/sessions/$sessionId/progress", token, body)
+        }
+    }
+
+    private fun getString(url: String, token: String): String {
+        val req = Request.Builder()
+            .url(url)
+            .header("X-Sync-Token", token)
+            .get()
+            .build()
+        syncClient.newCall(req).execute().use { resp ->
+            val body = resp.body.string()
+            if (!resp.isSuccessful) throw IOException("请求失败 (${resp.code})：$body")
+            return body
+        }
+    }
+
+    private fun getBytes(url: String, token: String): ByteArray {
+        val req = Request.Builder()
+            .url(url)
+            .header("X-Sync-Token", token)
+            .get()
+            .build()
+        syncClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw IOException("下载图片失败 (${resp.code})")
+            return resp.body.bytes()
+        }
+    }
+
+    private fun postJson(url: String, token: String, json: String): String {
+        val req = Request.Builder()
+            .url(url)
+            .header("X-Sync-Token", token)
+            .post(json.toRequestBody(JSON_MEDIA_TYPE))
+            .build()
+        syncClient.newCall(req).execute().use { resp ->
+            val body = resp.body.string()
+            if (!resp.isSuccessful) throw IOException("请求失败 (${resp.code})：$body")
+            return body
+        }
+    }
+
+    private fun putBinary(url: String, token: String, bytes: ByteArray) {
+        val req = Request.Builder()
+            .url(url)
+            .header("X-Sync-Token", token)
+            .put(bytes.toRequestBody(WEBP_MEDIA_TYPE))
+            .build()
+        syncClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) {
+                throw IOException("上传图片失败 (${resp.code})：${resp.body.string()}")
+            }
+        }
+    }
+
+    companion object {
+        private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+        private val WEBP_MEDIA_TYPE = "image/webp".toMediaType()
+    }
+}
