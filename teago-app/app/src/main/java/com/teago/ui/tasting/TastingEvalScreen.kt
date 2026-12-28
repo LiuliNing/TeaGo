@@ -1,5 +1,7 @@
 package com.teago.ui.tasting
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -43,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.teago.ui.components.TeaGoIcons
@@ -60,7 +63,6 @@ fun TastingEvalRoute(
     val context = LocalContext.current
 
     var pendingSlot by remember { mutableStateOf<PhotoSlot?>(null) }
-    var showPhotoSourceDialog by remember { mutableStateOf<PhotoSlot?>(null) }
     var cameraTempUri by remember { mutableStateOf<Uri?>(null) }
     var showCustomTagDialog by remember { mutableStateOf(false) }
     var customTagDraft by remember { mutableStateOf("") }
@@ -74,6 +76,26 @@ fun TastingEvalRoute(
             viewModel.importPhoto(slot, uri)
         }
         pendingSlot = null
+    }
+
+    fun launchCameraForSlot(slot: PhotoSlot) {
+        pendingSlot = slot
+        val cacheDir = File(context.cacheDir, "camera").apply { mkdirs() }
+        val file = File(cacheDir, "cap_${System.currentTimeMillis()}.jpg")
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        cameraTempUri = uri
+        cameraLauncher.launch(uri)
+    }
+
+    val camPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val slot = pendingSlot
+        if (granted && slot != null) {
+            launchCameraForSlot(slot)
+        } else {
+            pendingSlot = null
+        }
     }
 
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -189,7 +211,18 @@ fun TastingEvalRoute(
             }
             PhotoCaptureRowCard(
                 state = state,
-                onPickPhoto = { slot -> showPhotoSourceDialog = slot },
+                onCaptureCamera = { slot ->
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        launchCameraForSlot(slot)
+                    } else {
+                        pendingSlot = slot
+                        camPermissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                },
+                onPickGallery = { slot ->
+                    pendingSlot = slot
+                    galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
                 onClearPhoto = viewModel::clearPhoto,
             )
             BrewParamsCard(
@@ -215,6 +248,7 @@ fun TastingEvalRoute(
                 state = state,
                 onSelectTab = viewModel::selectFlavorTab,
                 onToggleTag = viewModel::toggleTag,
+                onDoubleTapTag = viewModel::quickFillFlavorTag,
                 onOpenCustomTag = {
                     customTagDraft = ""
                     showCustomTagDialog = true
@@ -222,36 +256,6 @@ fun TastingEvalRoute(
                 onNotesChange = viewModel::setNotes,
             )
         }
-    }
-
-    showPhotoSourceDialog?.let { slot ->
-        AlertDialog(
-            onDismissRequest = { showPhotoSourceDialog = null },
-            title = { Text("添加茶样照片", fontWeight = FontWeight.Bold) },
-            text = { Text("照片将自动纠偏并压缩至 1600px WebP，按内容 SHA-256 去重存储。") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showPhotoSourceDialog = null
-                    pendingSlot = slot
-                    val cacheDir = File(context.cacheDir, "camera").apply { mkdirs() }
-                    val file = File(cacheDir, "cap_${System.currentTimeMillis()}.jpg")
-                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                    cameraTempUri = uri
-                    cameraLauncher.launch(uri)
-                }) {
-                    Text("拍照", color = TeaGoColors.Primary)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showPhotoSourceDialog = null
-                    pendingSlot = slot
-                    galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }) {
-                    Text("从相册选择", color = TeaGoColors.Primary)
-                }
-            },
-        )
     }
 
     if (showCustomTagDialog) {

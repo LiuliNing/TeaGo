@@ -1,6 +1,8 @@
 package com.teago.di
 
 import android.content.Context
+import com.teago.data.ai.TeaAiSettingsStore
+import com.teago.data.ai.TeaPackagingVisionService
 import com.teago.data.local.TeaGoDatabase
 import com.teago.data.repository.TeaRepository
 import com.teago.data.sync.TeaGoLanSyncClient
@@ -15,4 +17,7 @@ class AppContainer(context: Context) {
     val teaRepository: TeaRepository = TeaRepository(database)
     val photoEncoder: TeaPhotoEncoder = TeaPhotoEncoder(appContext, database.mediaAssetDao())
     val lanSyncClient: TeaGoLanSyncClient = TeaGoLanSyncClient(teaRepository, photoEncoder)
+    val aiSettingsStore: TeaAiSettingsStore = TeaAiSettingsStore(appContext)
+    val packagingVisionService: TeaPackagingVisionService =
+        TeaPackagingVisionService(appContext, aiSettingsStore)
 }

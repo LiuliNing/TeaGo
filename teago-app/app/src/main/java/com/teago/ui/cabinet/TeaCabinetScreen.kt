@@ -53,6 +53,7 @@ fun TeaCabinetRoute(
     onOpenTeaDetail: (String) -> Unit,
     onOpenAddTea: () -> Unit,
     onOpenQrSync: () -> Unit,
+    onOpenAiSettings: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TeaCabinetScreen(
@@ -65,6 +66,7 @@ fun TeaCabinetRoute(
         onOpenTeaDetail = onOpenTeaDetail,
         onOpenAddTea = onOpenAddTea,
         onOpenQrSync = onOpenQrSync,
+        onOpenAiSettings = onOpenAiSettings,
     )
 }
 
@@ -79,6 +81,7 @@ fun TeaCabinetScreen(
     onOpenTeaDetail: (String) -> Unit,
     onOpenAddTea: () -> Unit,
     onOpenQrSync: () -> Unit,
+    onOpenAiSettings: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -123,7 +126,7 @@ fun TeaCabinetScreen(
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     IconButton(onClick = onToggleSearch, modifier = Modifier.size(36.dp)) {
                         Icon(TeaGoIcons.Search, contentDescription = "搜索", tint = TeaGoColors.TextSecondary, modifier = Modifier.size(20.dp))
                     }
@@ -145,6 +148,9 @@ fun TeaCabinetScreen(
                             tint = TeaGoColors.TextSecondary,
                             modifier = Modifier.size(20.dp),
                         )
+                    }
+                    IconButton(onClick = onOpenAiSettings, modifier = Modifier.size(36.dp)) {
+                        Icon(TeaGoIcons.Settings, contentDescription = "AI 识图配置", tint = TeaGoColors.TextSecondary, modifier = Modifier.size(20.dp))
                     }
                 }
             }

@@ -22,8 +22,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,18 +35,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.teago.domain.BrewVessel
 import com.teago.domain.GbFactorScores
+import com.teago.ui.components.TeaGoCircleSlider
 import com.teago.ui.components.TeaGoIcons
 import com.teago.ui.components.TeaMediaImage
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
-import kotlin.math.roundToInt
 
-/** Card 1: 干茶/汤色/叶底三态留影槽。 */
+/** Card 1: 干茶/汤色/叶底三态留影槽（点击直达相机，右上角极简相册图标直达相册）。 */
 @Composable
 fun PhotoCaptureRowCard(
     state: TastingEvalUiState,
-    onPickPhoto: (PhotoSlot) -> Unit,
+    onCaptureCamera: (PhotoSlot) -> Unit,
+    onPickGallery: (PhotoSlot) -> Unit,
     onClearPhoto: (PhotoSlot) -> Unit,
 ) {
     EvalCard {
@@ -61,9 +60,30 @@ fun PhotoCaptureRowCard(
             Text("${state.capturedCount} / 3", style = TeaGoTypographyTokens.MonoTabular, fontSize = 11.sp, color = TeaGoColors.Outline)
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PhotoSlotBox("干茶", state.dryPhotoRef, { onPickPhoto(PhotoSlot.DRY) }, { onClearPhoto(PhotoSlot.DRY) }, Modifier.weight(1f))
-            PhotoSlotBox("汤色", state.liquorPhotoRef, { onPickPhoto(PhotoSlot.LIQUOR) }, { onClearPhoto(PhotoSlot.LIQUOR) }, Modifier.weight(1f))
-            PhotoSlotBox("叶底", state.leafPhotoRef, { onPickPhoto(PhotoSlot.LEAF) }, { onClearPhoto(PhotoSlot.LEAF) }, Modifier.weight(1f))
+            PhotoSlotBox(
+                label = "干茶",
+                mediaRef = state.dryPhotoRef,
+                onCameraClick = { onCaptureCamera(PhotoSlot.DRY) },
+                onGalleryClick = { onPickGallery(PhotoSlot.DRY) },
+                onClear = { onClearPhoto(PhotoSlot.DRY) },
+                modifier = Modifier.weight(1f),
+            )
+            PhotoSlotBox(
+                label = "汤色",
+                mediaRef = state.liquorPhotoRef,
+                onCameraClick = { onCaptureCamera(PhotoSlot.LIQUOR) },
+                onGalleryClick = { onPickGallery(PhotoSlot.LIQUOR) },
+                onClear = { onClearPhoto(PhotoSlot.LIQUOR) },
+                modifier = Modifier.weight(1f),
+            )
+            PhotoSlotBox(
+                label = "叶底",
+                mediaRef = state.leafPhotoRef,
+                onCameraClick = { onCaptureCamera(PhotoSlot.LEAF) },
+                onGalleryClick = { onPickGallery(PhotoSlot.LEAF) },
+                onClear = { onClearPhoto(PhotoSlot.LEAF) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -72,14 +92,15 @@ fun PhotoCaptureRowCard(
 private fun PhotoSlotBox(
     label: String,
     mediaRef: String?,
-    onClick: () -> Unit,
+    onCameraClick: () -> Unit,
+    onGalleryClick: () -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier
             .aspectRatio(1f)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onCameraClick),
         color = TeaGoColors.SurfaceLow,
         shape = RoundedCornerShape(TeaGoRadii.Control),
         border = BorderStroke(1.dp, if (mediaRef != null) TeaGoColors.PrimaryContainer else TeaGoColors.OutlineVariant),
@@ -89,9 +110,21 @@ private fun PhotoSlotBox(
                 TeaMediaImage(mediaRef = mediaRef, contentDescription = label, cornerRadius = TeaGoRadii.Control, modifier = Modifier.fillMaxSize())
                 Box(
                     modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(4.dp)
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .clickable(onClick = onGalleryClick),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(TeaGoIcons.Gallery, contentDescription = "相册替换", tint = Color.White, modifier = Modifier.size(12.dp))
+                }
+                Box(
+                    modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(4.dp)
-                        .size(20.dp)
+                        .size(22.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.55f))
                         .clickable(onClick = onClear),
@@ -111,14 +144,30 @@ private fun PhotoSlotBox(
                 }
             }
         } else {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(TeaGoIcons.CameraAdd, contentDescription = label, tint = TeaGoColors.PrimaryContainer, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.height(4.dp))
-                Text("+ $label", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextSecondary)
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(TeaGoIcons.CameraAdd, contentDescription = label, tint = TeaGoColors.PrimaryContainer, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("+ $label", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextSecondary)
+                }
+                Surface(
+                    color = TeaGoColors.SurfaceCard,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, TeaGoColors.Border),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(5.dp)
+                        .size(24.dp)
+                        .clickable(onClick = onGalleryClick),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(TeaGoIcons.Gallery, contentDescription = "从相册选$label", tint = TeaGoColors.TextSecondary, modifier = Modifier.size(13.dp))
+                    }
+                }
             }
         }
     }
@@ -192,7 +241,7 @@ private fun MiniParamField(
     )
 }
 
-/** Card 3: 国标五因子滑块卡片。 */
+/** Card 3: 国标五因子滑块卡片（圆点式滑块）。 */
 @Composable
 fun GbFactorsCard(
     state: TastingEvalUiState,
@@ -235,15 +284,11 @@ private fun GbFactorSlider(label: String, weightPct: Int, value: Int, onChange: 
             Text("$label ×$weightPct%", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextPrimary)
             Text(value.toString(), style = TeaGoTypographyTokens.MonoTabular, fontSize = 13.sp, color = TeaGoColors.Primary)
         }
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onChange(it.roundToInt()) },
-            valueRange = 60f..100f,
-            colors = SliderDefaults.colors(
-                thumbColor = TeaGoColors.PrimaryContainer,
-                activeTrackColor = TeaGoColors.PrimaryContainer,
-                inactiveTrackColor = TeaGoColors.SurfaceContainerHigh,
-            ),
+        TeaGoCircleSlider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = 60..100,
+            activeColor = TeaGoColors.PrimaryContainer,
         )
     }
 }

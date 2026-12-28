@@ -1,5 +1,11 @@
 package com.teago.ui.form
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,7 +26,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -31,23 +36,32 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.teago.data.ai.TeaAiSettings
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaDictionaries
 import com.teago.domain.TeaStatus
+import com.teago.ui.components.TeaAiSettingsDialog
 import com.teago.ui.components.TeaGoIcons
 import com.teago.ui.theme.TeaGoCategoryPalette
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
+import java.io.File
 
 @Composable
 fun TeaCardFormRoute(
@@ -56,9 +70,58 @@ fun TeaCardFormRoute(
     onSaved: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val aiSettings by viewModel.aiSettings.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    var showAiDialog by remember { mutableStateOf(false) }
+    var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture(),
+    ) { ok ->
+        val uri = tempCameraUri
+        if (ok && uri != null) {
+            viewModel.addPackagingPhoto(uri)
+        }
+    }
+
+    fun launchCameraDirect() {
+        val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+        val file = File(dir, "pkg_${System.currentTimeMillis()}.jpg")
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        tempCameraUri = uri
+        cameraLauncher.launch(uri)
+    }
+
+    val camPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) launchCameraDirect()
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) viewModel.addPackagingPhoto(uri)
+    }
+
     TeaCardFormScreen(
         state = state,
+        aiSettings = aiSettings,
         onBack = onBack,
+        onCapturePackaging = {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                launchCameraDirect()
+            } else {
+                camPermissionLauncher.launch(Manifest.permission.CAMERA)
+            }
+        },
+        onPickPackagingGallery = {
+            galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        },
+        onRemovePackagingUri = viewModel::removePackagingPhoto,
+        onRecognizePackaging = { viewModel.recognizePackaging { showAiDialog = true } },
+        onOpenAiSettings = { showAiDialog = true },
         onStatusChange = viewModel::setStatus,
         onNameChange = viewModel::setName,
         onCategoryChange = viewModel::setCategory,
@@ -72,13 +135,30 @@ fun TeaCardFormRoute(
         onRemainingWeightChange = viewModel::setRemainingWeight,
         onSave = { viewModel.save(onSaved) },
     )
+
+    if (showAiDialog) {
+        TeaAiSettingsDialog(
+            currentSettings = aiSettings,
+            onDismiss = { showAiDialog = false },
+            onSave = { url, key, model ->
+                viewModel.saveAiSettings(url, key, model)
+                showAiDialog = false
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TeaCardFormScreen(
     state: TeaCardFormUiState,
+    aiSettings: TeaAiSettings,
     onBack: () -> Unit,
+    onCapturePackaging: () -> Unit,
+    onPickPackagingGallery: () -> Unit,
+    onRemovePackagingUri: (Uri) -> Unit,
+    onRecognizePackaging: () -> Unit,
+    onOpenAiSettings: () -> Unit,
     onStatusChange: (TeaStatus) -> Unit,
     onNameChange: (String) -> Unit,
     onCategoryChange: (TeaCategory) -> Unit,
@@ -156,6 +236,19 @@ fun TeaCardFormScreen(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            PackagingOcrCard(
+                uris = state.packagingUris,
+                isRecognizing = state.isRecognizing,
+                isAiConfigured = aiSettings.isConfigured,
+                statusMessage = state.aiStatusMessage,
+                errorMessage = state.aiErrorMessage,
+                onCaptureCamera = onCapturePackaging,
+                onPickGallery = onPickPackagingGallery,
+                onRemoveUri = onRemovePackagingUri,
+                onRecognize = onRecognizePackaging,
+                onOpenAiSettings = onOpenAiSettings,
+            )
+
             // 5 档状态分段控件
             Surface(
                 color = TeaGoColors.SurfaceContainer,
@@ -177,10 +270,7 @@ fun TeaCardFormScreen(
                                 .weight(1f)
                                 .clickable { onStatusChange(st) },
                         ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(vertical = 8.dp),
-                            ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
                                 Text(
                                     text = st.label,
                                     fontSize = 12.sp,
@@ -206,10 +296,7 @@ fun TeaCardFormScreen(
                 Text("六大茶类", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextSecondary)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TeaCategory.entries.chunked(3).forEach { rowCats ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             rowCats.forEach { cat ->
                                 val selected = state.category == cat
                                 val catColors = TeaGoCategoryPalette.colorsFor(cat)
@@ -229,12 +316,7 @@ fun TeaCardFormScreen(
                                         horizontalArrangement = Arrangement.Center,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(8.dp)
-                                                .clip(CircleShape)
-                                                .background(catColors.text),
-                                        )
+                                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(catColors.text))
                                         Spacer(modifier = Modifier.size(6.dp))
                                         Text(
                                             text = cat.label,
@@ -249,46 +331,22 @@ fun TeaCardFormScreen(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FormTextField(
-                        label = "品牌 / 制茶师",
-                        value = state.brand,
-                        onValueChange = onBrandChange,
-                        placeholder = "如：海堤",
-                        modifier = Modifier.weight(1f),
-                    )
-                    FormTextField(
-                        label = "产地",
-                        value = state.origin,
-                        onValueChange = onOriginChange,
-                        placeholder = "如：福建武夷山",
-                        modifier = Modifier.weight(1f),
-                    )
+                    FormTextField("品牌 / 制茶师", state.brand, onBrandChange, "如：海堤", Modifier.weight(1f))
+                    FormTextField("产地", state.origin, onOriginChange, "如：福建武夷山", Modifier.weight(1f))
                 }
-                FormTextField(
-                    label = "采摘 / 生产年份",
-                    value = state.harvestYearText,
-                    onValueChange = onYearChange,
-                    placeholder = "2025",
-                    keyboardType = KeyboardType.Number,
-                )
+                FormTextField("采摘 / 生产年份", state.harvestYearText, onYearChange, "2025", keyboardType = KeyboardType.Number)
             }
 
             // Card 02: 执行标准与等级
             FormSectionCard(title = "执行标准与等级", number = "02", accent = TeaGoColors.PrimaryContainer) {
                 Text("常用国标快选", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextSecondary)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     state.orderedStandardPresets.take(6).forEach { preset ->
                         val active = state.standardCode == preset.code
                         Surface(
                             color = if (active) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceLow,
                             shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                if (active) TeaGoColors.PrimaryContainer else TeaGoColors.Border,
-                            ),
+                            border = BorderStroke(1.dp, if (active) TeaGoColors.PrimaryContainer else TeaGoColors.Border),
                             modifier = Modifier.clickable { onStandardChange(preset.code) },
                         ) {
                             Text(
@@ -301,12 +359,7 @@ fun TeaCardFormScreen(
                         }
                     }
                 }
-                FormTextField(
-                    label = "执行标准号",
-                    value = state.standardCode,
-                    onValueChange = onStandardChange,
-                    placeholder = "手动输入，如 GB/T 18745",
-                )
+                FormTextField("执行标准号", state.standardCode, onStandardChange, "手动输入，如 GB/T 18745")
                 Text("产品等级", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TeaDictionaries.gradePresets.forEach { grade ->
@@ -314,13 +367,8 @@ fun TeaCardFormScreen(
                         Surface(
                             color = if (active) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceLow,
                             shape = RoundedCornerShape(TeaGoRadii.Control),
-                            border = BorderStroke(
-                                1.dp,
-                                if (active) TeaGoColors.PrimaryContainer else TeaGoColors.Border,
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { onGradeToggle(grade) },
+                            border = BorderStroke(1.dp, if (active) TeaGoColors.PrimaryContainer else TeaGoColors.Border),
+                            modifier = Modifier.weight(1f).clickable { onGradeToggle(grade) },
                         ) {
                             Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
                                 Text(
@@ -338,39 +386,17 @@ fun TeaCardFormScreen(
             // Card 03: 购入与成本
             FormSectionCard(title = "购入与成本", number = "03", accent = TeaGoColors.Secondary) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    FormTextField(
-                        label = "购入总价 (¥)",
-                        value = state.purchasePriceText,
-                        onValueChange = onPriceChange,
-                        placeholder = "165",
-                        keyboardType = KeyboardType.Decimal,
-                        modifier = Modifier.weight(1f),
-                    )
-                    FormTextField(
-                        label = "净含量 (g)",
-                        value = state.netWeightText,
-                        onValueChange = onNetWeightChange,
-                        placeholder = "100",
-                        keyboardType = KeyboardType.Decimal,
-                        modifier = Modifier.weight(1f),
-                    )
+                    FormTextField("购入总价 (¥)", state.purchasePriceText, onPriceChange, "165", Modifier.weight(1f), KeyboardType.Decimal)
+                    FormTextField("净含量 (g)", state.netWeightText, onNetWeightChange, "100", Modifier.weight(1f), KeyboardType.Decimal)
                 }
-                FormTextField(
-                    label = "当前余量 (g，留空默认等于净重)",
-                    value = state.remainingWeightText,
-                    onValueChange = onRemainingWeightChange,
-                    placeholder = "35",
-                    keyboardType = KeyboardType.Decimal,
-                )
+                FormTextField("当前余量 (g，留空默认等于净重)", state.remainingWeightText, onRemainingWeightChange, "35", keyboardType = KeyboardType.Decimal)
                 Surface(
                     color = TeaGoColors.SecondaryTint,
                     shape = RoundedCornerShape(TeaGoRadii.Control),
                     border = BorderStroke(1.dp, TeaGoColors.SecondaryFixed),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

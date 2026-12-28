@@ -178,6 +178,40 @@ object TeaGoIcons {
         }
     }
 
+    val Settings: ImageVector by lazy {
+        icon("Settings") {
+            strokePath {
+                moveTo(4f, 6f); lineTo(20f, 6f)
+                moveTo(4f, 12f); lineTo(20f, 12f)
+                moveTo(4f, 18f); lineTo(20f, 18f)
+                moveTo(9f, 4f); lineTo(9f, 8f)
+                moveTo(15f, 10f); lineTo(15f, 14f)
+                moveTo(11f, 16f); lineTo(11f, 20f)
+            }
+        }
+    }
+
+    val Gallery: ImageVector by lazy {
+        icon("Gallery") {
+            strokePath {
+                moveTo(4f, 5f); lineTo(20f, 5f); lineTo(20f, 19f); lineTo(4f, 19f); close()
+                moveTo(6f, 16f); lineTo(10f, 12f); lineTo(14f, 16f)
+                moveTo(13f, 15f); lineTo(16f, 12f); lineTo(19f, 16f)
+            }
+        }
+    }
+
+    val Sparkles: ImageVector by lazy {
+        icon("Sparkles") {
+            strokePath {
+                moveTo(12f, 3f); lineTo(13.8f, 8.2f); lineTo(19f, 10f); lineTo(13.8f, 11.8f)
+                lineTo(12f, 17f); lineTo(10.2f, 11.8f); lineTo(5f, 10f); lineTo(10.2f, 8.2f); close()
+                moveTo(18.5f, 15.5f); lineTo(19.2f, 17.5f); lineTo(21f, 18.2f); lineTo(19.2f, 18.9f)
+                lineTo(18.5f, 21f); lineTo(17.8f, 18.9f); lineTo(16f, 18.2f); lineTo(17.8f, 17.5f); close()
+            }
+        }
+    }
+
     private fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,

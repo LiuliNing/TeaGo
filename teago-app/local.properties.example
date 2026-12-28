@@ -6,3 +6,8 @@ sdk.dir=C\:\\Users\\LiuLiNing\\AppData\\Local\\Android\\Sdk
 # RELEASE_STORE_PASSWORD=your_store_password
 # RELEASE_KEY_ALIAS=your_key_alias
 # RELEASE_KEY_PASSWORD=your_key_password
+
+# 可选：AI 视觉识图默认配置（拍茶叶包装提取文字；App 内弹窗配置优先于此默认值）
+# VISION_BASE_URL=https\://dashscope.aliyuncs.com/compatible-mode/v1
+# VISION_API_KEY=your_vision_api_key
+# VISION_MODEL=qwen-vl-plus

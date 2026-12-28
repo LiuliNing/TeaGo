@@ -18,8 +18,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,11 +30,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.teago.di.AppContainer
 import com.teago.ui.cabinet.TeaCabinetRoute
 import com.teago.ui.cabinet.TeaCabinetViewModel
 import com.teago.ui.codex.TeaCodexScreen
+import com.teago.ui.components.TeaAiSettingsDialog
 import com.teago.ui.components.TeaGoIcons
 import com.teago.ui.detail.TeaDetailRoute
 import com.teago.ui.detail.TeaDetailViewModel
@@ -64,6 +69,8 @@ sealed interface TeaGoRoute {
 fun TeaGoNavHost(container: AppContainer) {
     val backStack = remember { mutableStateListOf<TeaGoRoute>(TeaGoRoute.Root()) }
     val current = backStack.last()
+    val aiSettings by container.aiSettingsStore.settings.collectAsStateWithLifecycle()
+    var showAiSettingsDialog by remember { mutableStateOf(false) }
 
     fun push(route: TeaGoRoute) {
         backStack.add(route)
@@ -144,6 +151,7 @@ fun TeaGoNavHost(container: AppContainer) {
                                 onOpenTeaDetail = { id -> push(TeaGoRoute.TeaDetail(id)) },
                                 onOpenAddTea = { push(TeaGoRoute.TeaForm(null)) },
                                 onOpenQrSync = { push(TeaGoRoute.QrScanner) },
+                                onOpenAiSettings = { showAiSettingsDialog = true },
                             )
                         }
                         TeaGoBottomTab.JOURNAL -> {
@@ -177,7 +185,12 @@ fun TeaGoNavHost(container: AppContainer) {
         is TeaGoRoute.TeaForm -> {
             val vm: TeaCardFormViewModel = viewModel(
                 key = "form_${current.teaId ?: "new"}",
-                factory = TeaCardFormViewModel.factory(container.teaRepository, current.teaId),
+                factory = TeaCardFormViewModel.factory(
+                    repository = container.teaRepository,
+                    visionService = container.packagingVisionService,
+                    aiSettingsStore = container.aiSettingsStore,
+                    teaId = current.teaId,
+                ),
             )
             TeaCardFormRoute(
                 viewModel = vm,
@@ -211,5 +224,16 @@ fun TeaGoNavHost(container: AppContainer) {
             )
             TeaGoQrScannerRoute(viewModel = vm, onBack = ::pop)
         }
+    }
+
+    if (showAiSettingsDialog) {
+        TeaAiSettingsDialog(
+            currentSettings = aiSettings,
+            onDismiss = { showAiSettingsDialog = false },
+            onSave = { url, key, model ->
+                container.aiSettingsStore.save(url, key, model)
+                showAiSettingsDialog = false
+            },
+        )
     }
 }

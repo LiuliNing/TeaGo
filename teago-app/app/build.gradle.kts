@@ -22,6 +22,9 @@ val releaseStoreFilePath = readConfig("RELEASE_STORE_FILE").trim()
 val releaseStorePassword = readConfig("RELEASE_STORE_PASSWORD")
 val releaseKeyAlias = readConfig("RELEASE_KEY_ALIAS").trim()
 val releaseKeyPassword = readConfig("RELEASE_KEY_PASSWORD")
+val visionBaseUrl = readConfig("VISION_BASE_URL").trim()
+val visionApiKey = readConfig("VISION_API_KEY").trim()
+val visionModel = readConfig("VISION_MODEL").trim()
 val releaseStoreFile = releaseStoreFilePath.takeIf { it.isNotEmpty() }?.let(::file)
 val hasReleaseSigning = releaseStoreFile != null &&
     releaseStoreFile.exists() &&
@@ -37,11 +40,14 @@ android {
         applicationId = "com.teago"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BUILD_DATE", "\"2026-12-28\"")
+        buildConfigField("String", "VISION_BASE_URL", "\"${visionBaseUrl.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "VISION_API_KEY", "\"${visionApiKey.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "VISION_MODEL", "\"${visionModel.replace("\"", "\\\"")}\"")
     }
 
     signingConfigs {

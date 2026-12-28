@@ -1,8 +1,10 @@
 package com.teago.ui.tasting
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,8 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,12 +35,12 @@ import com.teago.domain.CaffeineLevel
 import com.teago.domain.EnduranceLevel
 import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TeaDictionaries
+import com.teago.ui.components.TeaGoCircleSlider
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
-import kotlin.math.roundToInt
 
-/** Card 4: 琥珀金点缀个人主观感受卡。 */
+/** Card 4: 琥珀金点缀个人主观感受卡（圆点式滑块）。 */
 @Composable
 fun PersonalSubjectiveCard(
     state: TastingEvalUiState,
@@ -69,15 +69,11 @@ fun PersonalSubjectiveCard(
                 Text("个人喜爱度", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextPrimary)
                 Text(state.personalScore.toString(), style = TeaGoTypographyTokens.MonoTabular, fontSize = 14.sp, color = TeaGoColors.Secondary)
             }
-            Slider(
-                value = state.personalScore.toFloat(),
-                onValueChange = { onPersonalScoreChange(it.roundToInt()) },
-                valueRange = 0f..100f,
-                colors = SliderDefaults.colors(
-                    thumbColor = TeaGoColors.Secondary,
-                    activeTrackColor = TeaGoColors.Secondary,
-                    inactiveTrackColor = TeaGoColors.SurfaceContainerHigh,
-                ),
+            TeaGoCircleSlider(
+                value = state.personalScore,
+                onValueChange = onPersonalScoreChange,
+                valueRange = 0..100,
+                activeColor = TeaGoColors.Secondary,
             )
         }
         SubjectivePillRow("耐泡度", EnduranceLevel.entries, state.endurance, { it.label }, onEnduranceSelect)
@@ -146,13 +142,14 @@ private fun <T> SubjectivePillRow(
     }
 }
 
-/** Card 5: 风味轮标签与短评卡片。 */
-@OptIn(ExperimentalLayoutApi::class)
+/** Card 5: 风味轮标签（单击选中/取消，双击选中并快速填入短评）与短评卡片。 */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun FlavorWheelCard(
     state: TastingEvalUiState,
     onSelectTab: (Int) -> Unit,
     onToggleTag: (String) -> Unit,
+    onDoubleTapTag: (String) -> Unit,
     onOpenCustomTag: () -> Unit,
     onNotesChange: (String) -> Unit,
 ) {
@@ -161,7 +158,14 @@ fun FlavorWheelCard(
     val customSelected = state.selectedTags.filter { tag -> groups.none { g -> tag in g.tags } }
 
     EvalCard {
-        Text("风味轮标签", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("风味轮标签", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
+            Text("单击选标签 · 双击填入短评", fontSize = 10.sp, color = TeaGoColors.TextMuted)
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -195,7 +199,12 @@ fun FlavorWheelCard(
                     color = if (selected) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceContainer,
                     shape = RoundedCornerShape(50),
                     border = if (selected) BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.35f)) else null,
-                    modifier = Modifier.clickable { onToggleTag(tag) },
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .combinedClickable(
+                            onClick = { onToggleTag(tag) },
+                            onDoubleClick = { onDoubleTapTag(tag) },
+                        ),
                 ) {
                     Text(
                         text = tag,

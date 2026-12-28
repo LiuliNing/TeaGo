@@ -158,6 +158,19 @@ class TastingEvalViewModel(
         }
     }
 
+    /** 双击风味标签：确保标签已选中并快速追加填入品饮短评。 */
+    fun quickFillFlavorTag(tag: String) {
+        val clean = tag.trim()
+        if (clean.isEmpty()) return
+        _uiState.update { state ->
+            val nextTags = if (clean in state.selectedTags) state.selectedTags else state.selectedTags + clean
+            state.copy(
+                selectedTags = nextTags,
+                notes = appendFlavorToNotes(state.notes, clean),
+            )
+        }
+    }
+
     fun importPhoto(slot: PhotoSlot, uri: Uri) {
         _uiState.update { it.copy(isImportingPhoto = true, errorMessage = null) }
         viewModelScope.launch {
@@ -224,6 +237,20 @@ class TastingEvalViewModel(
         if (v % 1.0 == 0.0) v.toInt().toString() else v.toString()
 
     companion object {
+        /** 将风味标签安全追加到短评末尾，自动以中文顿号分隔。 */
+        fun appendFlavorToNotes(existingNotes: String, tag: String): String {
+            val cleanTag = tag.trim()
+            if (cleanTag.isEmpty()) return existingNotes
+            if (existingNotes.isBlank()) return cleanTag
+            val trimmedEnd = existingNotes.trimEnd()
+            val lastChar = trimmedEnd.last()
+            return if (lastChar in listOf('、', '，', ',', '。', '；', ';', '\n')) {
+                "$trimmedEnd$cleanTag"
+            } else {
+                "$trimmedEnd、$cleanTag"
+            }
+        }
+
         fun factory(
             repository: TeaRepository,
             photoEncoder: TeaPhotoEncoder,
