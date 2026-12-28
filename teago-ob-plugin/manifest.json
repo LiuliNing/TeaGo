@@ -1,0 +1,9 @@
+{
+  "id": "teago-sync",
+  "name": "TeaGo Sync",
+  "version": "0.1.0",
+  "minAppVersion": "1.9.0",
+  "description": "TeaGo 局域网扫码同步与分区茶评笔记渲染",
+  "author": "TeaGo",
+  "isDesktopOnly": true
+}

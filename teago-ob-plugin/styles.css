@@ -1,0 +1,121 @@
+.teago-sync-modal {
+  padding: 4px 2px 8px;
+}
+
+.teago-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.teago-modal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-normal);
+}
+
+.teago-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #e6f1ec;
+  color: #134e37;
+}
+
+.teago-status-badge.is-waiting {
+  background: #f2efe7;
+  color: #626c65;
+}
+
+.teago-status-badge.is-error {
+  background: #ffdad6;
+  color: #93000a;
+}
+
+.teago-qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+}
+
+.teago-qr-image {
+  width: 220px;
+  height: 220px;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.teago-hint-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.teago-url-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.teago-mono-pill {
+  font-family: var(--font-monospace);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  color: var(--text-muted);
+}
+
+.teago-progress-box {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary);
+}
+
+.teago-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.teago-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #eae8e3;
+  overflow: hidden;
+}
+
+.teago-progress-fill {
+  height: 100%;
+  background: #2f664e;
+  border-radius: 999px;
+  transition: width 150ms ease;
+}
+
+.teago-summary-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
