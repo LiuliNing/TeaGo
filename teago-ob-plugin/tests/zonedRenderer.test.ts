@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   TEAGO_AUTO_END,
   TEAGO_AUTO_START,
+  collectMediaHashes,
   extractSnapshotFromContent,
   extractTeaIdFromContent,
   renderTeaNote,
@@ -103,5 +104,51 @@ describe("ZonedTeaNoteRenderer", () => {
     expect(nextMd).toContain("cssclasses:\n  - tea-card");
     expect(nextMd).toContain("下午配 [[25-Health/睡眠记录]] 喝了两道，晚上不失眠。");
     expect(nextMd).toContain("外部评测参考：[茶语网](https://example.com)");
+  });
+
+  it("renders packaging photos and detailed label fields while collecting packaging hashes", () => {
+    const pkgFront = "c".repeat(64);
+    const pkgBack = "d".repeat(64);
+    const richTea: TeaItemSyncDto = {
+      ...sampleTea,
+      packagingPhotoRefs: [`media:${pkgFront}`, `media:${pkgBack}`],
+      ingredients: "云南大叶种晒青毛茶",
+      productionLicense: "SC11453092500033",
+      manufacturer: "双江鼎亿茶业有限公司",
+      manufacturerAddress: "云南省临沧市双江县勐库镇城子办事处1-3幢",
+      rawMaterialDate: "2018年9月18日",
+      productionDate: "2022年9月24日",
+      shelfLife: "在符合贮存条件下，适宜长期保存。",
+      storageCondition: "清洁、通风、避光、干燥、无异味",
+      codexEntryId: "codex_part0243",
+      codexEntryName: "班章茶",
+    };
+
+    const hashes = collectMediaHashes([richTea]);
+    expect(hashes).toContain(pkgFront);
+    expect(hashes).toContain(pkgBack);
+
+    const md = renderTeaNote(richTea, "28-Tea");
+    expect(md).toContain(`![[28-Tea/assets/${pkgFront}.webp\\|220]]`);
+    expect(md).toContain(`![[28-Tea/assets/${pkgBack}.webp\\|220]]`);
+    expect(md).toContain("## 包装标签信息");
+    expect(md).toContain("| 配料 | 云南大叶种晒青毛茶 |");
+    expect(md).toContain("| 食品生产许可证号 | SC11453092500033 |");
+    expect(md).toContain("[[28-Tea/codex/班章茶|班章茶]]");
+
+    const restored = extractSnapshotFromContent(md);
+    expect(restored?.packagingPhotoRefs).toEqual([`media:${pkgFront}`, `media:${pkgBack}`]);
+    expect(restored?.manufacturer).toBe("双江鼎亿茶业有限公司");
+    expect(restored?.rawMaterialDate).toBe("2018年9月18日");
+    expect(restored?.codexEntryId).toBe("codex_part0243");
+    expect(restored?.codexEntryName).toBe("班章茶");
+
+    const nestedMd = renderTeaNote(
+      richTea,
+      "28-Tea",
+      undefined,
+      "28-Tea/codex/02-中国茶图鉴/07-普洱茶/班章茶",
+    );
+    expect(nestedMd).toContain("[[28-Tea/codex/02-中国茶图鉴/07-普洱茶/班章茶|班章茶]]");
   });
 });

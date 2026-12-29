@@ -126,10 +126,11 @@ export function renderTeaNote(
   tea: TeaItemSyncDto,
   teaRootDir: string,
   existingContent?: string,
+  codexLinkPath?: string,
 ): string {
   const normalizedRoot = teaRootDir.replace(/^\/+|\/+$/g, "") || "28-Tea";
   const managedYaml = buildManagedFrontmatterLines(tea);
-  const autoBlock = buildAutoBlock(tea, normalizedRoot);
+  const autoBlock = buildAutoBlock(tea, normalizedRoot, codexLinkPath);
 
   if (!existingContent || existingContent.trim().length === 0) {
     return [
@@ -193,6 +194,9 @@ export function collectMediaHashes(teas: TeaItemSyncDto[]): string[] {
     addRef(tea.coverDryRef);
     addRef(tea.coverLiquorRef);
     addRef(tea.coverLeafRef);
+    for (const pkgRef of tea.packagingPhotoRefs ?? []) {
+      addRef(pkgRef);
+    }
     for (const sess of tea.tastings) {
       addRef(sess.dryPhotoRef);
       addRef(sess.liquorPhotoRef);
@@ -202,7 +206,7 @@ export function collectMediaHashes(teas: TeaItemSyncDto[]): string[] {
   return Array.from(set);
 }
 
-function buildAutoBlock(tea: TeaItemSyncDto, teaRootDir: string): string {
+function buildAutoBlock(tea: TeaItemSyncDto, teaRootDir: string, codexLinkPath?: string): string {
   const categoryLabel = TEA_CATEGORY_LABELS[tea.category] ?? tea.category;
   const statusLabel = tea.isDeleted ? "已归档" : (TEA_STATUS_LABELS[tea.status] ?? tea.status);
   const repurchaseLabel = REPURCHASE_LABELS[tea.repurchaseIntent] ?? "未定";
@@ -220,19 +224,70 @@ function buildAutoBlock(tea: TeaItemSyncDto, teaRootDir: string): string {
     `> **双轨评分**：国标加权 **${tea.latestGbScore !== null ? tea.latestGbScore.toFixed(1) : "待评"}**（GB/T 23776）｜ 个人喜爱 **${tea.latestPersonalScore !== null ? tea.latestPersonalScore : "待评"}**（${repurchaseLabel}）`,
   ];
 
-  // 三联茶照
+  if (tea.codexEntryName && tea.codexEntryName.trim().length > 0) {
+    const cleanCodex = tea.codexEntryName.trim();
+    const codexFile = sanitizeFileName(cleanCodex, tea.codexEntryId || cleanCodex);
+    const linkTarget = codexLinkPath && codexLinkPath.trim().length > 0
+      ? codexLinkPath.trim()
+      : `${teaRootDir}/codex/${codexFile}`;
+    lines.push(`> **图鉴关联**：[[${linkTarget}|${cleanCodex}]]`);
+  }
+
+  // 茶样与包装留影
+  const packagingPaths = (tea.packagingPhotoRefs ?? [])
+    .map((ref) => mediaRefToVaultPath(ref, teaRootDir))
+    .filter((p): p is string => p !== null);
   const dryPath = mediaRefToVaultPath(tea.coverDryRef ?? latestTasting?.dryPhotoRef, teaRootDir);
   const liquorPath = mediaRefToVaultPath(tea.coverLiquorRef ?? latestTasting?.liquorPhotoRef, teaRootDir);
   const leafPath = mediaRefToVaultPath(tea.coverLeafRef ?? latestTasting?.leafPhotoRef, teaRootDir);
-  if (dryPath || liquorPath || leafPath) {
+  if (packagingPaths.length > 0 || dryPath || liquorPath || leafPath) {
     lines.push("");
     lines.push("## 茶样留影");
+    if (dryPath || liquorPath || leafPath) {
+      lines.push("");
+      lines.push("| 干茶 | 汤色 | 叶底 |");
+      lines.push("| :---: | :---: | :---: |");
+      lines.push(
+        `| ${dryPath ? `![[${dryPath}\\|220]]` : "—"} | ${liquorPath ? `![[${liquorPath}\\|220]]` : "—"} | ${leafPath ? `![[${leafPath}\\|220]]` : "—"} |`,
+      );
+    }
+    if (packagingPaths.length > 0) {
+      lines.push("");
+      if (packagingPaths.length === 1) {
+        lines.push("| 包装正面 |");
+        lines.push("| :---: |");
+        lines.push(`| ![[${packagingPaths[0]}\\|220]] |`);
+      } else {
+        lines.push("| 包装正面 | 包装背面 |");
+        lines.push("| :---: | :---: |");
+        lines.push(`| ![[${packagingPaths[0]}\\|220]] | ![[${packagingPaths[1]}\\|220]] |`);
+      }
+    }
+  }
+
+  // 包装详细标签（仅非空项渲染）
+  const detailRows: Array<[string, string]> = [];
+  const pushDetail = (label: string, val: string | undefined) => {
+    const clean = val?.trim();
+    if (clean) detailRows.push([label, clean.replace(/\|/g, "\\|").replace(/\r?\n+/g, " ")]);
+  };
+  pushDetail("配料", tea.ingredients);
+  pushDetail("原料日期", tea.rawMaterialDate);
+  pushDetail("生产日期", tea.productionDate);
+  pushDetail("食品生产许可证号", tea.productionLicense);
+  pushDetail("生产厂名", tea.manufacturer);
+  pushDetail("生产地址", tea.manufacturerAddress);
+  pushDetail("保质期", tea.shelfLife);
+  pushDetail("贮存条件", tea.storageCondition);
+  if (detailRows.length > 0) {
     lines.push("");
-    lines.push("| 干茶 | 汤色 | 叶底 |");
-    lines.push("| :---: | :---: | :---: |");
-    lines.push(
-      `| ${dryPath ? `![[${dryPath}\\|220]]` : "—"} | ${liquorPath ? `![[${liquorPath}\\|220]]` : "—"} | ${leafPath ? `![[${leafPath}\\|220]]` : "—"} |`,
-    );
+    lines.push("## 包装标签信息");
+    lines.push("");
+    lines.push("| 标签项 | 内容 |");
+    lines.push("| :--- | :--- |");
+    for (const [k, v] of detailRows) {
+      lines.push(`| ${k} | ${v} |`);
+    }
   }
 
   // 最新国标五因子表格

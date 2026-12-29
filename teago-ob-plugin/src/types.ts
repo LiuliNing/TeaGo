@@ -67,6 +67,17 @@ export interface TeaItemSyncDto {
   coverDryRef: string | null;
   coverLiquorRef: string | null;
   coverLeafRef: string | null;
+  packagingPhotoRefs?: string[];
+  ingredients?: string;
+  productionLicense?: string;
+  manufacturer?: string;
+  manufacturerAddress?: string;
+  rawMaterialDate?: string;
+  productionDate?: string;
+  shelfLife?: string;
+  storageCondition?: string;
+  codexEntryId?: string;
+  codexEntryName?: string;
   latestGbScore: number | null;
   latestPersonalScore: number | null;
   repurchaseIntent: RepurchaseIntent;

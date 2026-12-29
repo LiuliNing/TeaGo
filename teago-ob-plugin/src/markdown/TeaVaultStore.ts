@@ -68,6 +68,7 @@ export class TeaVaultStore {
   async upsertTeas(teas: TeaItemSyncDto[]): Promise<CommitResponse> {
     await ensureTeaBaseStructure(this.app, this.teaRootDir);
     const index = await this.buildTeaIdIndex();
+    const codexIndex = this.buildCodexIndex();
 
     let createdNotes = 0;
     let updatedNotes = 0;
@@ -81,14 +82,16 @@ export class TeaVaultStore {
         continue;
       }
 
+      const codexLinkPath = this.resolveCodexLinkPath(tea, codexIndex);
+
       if (existingFile) {
         const oldContent = await this.app.vault.read(existingFile);
-        const rendered = renderTeaNote(tea, this.teaRootDir, oldContent);
+        const rendered = renderTeaNote(tea, this.teaRootDir, oldContent, codexLinkPath);
         await this.app.vault.modify(existingFile, rendered);
         updatedNotes++;
       } else {
         const targetPath = this.allocateUniqueTeaPath(tea.name, tea.teaId);
-        const rendered = renderTeaNote(tea, this.teaRootDir);
+        const rendered = renderTeaNote(tea, this.teaRootDir, undefined, codexLinkPath);
         const created = await this.app.vault.create(targetPath, rendered);
         index.set(tea.teaId, created);
         createdNotes++;
@@ -151,7 +154,12 @@ export class TeaVaultStore {
     const prefix = `${this.teaRootDir}/`;
     const mdFiles = this.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(prefix));
     for (const file of mdFiles) {
-      if (file.path.startsWith(`${this.teaRootDir}/standards/`)) continue;
+      if (
+        file.path.startsWith(`${this.teaRootDir}/standards/`) ||
+        file.path.startsWith(`${this.teaRootDir}/codex/`)
+      ) {
+        continue;
+      }
       const cacheId = this.app.metadataCache.getFileCache(file)?.frontmatter?.tea_id;
       if (typeof cacheId === "string" && cacheId.trim().length > 0) {
         map.set(cacheId.trim(), file);
@@ -164,6 +172,34 @@ export class TeaVaultStore {
       }
     }
     return map;
+  }
+
+  private buildCodexIndex(): Map<string, string> {
+    const map = new Map<string, string>();
+    const codexPrefix = `${this.teaRootDir}/codex/`;
+    const mdFiles = this.app.vault.getMarkdownFiles().filter((f) => f.path.startsWith(codexPrefix));
+    for (const file of mdFiles) {
+      const noExt = file.path.replace(/\.md$/i, "");
+      const codexId = this.app.metadataCache.getFileCache(file)?.frontmatter?.codex_id;
+      if (typeof codexId === "string" && codexId.trim().length > 0) {
+        map.set(codexId.trim(), noExt);
+      }
+      if (!map.has(file.basename)) {
+        map.set(file.basename, noExt);
+      }
+    }
+    return map;
+  }
+
+  private resolveCodexLinkPath(tea: TeaItemSyncDto, codexIndex: Map<string, string>): string | undefined {
+    if (tea.codexEntryId && codexIndex.has(tea.codexEntryId)) {
+      return codexIndex.get(tea.codexEntryId);
+    }
+    if (tea.codexEntryName) {
+      const safe = sanitizeFileName(tea.codexEntryName, tea.codexEntryId || tea.codexEntryName);
+      return codexIndex.get(safe) ?? codexIndex.get(tea.codexEntryName);
+    }
+    return undefined;
   }
 
   private allocateUniqueTeaPath(name: string, teaId: string): string {

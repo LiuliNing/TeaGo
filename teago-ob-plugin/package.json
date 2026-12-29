@@ -1,6 +1,6 @@
 {
   "name": "teago-ob-plugin",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "TeaGo Obsidian Desktop Sync Plugin",
   "packageManager": "pnpm@10.13.1",
   "main": "main.js",
