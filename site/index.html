@@ -60,11 +60,11 @@
           </div>
           <div class="hero-metrics">
             <div class="hero-metric-item">
-              <strong class="mono">304</strong>
+              <strong class="mono" data-count="304">304</strong>
               <span data-i18n="hm_atlas">名茶图鉴</span>
             </div>
             <div class="hero-metric-item">
-              <strong class="mono">128</strong>
+              <strong class="mono" data-count="128">128</strong>
               <span data-i18n="hm_wheel">交互风味轮</span>
             </div>
             <div class="hero-metric-item">
@@ -72,17 +72,17 @@
               <span data-i18n="hm_gb">国标审评</span>
             </div>
             <div class="hero-metric-item">
-              <strong class="mono">100%</strong>
+              <strong class="mono" data-count="100" data-suffix="%">100%</strong>
               <span data-i18n="hm_offline">离线隐私</span>
             </div>
           </div>
           <div class="tea-strip">
-            <span class="tea-tag"><span class="tea-dot" style="background:#3B7A57"></span><span data-i18n="tea_green">绿茶</span></span>
-            <span class="tea-tag"><span class="tea-dot" style="background:#6A7B76"></span><span data-i18n="tea_white">白茶</span></span>
-            <span class="tea-tag"><span class="tea-dot" style="background:#B5892A"></span><span data-i18n="tea_yellow">黄茶</span></span>
-            <span class="tea-tag"><span class="tea-dot" style="background:#B85D2A"></span><span data-i18n="tea_oolong">乌龙茶</span></span>
-            <span class="tea-tag"><span class="tea-dot" style="background:#9E342D"></span><span data-i18n="tea_black">红茶</span></span>
-            <span class="tea-tag"><span class="tea-dot" style="background:#5C4338"></span><span data-i18n="tea_dark">黑茶</span></span>
+            <button type="button" class="tea-tag active" data-tea-mood="green"><span class="tea-dot" style="background:#3B7A57"></span><span data-i18n="tea_green">绿茶</span></button>
+            <button type="button" class="tea-tag" data-tea-mood="white"><span class="tea-dot" style="background:#6A7B76"></span><span data-i18n="tea_white">白茶</span></button>
+            <button type="button" class="tea-tag" data-tea-mood="yellow"><span class="tea-dot" style="background:#B5892A"></span><span data-i18n="tea_yellow">黄茶</span></button>
+            <button type="button" class="tea-tag" data-tea-mood="oolong"><span class="tea-dot" style="background:#B85D2A"></span><span data-i18n="tea_oolong">乌龙茶</span></button>
+            <button type="button" class="tea-tag" data-tea-mood="black"><span class="tea-dot" style="background:#9E342D"></span><span data-i18n="tea_black">红茶</span></button>
+            <button type="button" class="tea-tag" data-tea-mood="dark"><span class="tea-dot" style="background:#5C4338"></span><span data-i18n="tea_dark">黑茶</span></button>
           </div>
         </div>
 
@@ -117,12 +117,12 @@
                   <span class="mini-chip mono">GB/T 14487</span>
                 </div>
                 <p class="hero-wheel-sub" data-i18n="deck_wheel_sub">8 大风味家族直接显词，单击选词、双击自动写入茶评短语。</p>
-                <div class="mini-tag-cloud">
-                  <span class="flavor-pill"><i class="fdot" style="background:#D8849B"></i><span data-i18n="tag_orchid">兰花香</span></span>
-                  <span class="flavor-pill"><i class="fdot" style="background:#DF9C63"></i><span data-i18n="tag_honey">蜜兰香</span></span>
-                  <span class="flavor-pill"><i class="fdot" style="background:#9C789E"></i><span data-i18n="tag_aged">陈香枣香</span></span>
-                  <span class="flavor-pill"><i class="fdot" style="background:#6BA687"></i><span data-i18n="tag_broth">稠滑米汤</span></span>
-                  <span class="flavor-pill"><i class="fdot" style="background:#5E8FA4"></i><span data-i18n="tag_sweet">回甘生津</span></span>
+                <div class="mini-tag-cloud" id="hero-flavor-cloud">
+                  <button type="button" class="flavor-pill"><i class="fdot" style="background:#D67B95"></i><span>兰花香</span></button>
+                  <button type="button" class="flavor-pill"><i class="fdot" style="background:#D67B95"></i><span>栀子花</span></button>
+                  <button type="button" class="flavor-pill"><i class="fdot" style="background:#D67B95"></i><span>桂花香</span></button>
+                  <button type="button" class="flavor-pill"><i class="fdot" style="background:#D67B95"></i><span>蜜兰香</span></button>
+                  <button type="button" class="flavor-pill"><i class="fdot" style="background:#D67B95"></i><span>茉莉香</span></button>
                 </div>
                 <div class="hero-wheel-ai" data-i18n="tag_ai">✦ 联动 AI 识茶风味词 · 一键生成品饮短评</div>
               </div>
@@ -215,6 +215,7 @@
                 <div class="phone-notch"></div>
                 <div class="phone-app-body" id="phone-app-body"></div>
                 <div class="phone-bottom-nav" id="phone-bottom-nav">
+                  <span class="pnav-slider" id="pnav-slider" aria-hidden="true"></span>
                   <button class="pnav-btn active" type="button" data-screen="cabinet" data-i18n="pnav_cab">茶柜</button>
                   <button class="pnav-btn" type="button" data-screen="ai" data-i18n="pnav_ai">AI识茶</button>
                   <button class="pnav-btn" type="button" data-screen="tasting" data-i18n="pnav_taste">评茶</button>
@@ -244,6 +245,10 @@
               <span class="mini-chip" id="ox-badge">≈ 0%</span>
             </div>
             <div class="ox-nodes" id="ox-nodes"></div>
+            <div class="ox-meter" aria-hidden="true">
+              <div class="ox-meter-track"></div>
+              <div class="ox-meter-thumb" id="ox-meter-thumb"></div>
+            </div>
             <div class="ratio-readout" id="ox-panel">
               <div style="font-weight:800;font-size:1rem" id="ox-name"></div>
               <div style="font-size:0.84rem;color:var(--text-secondary)" id="ox-sub"></div>

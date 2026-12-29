@@ -2,8 +2,17 @@
   const REPO = "LiuliNing/TeaGo";
 
   /* =========================================================
-     1. Interactive Phone Simulator State (Aligned with App v1.0.3 Screenshots)
+     1. Interactive Phone Simulator & Tea Mood Data
      ========================================================= */
+  const TEA_MOODS = {
+    green: { color: "#3B7A57", a1: "rgba(59, 122, 87, 0.38)", a2: "rgba(130, 178, 126, 0.26)", a3: "rgba(78, 154, 120, 0.26)", spot: "rgba(59, 122, 87, 0.12)" },
+    white: { color: "#6A7B76", a1: "rgba(126, 148, 138, 0.36)", a2: "rgba(218, 206, 174, 0.28)", a3: "rgba(155, 174, 166, 0.25)", spot: "rgba(106, 123, 118, 0.12)" },
+    yellow: { color: "#B5892A", a1: "rgba(202, 154, 52, 0.34)", a2: "rgba(222, 186, 102, 0.26)", a3: "rgba(181, 137, 42, 0.22)", spot: "rgba(181, 137, 42, 0.13)" },
+    oolong: { color: "#B85D2A", a1: "rgba(196, 106, 52, 0.36)", a2: "rgba(214, 152, 74, 0.26)", a3: "rgba(184, 93, 42, 0.24)", spot: "rgba(184, 93, 42, 0.13)" },
+    black: { color: "#9E342D", a1: "rgba(176, 62, 52, 0.34)", a2: "rgba(212, 122, 68, 0.26)", a3: "rgba(158, 52, 45, 0.22)", spot: "rgba(158, 52, 45, 0.13)" },
+    dark: { color: "#5C4338", a1: "rgba(116, 82, 64, 0.36)", a2: "rgba(168, 120, 74, 0.26)", a3: "rgba(92, 67, 56, 0.24)", spot: "rgba(92, 67, 56, 0.13)" },
+  };
+
   const DEMO_TEAS = [
     {
       id: "t1",
@@ -22,7 +31,7 @@
       scoreZh: "待评",
       scoreEn: "Pending",
       scored: false,
-      pref: 1, // 0: like, 1: unset, 2: neutral
+      pref: 1,
       quadFull: null,
       pkgThumb: "assets/demos/shuixian-pkg.jpg?v=2",
     },
@@ -103,16 +112,16 @@
     },
   };
 
-  // App-accurate 8 pastel flavor families (matching Screenshot_17-53-48)
+  // App-accurate 8 pastel flavor families (5 terms per family so Hero cloud stays balanced)
   const WHEEL_FAMILIES = [
-    { id: "floral", nameZh: "花香", nameEn: "Floral", fill: "#F5DDE3", activeStroke: "#9E4863", dot: "#D67B95", text: "#7E3249", tagsZh: ["兰花香", "栀子花", "桂花香", "蜜兰香", "茉莉香", "玉兰香"], tagsEn: ["Orchid", "Gardenia", "Osmanthus", "Honey Orchid", "Jasmine", "Magnolia"] },
-    { id: "fruity", nameZh: "果香", nameEn: "Fruity", fill: "#FAE6D4", activeStroke: "#B06127", dot: "#E08E50", text: "#8A4A1B", tagsZh: ["蜜桃香", "柑橘皮", "荔枝甜", "熟果香"], tagsEn: ["Peach", "Citrus", "Lychee", "Ripe Fruit"] },
-    { id: "sweet", nameZh: "甜香", nameEn: "Sweet", fill: "#FBF1D4", activeStroke: "#A1791B", dot: "#D4A642", text: "#7D5D12", tagsZh: ["冰糖甜", "蜂蜜韵", "焦糖香", "枣甜香"], tagsEn: ["Rock Sugar", "Honey", "Caramel", "Jujube"] },
-    { id: "fresh", nameZh: "清鲜", nameEn: "Fresh", fill: "#E1F0E5", activeStroke: "#387851", dot: "#5DA679", text: "#2A5E3E", tagsZh: ["豆香", "嫩栗香", "清冽鲜", "竹叶青"], tagsEn: ["Soy Bean", "Chestnut", "Crisp Umami", "Bamboo"] },
-    { id: "roast", nameZh: "焙木", nameEn: "Roast", fill: "#EFE6DE", activeStroke: "#80533C", dot: "#AD7C60", text: "#633F2C", tagsZh: ["老枞苔藓", "炭火香", "米糕香", "雪松木"], tagsEn: ["Old-Bush Moss", "Charcoal", "Toasted Rice", "Cedar"] },
-    { id: "aged", nameZh: "陈药", nameEn: "Aged", fill: "#EAE6F3", activeStroke: "#61518A", dot: "#907EC2", text: "#4B3D6E", tagsZh: ["净仓陈香", "荷叶香", "药香", "参香"], tagsEn: ["Clean Aged", "Lotus Leaf", "Herbal", "Ginseng"] },
-    { id: "mouth", nameZh: "汤感", nameEn: "Broth", fill: "#E2EFE8", activeStroke: "#2E6B59", dot: "#529B86", text: "#235446", tagsZh: ["稠滑米汤", "清凉喉韵", "生津快", "胶质感"], tagsEn: ["Silky Broth", "Cooling Throat", "Juicy", "Thick"] },
-    { id: "defect", nameZh: "弊病", nameEn: "Flaws", fill: "#F5E2E2", activeStroke: "#A34545", dot: "#CF6B6B", text: "#853434", tagsZh: ["青臭味", "闷酸味", "轻仓味", "烟焦味"], tagsEn: ["Grassy", "Sour", "Musty", "Scorched"] },
+    { id: "floral", nameZh: "花香", nameEn: "Floral", fill: "#F5DDE3", activeStroke: "#9E4863", dot: "#D67B95", text: "#7E3249", tagsZh: ["兰花香", "栀子花", "桂花香", "蜜兰香", "茉莉香"], tagsEn: ["Orchid", "Gardenia", "Osmanthus", "Honey Orchid", "Jasmine"] },
+    { id: "fruity", nameZh: "果香", nameEn: "Fruity", fill: "#FAE6D4", activeStroke: "#B06127", dot: "#E08E50", text: "#8A4A1B", tagsZh: ["蜜桃香", "柑橘皮", "荔枝甜", "熟果香", "梅子酸"], tagsEn: ["Peach", "Citrus", "Lychee", "Ripe Fruit", "Plum"] },
+    { id: "sweet", nameZh: "甜香", nameEn: "Sweet", fill: "#FBF1D4", activeStroke: "#A1791B", dot: "#D4A642", text: "#7D5D12", tagsZh: ["冰糖甜", "蜂蜜韵", "焦糖香", "枣甜香", "蔗糖香"], tagsEn: ["Rock Sugar", "Honey", "Caramel", "Jujube", "Cane"] },
+    { id: "fresh", nameZh: "清鲜", nameEn: "Fresh", fill: "#E1F0E5", activeStroke: "#387851", dot: "#5DA679", text: "#2A5E3E", tagsZh: ["豆香", "嫩栗香", "清冽鲜", "竹叶青", "高汤感"], tagsEn: ["Soy Bean", "Chestnut", "Crisp Umami", "Bamboo", "Brothy"] },
+    { id: "roast", nameZh: "焙木", nameEn: "Roast", fill: "#EFE6DE", activeStroke: "#80533C", dot: "#AD7C60", text: "#633F2C", tagsZh: ["老枞苔藓", "炭火香", "米糕香", "雪松木", "桂皮香"], tagsEn: ["Mossy Wood", "Charcoal", "Toasted Rice", "Cedar", "Cinnamon"] },
+    { id: "aged", nameZh: "陈药", nameEn: "Aged", fill: "#EAE6F3", activeStroke: "#61518A", dot: "#907EC2", text: "#4B3D6E", tagsZh: ["净仓陈香", "荷叶香", "药香", "参香", "樟木香"], tagsEn: ["Clean Aged", "Lotus Leaf", "Herbal", "Ginseng", "Camphor"] },
+    { id: "mouth", nameZh: "汤感", nameEn: "Broth", fill: "#E2EFE8", activeStroke: "#2E6B59", dot: "#529B86", text: "#235446", tagsZh: ["稠滑米汤", "清凉喉韵", "生津快", "胶质感", "回甘强"], tagsEn: ["Silky Broth", "Cooling Throat", "Juicy", "Thick", "Sweet Finish"] },
+    { id: "defect", nameZh: "弊病", nameEn: "Flaws", fill: "#F5E2E2", activeStroke: "#A34545", dot: "#CF6B6B", text: "#853434", tagsZh: ["青臭味", "闷酸味", "轻仓味", "烟焦味", "水闷气"], tagsEn: ["Grassy", "Sour", "Musty", "Scorched", "Stewed"] },
   ];
 
   const CODEX_ENTRIES = [
@@ -122,20 +131,20 @@
   ];
 
   const OXIDATION_DATA = [
-    { id: "green", color: "#3B7A57", nameZh: "绿茶", nameEn: "Green", oxZh: "≈ 0% · 杀青在最前", oxEn: "≈ 0% · Fixation First", subZh: "高温瞬间灭活多酚氧化酶，保留最多鲜味氨基酸与儿茶素。", subEn: "High heat denatures polyphenol oxidase immediately, preserving amino acids & catechins.", chainZh: ["鲜叶", "摊放", "杀青", "揉捻", "干燥"], chainEn: ["Fresh Leaf", "Withering", "Fixation", "Rolling", "Drying"], pivot: 2, insightZh: "关键：180–260℃ 锅温或蒸汽几十秒定格氧化；此后不再依赖酶促变化。", insightEn: "Key: 180–260°C pan/steam stops enzymatic oxidation within seconds.", metaZh: "代表：西湖龙井 · 碧螺春 · 玉露 ｜ 宜冷藏 6 个月内鲜饮", metaEn: "Examples: Longjing, Biluochun, Gyokuro · Best chilled within 6 months" },
-    { id: "white", color: "#6A7B76", nameZh: "白茶", nameEn: "White", oxZh: "约 5–15% · 轻氧化", oxEn: "5–15% · Light Oxidation", subZh: "不杀青、不揉捻，靠温湿度控制缓慢萎凋，黄酮含量高。", subEn: "No fixation or rolling—gentle long withering lets enzymes work slowly.", chainZh: ["鲜叶", "长时萎凋", "干燥"], chainEn: ["Fresh Leaf", "Long Withering", "Drying"], pivot: 1, insightZh: "关键：工序最少却最考究摊晾温湿度，以时间换取清甜毫香。", insightEn: "Key: Minimal processing relying strictly on airflow, temperature, and humidity.", metaZh: "代表：白毫银针 · 白牡丹 · 寿眉 ｜ 干仓可陈化转枣药香", metaEn: "Examples: Silver Needle, White Peony, Shoumei · Ages cleanly when dry" },
-    { id: "yellow", color: "#B5892A", nameZh: "黄茶", nameEn: "Yellow", oxZh: "约 10–20% · 闷黄", oxEn: "10–20% · Smothering", subZh: "杀青后再湿热闷黄，靠非酶促氧化消解青涩转为甜香。", subEn: "After fixation, warm-humid smothering drives non-enzymatic mellowing.", chainZh: ["鲜叶", "杀青", "闷黄", "揉捻", "干燥"], chainEn: ["Fresh Leaf", "Fixation", "Yellowing", "Rolling", "Drying"], pivot: 2, insightZh: "关键：酶已灭活，闷黄数小时至数日赋予栗香与温润甘甜。", insightEn: "Key: Enzymes are already inactive; moist heat softens astringency into sweet warmth.", metaZh: "代表：君山银针 · 蒙顶黄芽 · 霍山黄芽", metaEn: "Examples: Junshan Silver Needle, Mengding Huangya" },
-    { id: "oolong", color: "#B85D2A", nameZh: "乌龙茶", nameEn: "Oolong", oxZh: "约 15–70% · 部分氧化", oxEn: "15–70% · Partial Oxidation", subZh: "摇青破损叶缘形成「绿叶红镶边」，随后杀青定格花果香。", subEn: "Bruising leaf edges creates an oxidation gradient before fixation locks in florals.", chainZh: ["鲜叶", "萎凋", "做青(摇青)", "杀青", "揉捻", "焙火"], chainEn: ["Fresh Leaf", "Withering", "Bruising", "Fixation", "Rolling", "Roasting"], pivot: 2, insightZh: "关键：唯一在同一片叶子内部制造氧化梯度的工艺，激发百种芳香物质。", insightEn: "Key: The only craft building an oxidation gradient within a single leaf.", metaZh: "代表：武夷岩茶 · 铁观音 · 凤凰单丛 · 东方美人", metaEn: "Examples: Wuyi Rock Tea, Tieguanyin, Dancong, Oriental Beauty" },
-    { id: "black", color: "#9E342D", nameZh: "红茶", nameEn: "Black", oxZh: "约 80–95% · 酶促氧化", oxEn: "80–95% · Full Oxidation", subZh: "全程不杀青，揉捻破碎细胞让多酚充分氧化成茶黄素与茶红素。", subEn: "No fixation; rolling ruptures cells for full enzymatic oxidation—no microbes involved.", chainZh: ["鲜叶", "萎凋", "揉捻", "发酵(酶促氧化)", "干燥"], chainEn: ["Fresh Leaf", "Withering", "Rolling", "Oxidation", "Drying"], pivot: 3, insightZh: "关键：中文称「发酵」实为英文译误，全程靠茶叶自身氧化酶而非微生物。", insightEn: "Key: Called 'fermentation' in translation, it is purely enzymatic oxidation.", metaZh: "代表：正山小种 · 祁门工夫 · 滇红 · 大吉岭", metaEn: "Examples: Lapsang Souchong, Keemun, Dianhong, Darjeeling" },
-    { id: "dark", color: "#5C4338", nameZh: "黑茶", nameEn: "Dark", oxZh: "微生物发酵维度", oxEn: "Microbial Fermentation", subZh: "杀青先杀死氧化酶，再通过温湿渥堆引入黑曲霉等微生物转化。", subEn: "Fixation kills leaf enzymes first; external microbes drive post-fermentation.", chainZh: ["鲜叶", "杀青", "揉捻", "渥堆(微生物)", "干燥/压制"], chainEn: ["Fresh Leaf", "Fixation", "Rolling", "Piling (Microbes)", "Pressing"], pivot: 3, insightZh: "关键：六大茶类中唯一真正的微生物发酵茶，不在同一条氧化度坐标上。", insightEn: "Key: The only true microbially fermented category among the six teas.", metaZh: "代表：普洱熟茶 · 安化茯砖 · 广西六堡茶", metaEn: "Examples: Ripe Pu-erh, Fu Brick, Liu Bao" },
+    { id: "green", pct: 5, color: "#3B7A57", nameZh: "绿茶", nameEn: "Green", oxZh: "≈ 0% · 杀青在最前", oxEn: "≈ 0% · Fixation First", subZh: "高温瞬间灭活多酚氧化酶，保留最多鲜味氨基酸与儿茶素。", subEn: "High heat denatures polyphenol oxidase immediately, preserving amino acids & catechins.", chainZh: ["鲜叶", "摊放", "杀青", "揉捻", "干燥"], chainEn: ["Fresh Leaf", "Withering", "Fixation", "Rolling", "Drying"], pivot: 2, insightZh: "关键：180–260℃ 锅温或蒸汽几十秒定格氧化；此后不再依赖酶促变化。", insightEn: "Key: 180–260°C pan/steam stops enzymatic oxidation within seconds.", metaZh: "代表：西湖龙井 · 碧螺春 · 玉露 ｜ 宜冷藏 6 个月内鲜饮", metaEn: "Examples: Longjing, Biluochun, Gyokuro · Best chilled within 6 months" },
+    { id: "white", pct: 18, color: "#6A7B76", nameZh: "白茶", nameEn: "White", oxZh: "约 5–15% · 轻氧化", oxEn: "5–15% · Light Oxidation", subZh: "不杀青、不揉捻，靠温湿度控制缓慢萎凋，黄酮含量高。", subEn: "No fixation or rolling—gentle long withering lets enzymes work slowly.", chainZh: ["鲜叶", "长时萎凋", "干燥"], chainEn: ["Fresh Leaf", "Long Withering", "Drying"], pivot: 1, insightZh: "关键：工序最少却最考究摊晾温湿度，以时间换取清甜毫香。", insightEn: "Key: Minimal processing relying strictly on airflow, temperature, and humidity.", metaZh: "代表：白毫银针 · 白牡丹 · 寿眉 ｜ 干仓可陈化转枣药香", metaEn: "Examples: Silver Needle, White Peony, Shoumei · Ages cleanly when dry" },
+    { id: "yellow", pct: 34, color: "#B5892A", nameZh: "黄茶", nameEn: "Yellow", oxZh: "约 10–20% · 闷黄", oxEn: "10–20% · Smothering", subZh: "杀青后再湿热闷黄，靠非酶促氧化消解青涩转为甜香。", subEn: "After fixation, warm-humid smothering drives non-enzymatic mellowing.", chainZh: ["鲜叶", "杀青", "闷黄", "揉捻", "干燥"], chainEn: ["Fresh Leaf", "Fixation", "Yellowing", "Rolling", "Drying"], pivot: 2, insightZh: "关键：酶已灭活，闷黄数小时至数日赋予栗香与温润甘甜。", insightEn: "Key: Enzymes are already inactive; moist heat softens astringency into sweet warmth.", metaZh: "代表：君山银针 · 蒙顶黄芽 · 霍山黄芽", metaEn: "Examples: Junshan Silver Needle, Mengding Huangya" },
+    { id: "oolong", pct: 56, color: "#B85D2A", nameZh: "乌龙茶", nameEn: "Oolong", oxZh: "约 15–70% · 部分氧化", oxEn: "15–70% · Partial Oxidation", subZh: "摇青破损叶缘形成「绿叶红镶边」，随后杀青定格花果香。", subEn: "Bruising leaf edges creates an oxidation gradient before fixation locks in florals.", chainZh: ["鲜叶", "萎凋", "做青(摇青)", "杀青", "揉捻", "焙火"], chainEn: ["Fresh Leaf", "Withering", "Bruising", "Fixation", "Rolling", "Roasting"], pivot: 2, insightZh: "关键：唯一在同一片叶子内部制造氧化梯度的工艺，激发百种芳香物质。", insightEn: "Key: The only craft building an oxidation gradient within a single leaf.", metaZh: "代表：武夷岩茶 · 铁观音 · 凤凰单丛 · 东方美人", metaEn: "Examples: Wuyi Rock Tea, Tieguanyin, Dancong, Oriental Beauty" },
+    { id: "black", pct: 80, color: "#9E342D", nameZh: "红茶", nameEn: "Black", oxZh: "约 80–95% · 酶促氧化", oxEn: "80–95% · Full Oxidation", subZh: "全程不杀青，揉捻破碎细胞让多酚充分氧化成茶黄素与茶红素。", subEn: "No fixation; rolling ruptures cells for full enzymatic oxidation—no microbes involved.", chainZh: ["鲜叶", "萎凋", "揉捻", "发酵(酶促氧化)", "干燥"], chainEn: ["Fresh Leaf", "Withering", "Rolling", "Oxidation", "Drying"], pivot: 3, insightZh: "关键：中文称「发酵」实为英文译误，全程靠茶叶自身氧化酶而非微生物。", insightEn: "Key: Called 'fermentation' in translation, it is purely enzymatic oxidation.", metaZh: "代表：正山小种 · 祁门工夫 · 滇红 · 大吉岭", metaEn: "Examples: Lapsang Souchong, Keemun, Dianhong, Darjeeling" },
+    { id: "dark", pct: 95, color: "#5C4338", nameZh: "黑茶", nameEn: "Dark", oxZh: "微生物发酵维度", oxEn: "Microbial Fermentation", subZh: "杀青先杀死氧化酶，再通过温湿渥堆引入黑曲霉等微生物转化。", subEn: "Fixation kills leaf enzymes first; external microbes drive post-fermentation.", chainZh: ["鲜叶", "杀青", "揉捻", "渥堆(微生物)", "干燥/压制"], chainEn: ["Fresh Leaf", "Fixation", "Rolling", "Piling (Microbes)", "Pressing"], pivot: 3, insightZh: "关键：六大茶类中唯一真正的微生物发酵茶，不在同一条氧化度坐标上。", insightEn: "Key: The only true microbially fermented category among the six teas.", metaZh: "代表：普洱熟茶 · 安化茯砖 · 广西六堡茶", metaEn: "Examples: Ripe Pu-erh, Fu Brick, Liu Bao" },
   ];
 
   const RATIO_BANDS = [
-    { max: 6, titleZh: "极低酚氨比 (< 6.0)", titleEn: "Ultra-Low Ratio (< 6.0)", tasteZh: "极鲜甜、近乎无涩，汤如高汤般绵润。", tasteEn: "Intense umami sweetness with virtually zero astringency.", fitZh: "适制：覆下抹茶（玉露）、安吉白茶", fitEn: "Ideal for: Shaded Gyokuro/Matcha, Anji White Tea", whyZh: "茶氨酸占绝对优势，苦涩多酚极少，忌高温久闷。", whyEn: "L-theanine dominates over polyphenols; avoid boiling water." },
-    { max: 10, titleZh: "低至中酚氨比 (6.0–10.0)", titleEn: "Low–Mid Ratio (6.0–10.0)", tasteZh: "鲜爽为骨、微涩为衣，收口清冽回甜。", tasteEn: "Crisp freshness backed by gentle structure and clean finish.", fitZh: "适制：明前龙井、碧螺春、芽型白茶/黄茶", fitEn: "Ideal for: Early-spring Longjing, Biluochun, Silver Needle", whyZh: "典型江南早春区间，氨基储备足且骨感平衡。", whyEn: "Classic spring harvest balance between umami and body." },
-    { max: 14, titleZh: "均衡酚氨比 (10.0–14.0)", titleEn: "Balanced Ratio (10.0–14.0)", tasteZh: "醇和平衡、兼有厚度与清甜，冲泡容错率高。", tasteEn: "Round, balanced, forgiving across brewing styles.", fitZh: "适制：清香乌龙、白牡丹、夏秋优质绿茶", fitEn: "Ideal for: Light Oolong, White Peony, mid-season greens", whyZh: "氮代谢与碳代谢势均力敌，适合萎凋做青生香。", whyEn: "Balanced carbon-nitrogen metabolism supports floral crafting." },
-    { max: 19, titleZh: "较高酚氨比 (14.0–19.0)", titleEn: "High Ratio (14.0–19.0)", tasteZh: "浓强有劲、收敛感显，涩后生津落差大。", tasteEn: "Bold structure with strong briskness and rebounding sweetness.", fitZh: "适制：焙火岩茶、工夫红茶、云南晒青", fitEn: "Ideal for: Roasted Rock Oolong, Congou Black, Raw Pu-erh", whyZh: "多酚丰沛，做青或酶促氧化后可转化为浓醇茶红素。", whyEn: "Abundant polyphenols convert into rich thearubigins upon oxidation." },
-    { max: 99, titleZh: "高酚氨比 (> 19.0)", titleEn: "Very High Ratio (> 19.0)", tasteZh: "生饮强涩浓烈；充分氧化或发酵后汤红浓厚重。", tasteEn: "Intensely brisk raw; deep, malty, and full-bodied once oxidized.", fitZh: "适制：云南大叶种红茶（滇红）、熟普", fitEn: "Ideal for: Yunnan Assamica Black (Dianhong), Ripe Pu-erh", whyZh: "大叶种高多酚底盘正是浓强红茶与陈化熟茶的绝佳原料。", whyEn: "High catechin density fuels bold black and fermented dark teas." },
+    { max: 6, color: "#2F664E", titleZh: "极低酚氨比 (< 6.0)", titleEn: "Ultra-Low Ratio (< 6.0)", tasteZh: "极鲜甜、近乎无涩，汤如高汤般绵润。", tasteEn: "Intense umami sweetness with virtually zero astringency.", fitZh: "适制：覆下抹茶（玉露）、安吉白茶", fitEn: "Ideal for: Shaded Gyokuro/Matcha, Anji White Tea", whyZh: "茶氨酸占绝对优势，苦涩多酚极少，忌高温久闷。", whyEn: "L-theanine dominates over polyphenols; avoid boiling water." },
+    { max: 10, color: "#4E8A68", titleZh: "低至中酚氨比 (6.0–10.0)", titleEn: "Low–Mid Ratio (6.0–10.0)", tasteZh: "鲜爽为骨、微涩为衣，收口清冽回甜。", tasteEn: "Crisp freshness backed by gentle structure and clean finish.", fitZh: "适制：明前龙井、碧螺春、芽型白茶/黄茶", fitEn: "Ideal for: Early-spring Longjing, Biluochun, Silver Needle", whyZh: "典型江南早春区间，氨基储备足且骨感平衡。", whyEn: "Classic spring harvest balance between umami and body." },
+    { max: 14, color: "#B5892A", titleZh: "均衡酚氨比 (10.0–14.0)", titleEn: "Balanced Ratio (10.0–14.0)", tasteZh: "醇和平衡、兼有厚度与清甜，冲泡容错率高。", tasteEn: "Round, balanced, forgiving across brewing styles.", fitZh: "适制：清香乌龙、白牡丹、夏秋优质绿茶", fitEn: "Ideal for: Light Oolong, White Peony, mid-season greens", whyZh: "氮代谢与碳代谢势均力敌，适合萎凋做青生香。", whyEn: "Balanced carbon-nitrogen metabolism supports floral crafting." },
+    { max: 19, color: "#B85D2A", titleZh: "较高酚氨比 (14.0–19.0)", titleEn: "High Ratio (14.0–19.0)", tasteZh: "浓强有劲、收敛感显，涩后生津落差大。", tasteEn: "Bold structure with strong briskness and rebounding sweetness.", fitZh: "适制：焙火岩茶、工夫红茶、云南晒青", fitEn: "Ideal for: Roasted Rock Oolong, Congou Black, Raw Pu-erh", whyZh: "多酚丰沛，做青或酶促氧化后可转化为浓醇茶红素。", whyEn: "Abundant polyphenols convert into rich thearubigins upon oxidation." },
+    { max: 99, color: "#7B3A2C", titleZh: "高酚氨比 (> 19.0)", titleEn: "Very High Ratio (> 19.0)", tasteZh: "生饮强涩浓烈；充分氧化或发酵后汤红浓厚重。", tasteEn: "Intensely brisk raw; deep, malty, and full-bodied once oxidized.", fitZh: "适制：云南大叶种红茶（滇红）、熟普", fitEn: "Ideal for: Yunnan Assamica Black (Dianhong), Ripe Pu-erh", whyZh: "大叶种高多酚底盘正是浓强红茶与陈化熟茶的绝佳原料。", whyEn: "High catechin density fuels bold black and fermented dark teas." },
   ];
 
   const MYTHS_DATA = [
@@ -174,7 +183,6 @@
       deck_rubric_line: "外形 96 · 汤色 100 · 香气 100 · 滋味 100 · 回甘强",
       deck_wheel_title: "128 词双态风味轮",
       deck_wheel_sub: "8 大风味家族直接显词，单击选词、双击自动写入茶评短语。",
-      tag_orchid: "兰花香", tag_honey: "蜜兰香", tag_aged: "陈香枣香", tag_broth: "稠滑米汤", tag_sweet: "回甘生津",
       tag_ai: "✦ 联动 AI 识茶风味词 · 一键生成品饮短评",
       stage_kicker: "Interactive Product Tour",
       stage_title: "所见即所得：点一点右侧最新 UI 手机屏",
@@ -238,8 +246,7 @@
       deck_price_jin: "¥336/500g",
       deck_rubric_line: "Shape 96 · Liquor 100 · Aroma 100 · Taste 100 · Strong Return",
       deck_wheel_title: "128-Term Flavor Wheel",
-      deck_wheel_sub: "All 8 flavor families labeled on the wheel; double-tap to insert tasting notes.",
-      tag_orchid: "Orchid", tag_honey: "Honey Orchid", tag_aged: "Aged Jujube", tag_broth: "Silky Broth", tag_sweet: "Long Finish",
+      deck_wheel_sub: "Hover or tap a sector to inspect its descriptors; double-tap to insert notes.",
       tag_ai: "✦ Linked to AI Tea ID · One-tap tasting notes",
       stage_kicker: "Interactive Product Tour",
       stage_title: "Hands-On Preview: Tap the Live Phone Screen",
@@ -289,12 +296,16 @@
   let lang = localStorage.getItem("teago_lang") || ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
   let theme = localStorage.getItem("teago_theme") || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   let activeScreen = "cabinet";
+  let activeMood = "green";
+
+  let heroWheelId = "floral";
+  const heroPickedTags = new Set(["兰花香", "Orchid"]);
 
   let cabQuery = "";
   let cabCatFilter = "ALL";
   let cabStatusFilter = "ALL";
 
-  let aiMode = "identify"; // 'identify' (快速识茶) | 'lookup' (茶情速查)
+  let aiMode = "identify";
   let aiAsked = false;
   let aiSavedToast = "";
 
@@ -305,7 +316,10 @@
     aroma: { tier: "A", base: 92, mods: ["陈香/山野花蜜显"], offset: 0 },
     taste: { tier: "A", base: 92, mods: ["绸滑米汤感"], offset: 0 },
   };
+  let prevTotalGb = 92.5;
+  let timerSeconds = 180;
   let timerRunning = false;
+  let timerIntervalId = null;
   let endScoreSteeps = "5泡+";
   let endScoreReturn = "中";
 
@@ -313,16 +327,31 @@
   let selectedFlavors = ["兰花香", "蜜兰香"];
   let wheelQuery = "";
 
-  let codexPhoneTab = "atlas"; // 'atlas' | 'science' | 'myths' | 'gb'
+  let codexPhoneTab = "atlas";
   let activeOxId = "oolong";
 
   const phoneBody = document.getElementById("phone-app-body");
   const phoneNavBtns = Array.from(document.querySelectorAll("#phone-bottom-nav .pnav-btn"));
+  const navSlider = document.getElementById("pnav-slider");
   const chapterCards = Array.from(document.querySelectorAll("#chapter-list .chapter-card"));
+  const moodButtons = Array.from(document.querySelectorAll(".tea-tag[data-tea-mood]"));
+  const prefersReducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* =========================================================
-     4. Shared Pastel SVG Flavor Wheel Builder (Hero + Phone)
+     4. Tea Mood Switcher & Interactive Hero Flavor Wheel
      ========================================================= */
+  function applyTeaMood(moodKey) {
+    const mood = TEA_MOODS[moodKey] || TEA_MOODS.green;
+    activeMood = moodKey;
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--tea-aura-1", mood.a1);
+    rootStyle.setProperty("--tea-aura-2", mood.a2);
+    rootStyle.setProperty("--tea-aura-3", mood.a3);
+    rootStyle.setProperty("--spotlight-tint", mood.spot);
+    rootStyle.setProperty("--tea-active-color", mood.color);
+    moodButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.teaMood === moodKey));
+  }
+
   function buildWheelSvg(activeId, centerSubText, sizeClass) {
     const isZh = lang === "zh";
     const cx = 100;
@@ -365,20 +394,76 @@
     `;
   }
 
+  function renderHeroFlavorCloud() {
+    const cloud = document.getElementById("hero-flavor-cloud");
+    if (!cloud) return;
+    const isZh = lang === "zh";
+    const fam = WHEEL_FAMILIES.find((w) => w.id === heroWheelId) || WHEEL_FAMILIES[0];
+    const tags = isZh ? fam.tagsZh : fam.tagsEn;
+    cloud.innerHTML = tags.map((tag) => {
+      const picked = heroPickedTags.has(tag);
+      return `<button type="button" class="flavor-pill ${picked ? "picked" : ""}" data-hero-tag="${tag}"><i class="fdot" style="background:${fam.dot}"></i><span>${tag}</span></button>`;
+    }).join("");
+    cloud.querySelectorAll("[data-hero-tag]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tg = btn.dataset.heroTag;
+        if (heroPickedTags.has(tg)) heroPickedTags.delete(tg);
+        else heroPickedTags.add(tg);
+        renderHeroFlavorCloud();
+      });
+    });
+  }
+
   function renderHeroWheel() {
     const mount = document.getElementById("hero-wheel-mount");
     if (!mount) return;
     const isZh = lang === "zh";
-    mount.innerHTML = buildWheelSvg("floral", isZh ? "16 词 · GB" : "16 terms", "wheel-svg-hero");
+    mount.innerHTML = buildWheelSvg(heroWheelId, isZh ? "16 词 · GB" : "16 terms", "wheel-svg-hero");
     const svgEl = mount.querySelector("svg");
     if (svgEl) {
       svgEl.style.width = "100%";
       svgEl.style.height = "100%";
     }
+    mount.querySelectorAll("[data-wheel-id]").forEach((sector) => {
+      const selectSector = () => {
+        const nextId = sector.dataset.wheelId;
+        if (!nextId || nextId === heroWheelId) return;
+        heroWheelId = nextId;
+        renderHeroWheel();
+      };
+      sector.addEventListener("click", selectSector);
+      sector.addEventListener("mouseenter", selectSector);
+    });
+    renderHeroFlavorCloud();
   }
 
   /* =========================================================
-     5. Render 5 Interactive Phone Screens (Mirrors App Screenshots)
+     5. Sliding Phone Bottom Nav Capsule & Steep Timer
+     ========================================================= */
+  function updateNavSlider() {
+    if (!navSlider) return;
+    const activeBtn = phoneNavBtns.find((b) => b.classList.contains("active")) || phoneNavBtns[0];
+    if (!activeBtn) return;
+    navSlider.style.width = `${activeBtn.offsetWidth}px`;
+    navSlider.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+  }
+
+  function stopSteepTimer() {
+    if (timerIntervalId) {
+      clearInterval(timerIntervalId);
+      timerIntervalId = null;
+    }
+    timerRunning = false;
+  }
+
+  function formatTimer(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  /* =========================================================
+     6. Render 5 Interactive Phone Screens
      ========================================================= */
   function computeFactorScore(fSpec, stateObj) {
     const modSum = stateObj.mods.reduce((acc, label) => {
@@ -388,20 +473,54 @@
     return Math.max(60, Math.min(100, stateObj.base + modSum + stateObj.offset));
   }
 
-  function computeTotalGb() {
+  function computeTotalGbNum() {
     const prof = GB_PROFILES[gbProfileKey];
     const s = computeFactorScore(prof.factors[0], gbState.shape);
     const a = computeFactorScore(prof.factors[1], gbState.aroma);
     const t = computeFactorScore(prof.factors[2], gbState.taste);
     const w = prof.weights;
-    return ((s * w.shape + 88 * w.liquor + a * w.aroma + t * w.taste + 88 * w.leaf) / 100).toFixed(1);
+    return Number(((s * w.shape + 88 * w.liquor + a * w.aroma + t * w.taste + 88 * w.leaf) / 100).toFixed(1));
   }
 
-  function renderPhoneScreen() {
+  function animateGbScore(el, fromVal, toVal, prefix) {
+    if (!el) return;
+    if (prefersReducedMotion() || Math.abs(toVal - fromVal) < 0.05) {
+      el.textContent = `${prefix} ${toVal.toFixed(1)}`;
+      return;
+    }
+    el.classList.remove("gb-score-pop");
+    void el.offsetWidth;
+    el.classList.add("gb-score-pop");
+    const start = performance.now();
+    const duration = 260;
+    const step = (now) => {
+      const p = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const cur = fromVal + (toVal - fromVal) * eased;
+      el.textContent = `${prefix} ${cur.toFixed(1)}`;
+      if (p < 1) requestAnimationFrame(step);
+      else prevTotalGb = toVal;
+    };
+    requestAnimationFrame(step);
+  }
+
+  function triggerScreenTransition() {
+    if (!phoneBody || prefersReducedMotion()) return;
+    phoneBody.classList.remove("screen-enter");
+    void phoneBody.offsetWidth;
+    phoneBody.classList.add("screen-enter");
+  }
+
+  function renderPhoneScreen(withTransition = false) {
     if (!phoneBody) return;
+    if (withTransition) triggerScreenTransition();
     const isZh = lang === "zh";
 
-    // 1) CABINET (mirrors Screenshot_17-52-49)
+    if (activeScreen !== "tasting" && timerIntervalId) {
+      stopSteepTimer();
+    }
+
+    // 1) CABINET
     if (activeScreen === "cabinet") {
       const filtered = DEMO_TEAS.filter((t) => {
         const q = cabQuery.trim().toLowerCase();
@@ -471,22 +590,22 @@
       inputEl?.addEventListener("input", (e) => {
         cabQuery = e.target.value;
         const pos = e.target.selectionStart;
-        renderPhoneScreen();
+        renderPhoneScreen(false);
         const nextIn = document.getElementById("sim-cab-search");
         if (nextIn) { nextIn.focus(); nextIn.setSelectionRange(pos, pos); }
       });
-      phoneBody.querySelectorAll("[data-cab-st]").forEach((b) => b.addEventListener("click", () => { cabStatusFilter = b.dataset.cabSt; renderPhoneScreen(); }));
-      phoneBody.querySelectorAll("[data-cab-cat]").forEach((b) => b.addEventListener("click", () => { cabCatFilter = b.dataset.cabCat; renderPhoneScreen(); }));
+      phoneBody.querySelectorAll("[data-cab-st]").forEach((b) => b.addEventListener("click", () => { cabStatusFilter = b.dataset.cabSt; renderPhoneScreen(false); }));
+      phoneBody.querySelectorAll("[data-cab-cat]").forEach((b) => b.addEventListener("click", () => { cabCatFilter = b.dataset.cabCat; renderPhoneScreen(false); }));
       phoneBody.querySelectorAll("[data-pref-id]").forEach((b) => b.addEventListener("click", () => {
         const item = DEMO_TEAS.find((x) => x.id === b.dataset.prefId);
         if (item) item.pref = (item.pref + 1) % 3;
-        renderPhoneScreen();
+        renderPhoneScreen(false);
       }));
       document.getElementById("sim-add-tea")?.addEventListener("click", () => setScreen("ai"));
       return;
     }
 
-    // 2) AI VISION & 茶情速查 (mirrors Screenshot_17-56-38 & Screenshot_17-53-01)
+    // 2) AI VISION
     if (activeScreen === "ai") {
       phoneBody.innerHTML = `
         <div class="app-topbar">
@@ -589,18 +708,18 @@
         `}
       `;
 
-      phoneBody.querySelectorAll("[data-aim]").forEach((b) => b.addEventListener("click", () => { aiMode = b.dataset.aim; aiSavedToast = ""; renderPhoneScreen(); }));
-      document.getElementById("sim-ai-ask")?.addEventListener("click", () => { aiAsked = !aiAsked; renderPhoneScreen(); });
+      phoneBody.querySelectorAll("[data-aim]").forEach((b) => b.addEventListener("click", () => { aiMode = b.dataset.aim; aiSavedToast = ""; renderPhoneScreen(false); }));
+      document.getElementById("sim-ai-ask")?.addEventListener("click", () => { aiAsked = !aiAsked; renderPhoneScreen(false); });
       phoneBody.querySelectorAll("[data-ai-save]").forEach((b) => b.addEventListener("click", () => {
         aiSavedToast = b.dataset.aiSave === "wish"
           ? (isZh ? "✓ 已带 12 项识别字段预填至「种草」" : "✓ Prefilled 12 OCR fields into Wishlist")
           : (isZh ? "✓ 已带压缩照片与参数收入「在喝」茶柜" : "✓ Saved to Drinking Cabinet");
-        renderPhoneScreen();
+        renderPhoneScreen(false);
       }));
       return;
     }
 
-    // 3) TASTING (mirrors Screenshot_17-53-20 & Screenshot_17-53-36)
+    // 3) TASTING (with animated GB score & real countdown timer)
     if (activeScreen === "tasting") {
       const prof = GB_PROFILES[gbProfileKey];
       const tiers = [
@@ -609,13 +728,15 @@
         { code: "C", badgeZh: "丙", badgeEn: "C", base: 74, zh: "尚纯 · 微粗老或略带杂", en: "Mildly coarse or flat" },
         { code: "D", badgeZh: "欠佳", badgeEn: "D", base: 64, zh: "霉闷酸馊或明显缺陷", en: "Off-notes / harsh defect" },
       ];
+      const targetScore = computeTotalGbNum();
+
       phoneBody.innerHTML = `
         <div class="app-topbar">
           <div>
             <span class="app-title">${isZh ? "国标选项审评" : "GB Tap-to-Score"}</span>
             <div style="font-size:0.64rem;color:var(--text-muted)">${isZh ? "审评序：外形→冲泡→汤色→香气→滋味→叶底" : "Shape → Brew → Liquor → Aroma → Taste"}</div>
           </div>
-          <span class="gb-badge mono">${isZh ? "国标" : "GB"} ${computeTotalGb()}</span>
+          <span class="gb-badge mono" id="gb-score-readout">${isZh ? "国标" : "GB"} ${prevTotalGb.toFixed(1)}</span>
         </div>
         <div class="app-pill-row">
           ${Object.keys(GB_PROFILES).map((k) => `
@@ -624,9 +745,12 @@
             </button>
           `).join("")}
         </div>
-        <div class="notes-box" style="display:flex;justify-content:space-between;align-items:center">
-          <span><strong class="mono" style="font-size:0.86rem;color:var(--primary)">${timerRunning ? "02:48" : "03:00"}</strong> · ${isZh ? "第1泡 3m / 第2泡 6m" : "Steep 1: 3m"}</span>
-          <button type="button" class="app-pill active" id="sim-timer-btn">${timerRunning ? (isZh ? "暂停" : "Pause") : (isZh ? "开始计时" : "Start")}</button>
+        <div class="notes-box" style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <span><strong class="mono" id="sim-timer-readout" style="font-size:0.86rem;color:var(--primary)">${formatTimer(timerSeconds)}</strong> · ${isZh ? "第1泡 3m / 第2泡 6m" : "Steep 1: 3m"}</span>
+          <div style="display:flex;gap:4px">
+            <button type="button" class="app-pill active" id="sim-timer-btn">${timerRunning ? (isZh ? "暂停" : "Pause") : (isZh ? "开始计时" : "Start")}</button>
+            <button type="button" class="app-pill" id="sim-timer-reset">${isZh ? "重置" : "Reset"}</button>
+          </div>
         </div>
         ${prof.factors.map((f) => {
           const st = gbState[f.key];
@@ -682,39 +806,66 @@
           </div>
         </div>
       `;
-      document.getElementById("sim-timer-btn")?.addEventListener("click", () => { timerRunning = !timerRunning; renderPhoneScreen(); });
+
+      animateGbScore(document.getElementById("gb-score-readout"), prevTotalGb, targetScore, isZh ? "国标" : "GB");
+      prevTotalGb = targetScore;
+
+      document.getElementById("sim-timer-btn")?.addEventListener("click", () => {
+        if (timerRunning) {
+          stopSteepTimer();
+          renderPhoneScreen(false);
+        } else {
+          if (timerSeconds <= 0) timerSeconds = 180;
+          timerRunning = true;
+          renderPhoneScreen(false);
+          timerIntervalId = setInterval(() => {
+            timerSeconds = Math.max(0, timerSeconds - 1);
+            const readout = document.getElementById("sim-timer-readout");
+            if (readout) readout.textContent = formatTimer(timerSeconds);
+            if (timerSeconds === 0) {
+              stopSteepTimer();
+              renderPhoneScreen(false);
+            }
+          }, 1000);
+        }
+      });
+      document.getElementById("sim-timer-reset")?.addEventListener("click", () => {
+        stopSteepTimer();
+        timerSeconds = 180;
+        renderPhoneScreen(false);
+      });
       phoneBody.querySelectorAll("[data-gb-prof]").forEach((b) => b.addEventListener("click", () => {
         gbProfileKey = b.dataset.gbProf;
         gbState.shape.mods = []; gbState.aroma.mods = []; gbState.taste.mods = [];
-        renderPhoneScreen();
+        renderPhoneScreen(false);
       }));
       phoneBody.querySelectorAll("[data-acc-key]").forEach((b) => b.addEventListener("click", () => {
         gbOpenFactor = gbOpenFactor === b.dataset.accKey ? "" : b.dataset.accKey;
-        renderPhoneScreen();
+        renderPhoneScreen(false);
       }));
       phoneBody.querySelectorAll("[data-tier]").forEach((b) => b.addEventListener("click", () => {
         const st = gbState[b.dataset.fk];
         st.tier = b.dataset.tier;
         st.base = { A: 92, B: 84, C: 74, D: 64 }[b.dataset.tier];
         st.offset = 0;
-        renderPhoneScreen();
+        renderPhoneScreen(false);
       }));
       phoneBody.querySelectorAll("[data-mod]").forEach((b) => b.addEventListener("click", () => {
         const st = gbState[b.dataset.fk];
         const lbl = b.dataset.mod;
         st.mods = st.mods.includes(lbl) ? st.mods.filter((x) => x !== lbl) : [...st.mods, lbl];
-        renderPhoneScreen();
+        renderPhoneScreen(false);
       }));
       phoneBody.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
         gbState[b.dataset.fk].offset += Number(b.dataset.step);
-        renderPhoneScreen();
+        renderPhoneScreen(false);
       }));
-      phoneBody.querySelectorAll("[data-steeps]").forEach((b) => b.addEventListener("click", () => { endScoreSteeps = b.dataset.steeps; renderPhoneScreen(); }));
-      phoneBody.querySelectorAll("[data-ret]").forEach((b) => b.addEventListener("click", () => { endScoreReturn = b.dataset.ret; renderPhoneScreen(); }));
+      phoneBody.querySelectorAll("[data-steeps]").forEach((b) => b.addEventListener("click", () => { endScoreSteeps = b.dataset.steeps; renderPhoneScreen(false); }));
+      phoneBody.querySelectorAll("[data-ret]").forEach((b) => b.addEventListener("click", () => { endScoreReturn = b.dataset.ret; renderPhoneScreen(false); }));
       return;
     }
 
-    // 4) FLAVOR WHEEL (mirrors Screenshot_17-53-48)
+    // 4) FLAVOR WHEEL
     if (activeScreen === "wheel") {
       const fam = WHEEL_FAMILIES.find((w) => w.id === activeWheelId) || WHEEL_FAMILIES[0];
       const allTags = isZh ? fam.tagsZh : fam.tagsEn;
@@ -753,25 +904,24 @@
       ws?.addEventListener("input", (e) => {
         wheelQuery = e.target.value;
         const pos = e.target.selectionStart;
-        renderPhoneScreen();
+        renderPhoneScreen(false);
         const nextWs = document.getElementById("sim-wheel-search");
         if (nextWs) { nextWs.focus(); nextWs.setSelectionRange(pos, pos); }
       });
-      phoneBody.querySelectorAll("[data-wheel-id]").forEach((p) => bOrG(p));
-      function bOrG(p) {
-        p.addEventListener("click", () => { activeWheelId = p.dataset.wheelId; renderPhoneScreen(); });
-      }
+      phoneBody.querySelectorAll("[data-wheel-id]").forEach((p) => {
+        p.addEventListener("click", () => { activeWheelId = p.dataset.wheelId; renderPhoneScreen(false); });
+      });
       phoneBody.querySelectorAll("[data-wheel-tag]").forEach((b) =>
         b.addEventListener("click", () => {
           const tg = b.dataset.wheelTag;
           selectedFlavors = selectedFlavors.includes(tg) ? selectedFlavors.filter((x) => x !== tg) : [...selectedFlavors, tg];
-          renderPhoneScreen();
+          renderPhoneScreen(false);
         })
       );
       return;
     }
 
-    // 5) TEA CODEX (mirrors Screenshot_17-54-15, 20, 22, 26)
+    // 5) TEA CODEX
     phoneBody.innerHTML = `
       <div class="app-topbar">
         <div>
@@ -829,23 +979,26 @@
       `}
     `;
     phoneBody.querySelectorAll("[data-ctab]").forEach((b) =>
-      b.addEventListener("click", () => { codexPhoneTab = b.dataset.ctab; renderPhoneScreen(); })
+      b.addEventListener("click", () => { codexPhoneTab = b.dataset.ctab; renderPhoneScreen(false); })
     );
   }
 
   function setScreen(screen) {
+    const changed = screen !== activeScreen;
     activeScreen = screen;
     phoneNavBtns.forEach((b) => b.classList.toggle("active", b.dataset.screen === screen));
     chapterCards.forEach((c) => c.classList.toggle("active", c.dataset.screen === screen));
-    renderPhoneScreen();
+    updateNavSlider();
+    renderPhoneScreen(changed);
   }
 
   /* =========================================================
-     6. Render Tea Science Lab (Oxidation + Ratio + 6 Myths)
+     7. Render Tea Science Lab (Oxidation Gauge + Ratio Track + Smooth Myths)
      ========================================================= */
   function renderOxidationLab() {
     const isZh = lang === "zh";
     const nodesEl = document.getElementById("ox-nodes");
+    const thumbEl = document.getElementById("ox-meter-thumb");
     const active = OXIDATION_DATA.find((d) => d.id === activeOxId) || OXIDATION_DATA[0];
     if (!nodesEl) return;
 
@@ -856,6 +1009,11 @@
       </button>
     `).join("");
 
+    if (thumbEl) {
+      thumbEl.style.left = `${active.pct}%`;
+      thumbEl.style.setProperty("--ox-thumb-color", active.color);
+    }
+
     document.getElementById("ox-badge").textContent = isZh ? active.oxZh : active.oxEn;
     document.getElementById("ox-name").textContent = isZh ? active.nameZh : active.nameEn;
     document.getElementById("ox-sub").textContent = isZh ? active.subZh : active.subEn;
@@ -864,7 +1022,7 @@
 
     const chain = isZh ? active.chainZh : active.chainEn;
     document.getElementById("ox-chain").innerHTML = chain
-      .map((step, idx) => `${idx ? "<span>→</span>" : ""}<span class="chain-step ${idx === active.pivot ? "pivot" : ""}">${step}</span>`)
+      .map((step, idx) => `${idx ? "<span>→</span>" : ""}<span class="chain-step ${idx === active.pivot ? "pivot" : ""}" style="animation-delay:${idx * 38}ms">${step}</span>`)
       .join("");
 
     nodesEl.querySelectorAll("[data-ox-id]").forEach((b) =>
@@ -877,8 +1035,17 @@
     if (!slider) return;
     const isZh = lang === "zh";
     const val = parseFloat(slider.value);
+    const min = parseFloat(slider.min || "3");
+    const max = parseFloat(slider.max || "26");
+    const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
     const band = RATIO_BANDS.find((b) => val <= b.max) || RATIO_BANDS[RATIO_BANDS.length - 1];
-    document.getElementById("ratio-val").textContent = val.toFixed(1);
+
+    slider.style.setProperty("--ratio-pct", `${pct.toFixed(1)}%`);
+    slider.style.setProperty("--ratio-color", band.color);
+
+    const badgeEl = document.getElementById("ratio-val");
+    badgeEl.textContent = val.toFixed(1);
+    badgeEl.style.color = band.color;
     document.getElementById("ratio-band-title").textContent = isZh ? band.titleZh : band.titleEn;
     document.getElementById("ratio-taste").textContent = isZh ? band.tasteZh : band.tasteEn;
     document.getElementById("ratio-fit").textContent = isZh ? band.fitZh : band.fitEn;
@@ -893,13 +1060,15 @@
       <article class="myth-card glass-panel reveal in" data-myth-idx="${idx}">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span class="verdict-pill ${m.v}">${isZh ? m.labelZh : m.labelEn}</span>
-          <span style="font-size:0.76rem;color:var(--text-muted)">${isZh ? "点击查看依据 ▾" : "Tap to inspect ▾"}</span>
+          <span style="font-size:0.76rem;color:var(--text-muted)">${isZh ? "点击查看依据" : "Tap to inspect"} <span class="myth-arrow">▾</span></span>
         </div>
         <h3 style="margin:2px 0 0;font-size:1.02rem">${isZh ? m.claimZh : m.claimEn}</h3>
         <div class="myth-detail">
-          <p style="margin:0 0 8px">${isZh ? m.sumZh : m.sumEn}</p>
-          <div style="padding:8px 10px;border-radius:8px;background:var(--primary-tint);color:var(--primary);font-weight:600">
-            ${isZh ? m.betterZh : m.betterEn}
+          <div class="myth-detail-inner">
+            <p style="margin:0 0 8px">${isZh ? m.sumZh : m.sumEn}</p>
+            <div style="padding:8px 10px;border-radius:8px;background:var(--primary-tint);color:var(--primary);font-weight:600">
+              ${isZh ? m.betterZh : m.betterEn}
+            </div>
           </div>
         </div>
       </article>
@@ -911,7 +1080,83 @@
   }
 
   /* =========================================================
-     7. Theme, I18N, Scroll Rail, Reveal & Release Hydration
+     8. Tactile Pointer Physics (Spotlight + 3D Phone Tilt + Count-Up)
+     ========================================================= */
+  function initTactileSurfaceEffects() {
+    if (prefersReducedMotion() || !(window.matchMedia && window.matchMedia("(hover: hover)").matches)) {
+      return;
+    }
+
+    document.querySelectorAll(".glass-panel, .hero-metric-item, .tea-tag").forEach((el) => {
+      el.addEventListener("pointermove", (e) => {
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+        el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+      }, { passive: true });
+    });
+
+    const bezel = document.querySelector(".phone-bezel");
+    const stickyWrap = document.querySelector(".phone-sticky");
+    if (bezel && stickyWrap) {
+      let targetRx = 0;
+      let targetRy = 0;
+      let curRx = 0;
+      let curRy = 0;
+      let rafId = null;
+
+      const tick = () => {
+        curRx += (targetRx - curRx) * 0.16;
+        curRy += (targetRy - curRy) * 0.16;
+        bezel.style.setProperty("--rx", `${curRx.toFixed(2)}deg`);
+        bezel.style.setProperty("--ry", `${curRy.toFixed(2)}deg`);
+        if (Math.abs(targetRx - curRx) > 0.03 || Math.abs(targetRy - curRy) > 0.03) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = null;
+        }
+      };
+
+      stickyWrap.addEventListener("pointermove", (e) => {
+        const r = bezel.getBoundingClientRect();
+        const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+        const ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+        targetRy = nx * 4.2;
+        targetRx = -ny * 3.6;
+        bezel.style.setProperty("--gx", `${(((nx + 1) / 2) * 100).toFixed(1)}%`);
+        bezel.style.setProperty("--gy", `${(((ny + 1) / 2) * 100).toFixed(1)}%`);
+        bezel.style.setProperty("--glare-op", "1");
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      }, { passive: true });
+
+      stickyWrap.addEventListener("pointerleave", () => {
+        targetRx = 0;
+        targetRy = 0;
+        bezel.style.setProperty("--glare-op", "0");
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      });
+    }
+  }
+
+  function animateHeroMetrics() {
+    if (prefersReducedMotion()) return;
+    document.querySelectorAll(".hero-metric-item strong[data-count]").forEach((el) => {
+      const target = Number(el.dataset.count);
+      const suffix = el.dataset.suffix || "";
+      if (!Number.isFinite(target)) return;
+      const start = performance.now();
+      const duration = 760;
+      const frame = (now) => {
+        const p = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = `${Math.round(target * eased)}${suffix}`;
+        if (p < 1) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+  }
+
+  /* =========================================================
+     9. Theme, I18N, Scroll Rail, Reveal & Release Hydration
      ========================================================= */
   function applyTheme(next) {
     theme = next;
@@ -939,7 +1184,8 @@
     const langBtn = document.getElementById("lang-toggle");
     if (langBtn) langBtn.textContent = next === "zh" ? "EN" : "中文";
     renderHeroWheel();
-    renderPhoneScreen();
+    renderPhoneScreen(false);
+    requestAnimationFrame(updateNavSlider);
     renderOxidationLab();
     renderRatioSlider();
     renderMythsGrid();
@@ -995,7 +1241,7 @@
     }
 
     const reveals = Array.from(document.querySelectorAll(".reveal"));
-    if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if ("IntersectionObserver" in window && !prefersReducedMotion()) {
       document.documentElement.classList.add("has-anim");
       const io = new IntersectionObserver((entries) => {
         entries.forEach((en) => {
@@ -1021,12 +1267,17 @@
   document.getElementById("lang-toggle")?.addEventListener("click", () => applyLang(lang === "zh" ? "en" : "zh"));
   document.getElementById("theme-toggle")?.addEventListener("click", () => applyTheme(theme === "dark" ? "light" : "dark"));
   document.getElementById("ratio-slider")?.addEventListener("input", renderRatioSlider);
+  moodButtons.forEach((btn) => btn.addEventListener("click", () => applyTeaMood(btn.dataset.teaMood)));
 
   phoneNavBtns.forEach((b) => b.addEventListener("click", () => setScreen(b.dataset.screen)));
   chapterCards.forEach((c) => c.addEventListener("click", () => setScreen(c.dataset.screen)));
+  window.addEventListener("resize", updateNavSlider);
 
+  applyTeaMood(activeMood);
   applyTheme(theme);
   applyLang(lang);
   initScrollAndAnimations();
+  initTactileSurfaceEffects();
+  animateHeroMetrics();
   hydrateLatestRelease();
 })();
