@@ -44,21 +44,37 @@
     <!-- Hero 非对称玻璃画布 -->
     <section class="hero">
       <div class="container hero-grid">
-        <div class="reveal">
-          <div class="eyebrow">
-            <span class="eyebrow-dot"></span>
-            <span data-i18n="hero_eyebrow">宣纸青瓷 · 国标 GB/T 23776-2018 · AI 识茶 · 离线茶谱</span>
+        <div class="hero-copy reveal">
+          <div class="hero-main">
+            <h1 data-i18n="hero_title">搜茶、评茶、记茶、<br />装进口袋里的茶学百科</h1>
+            <p class="hero-lead" data-i18n="hero_lead">
+              拍一拍 AI 识茶，点一点国标评茶；128 词风味轮与 304 款中国名茶装进口袋。
+            </p>
+            <div class="cta-row">
+              <a class="btn btn-primary" id="hero-download-btn" href="https://github.com/LiuliNing/TeaGo/releases/latest" target="_blank" rel="noopener noreferrer">
+                <span data-i18n="hero_cta_download">下载 Android APK</span>
+                <span class="ver-chip mono" id="hero-release-badge">latest</span>
+              </a>
+              <a class="btn btn-glass" href="#stage" data-i18n="hero_cta_try">把玩下方新版 UI 交互屏 ↓</a>
+            </div>
           </div>
-          <h1 data-i18n="hero_title">搜茶、评茶、记茶、<br />装进口袋里的茶学百科</h1>
-          <p class="hero-lead" data-i18n="hero_lead">
-            在茶桌前拍下茶叶或茶汤，用 AI 一秒识茶问茶、按 11 类国标手风琴点选打分、在 128 词风味轮里留住每一泡香气，把《中国茶图鉴》、32 份国标与 16 条茶学祛魅随身带着走。
-          </p>
-          <div class="cta-row">
-            <a class="btn btn-primary" id="hero-download-btn" href="https://github.com/LiuliNing/TeaGo/releases/latest" target="_blank" rel="noopener noreferrer">
-              <span data-i18n="hero_cta_download">下载 Android APK</span>
-              <span class="ver-chip mono" id="hero-release-badge">latest</span>
-            </a>
-            <a class="btn btn-glass" href="#stage" data-i18n="hero_cta_try">把玩下方新版 UI 交互屏 ↓</a>
+          <div class="hero-metrics">
+            <div class="hero-metric-item">
+              <strong class="mono">304</strong>
+              <span data-i18n="hm_atlas">名茶图鉴</span>
+            </div>
+            <div class="hero-metric-item">
+              <strong class="mono">128</strong>
+              <span data-i18n="hm_wheel">交互风味轮</span>
+            </div>
+            <div class="hero-metric-item">
+              <strong class="mono" data-i18n="hm_gb_val">11 类</strong>
+              <span data-i18n="hm_gb">国标审评</span>
+            </div>
+            <div class="hero-metric-item">
+              <strong class="mono">100%</strong>
+              <span data-i18n="hm_offline">离线隐私</span>
+            </div>
           </div>
           <div class="tea-strip">
             <span class="tea-tag"><span class="tea-dot" style="background:#3B7A57"></span><span data-i18n="tea_green">绿茶</span></span>
@@ -73,36 +89,42 @@
         <!-- 右侧浮空玻璃预览卡组 -->
         <div class="hero-deck glass-panel reveal">
           <div class="deck-card glass-panel">
-            <div class="deck-top">
-              <div>
-                <strong style="font-size:1.05rem" data-i18n="deck_tea_name">武夷正岩老枞水仙</strong>
-                <div style="font-size:0.8rem;color:var(--text-muted)" data-i18n="deck_tea_meta">乌龙茶 · GB/T 18745 · ¥1.65/g</div>
+            <div class="deck-tea-row">
+              <img class="deck-tea-thumb" src="assets/demos/xigui-quad.jpg?v=2" alt="昔归古树普洱茶四宫格产品图" />
+              <div class="deck-tea-body">
+                <div class="deck-top">
+                  <div>
+                    <strong style="font-size:1.02rem" data-i18n="deck_tea_name">昔归古树 普洱茶（熟茶）</strong>
+                    <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="deck_tea_meta">黑茶 · 云南临沧 · GB/T 22111</div>
+                  </div>
+                  <span class="deck-score-badge mono" data-i18n="deck_score">国标 98.8</span>
+                </div>
+                <div class="deck-price-row">
+                  <span class="deck-price-chip mono" data-i18n="deck_price_gram">克价 ¥0.67/g</span>
+                  <span class="deck-price-chip accent mono" data-i18n="deck_price_jin">斤价 ¥336/斤</span>
+                </div>
+                <div style="font-size:0.77rem;color:var(--text-secondary)" data-i18n="deck_rubric_line">外形 96 · 汤色 100 · 香气 100 · 滋味 100 · 回甘强</div>
               </div>
-              <span class="deck-score-badge mono" data-i18n="deck_score">国标 91.4</span>
             </div>
-            <div style="font-size:0.82rem;color:var(--text-secondary)" data-i18n="deck_rubric_line">外形 甲92 · 香气 甲+3 (96) · 滋味 甲92 · 8泡+ · 回甘强</div>
           </div>
 
           <div class="deck-card glass-panel">
             <div class="mini-wheel-row">
-              <svg width="86" height="86" viewBox="0 0 100 100" aria-hidden="true">
-                <path d="M50 50 L50 6 A44 44 0 0 1 81 19 Z" fill="#E891A2" fill-opacity="0.88" />
-                <path d="M50 50 L81 19 A44 44 0 0 1 94 50 Z" fill="#E69B56" fill-opacity="0.88" />
-                <path d="M50 50 L94 50 A44 44 0 0 1 81 81 Z" fill="#D4A646" fill-opacity="0.88" />
-                <path d="M50 50 L81 81 A44 44 0 0 1 50 94 Z" fill="#6BB384" fill-opacity="0.88" />
-                <path d="M50 50 L50 94 A44 44 0 0 1 19 81 Z" fill="#9E6E4F" fill-opacity="0.88" />
-                <path d="M50 50 L19 81 A44 44 0 0 1 6 50 Z" fill="#C76A47" fill-opacity="0.88" />
-                <path d="M50 50 L6 50 A44 44 0 0 1 19 19 Z" fill="#7D6254" fill-opacity="0.88" />
-                <path d="M50 50 L19 19 A44 44 0 0 1 50 6 Z" fill="#5D8EA6" fill-opacity="0.88" />
-                <circle cx="50" cy="50" r="15" fill="var(--card-solid)" />
-              </svg>
-              <div>
-                <div style="font-weight:700;font-size:0.9rem;margin-bottom:6px" data-i18n="deck_wheel_title">128 词双态风味轮 · AI 联动</div>
-                <div class="mini-tag-cloud">
-                  <span class="flavor-pill" style="color:#9D3B50" data-i18n="tag_orchid">兰花香</span>
-                  <span class="flavor-pill" style="color:#8C6516" data-i18n="tag_moss">木质枞韵</span>
-                  <span class="flavor-pill" style="color:#2F664E" data-i18n="tag_ai">✦ AI 识茶直达</span>
+              <div id="hero-wheel-mount" class="hero-wheel-box" aria-hidden="true"></div>
+              <div class="hero-wheel-meta">
+                <div class="hero-wheel-head">
+                  <strong style="font-size:0.95rem" data-i18n="deck_wheel_title">128 词双态风味轮</strong>
+                  <span class="mini-chip mono">GB/T 14487</span>
                 </div>
+                <p class="hero-wheel-sub" data-i18n="deck_wheel_sub">8 大风味家族直接显词，单击选词、双击自动写入茶评短语。</p>
+                <div class="mini-tag-cloud">
+                  <span class="flavor-pill"><i class="fdot" style="background:#D8849B"></i><span data-i18n="tag_orchid">兰花香</span></span>
+                  <span class="flavor-pill"><i class="fdot" style="background:#DF9C63"></i><span data-i18n="tag_honey">蜜兰香</span></span>
+                  <span class="flavor-pill"><i class="fdot" style="background:#9C789E"></i><span data-i18n="tag_aged">陈香枣香</span></span>
+                  <span class="flavor-pill"><i class="fdot" style="background:#6BA687"></i><span data-i18n="tag_broth">稠滑米汤</span></span>
+                  <span class="flavor-pill"><i class="fdot" style="background:#5E8FA4"></i><span data-i18n="tag_sweet">回甘生津</span></span>
+                </div>
+                <div class="hero-wheel-ai" data-i18n="tag_ai">✦ 联动 AI 识茶风味词 · 一键生成品饮短评</div>
               </div>
             </div>
           </div>
@@ -116,7 +138,7 @@
         <div class="section-header reveal">
           <div class="section-kicker" data-i18n="stage_kicker">Interactive Product Tour</div>
           <h2 data-i18n="stage_title">所见即所得：点一点右侧最新 UI 手机屏</h2>
-          <p data-i18n="stage_sub">左侧滑动浏览 5 大核心体验，右侧吸顶手机屏可直接搜茶、点选国标档位、旋转风味轮、查茶谱与对话 AI。</p>
+          <p data-i18n="stage_sub">左侧精览 5 大核心模块，右侧手机屏高度还原真实 App 界面，可直接切 Tab 体验。</p>
         </div>
 
         <div class="stage-grid">
@@ -125,63 +147,63 @@
               <div class="chapter-meta">
                 <span class="chapter-num mono">01 · CABINET</span>
               </div>
-              <h3 data-i18n="c1_title">搜茶与四宫格茶柜：一目了然管好手边每一泡</h3>
-              <p data-i18n="c1_desc">固定 2×2 四宫格拼图（包/干/汤/底）与状态/茶类双层过滤；支持按茶名、品牌、产区、国标或风味词极速搜索，三色喜爱标与克价/斤价实时呈现。</p>
+              <h3 data-i18n="c1_title">四宫格茶柜与极速搜茶</h3>
+              <p data-i18n="c1_desc">2×2 实拍拼图配克价/斤价，状态与茶类双层过滤，搜茶记茶一眼定位。</p>
               <div class="chapter-chips">
                 <span class="mini-chip" data-i18n="c1_t1">四宫格拼图</span>
-                <span class="mini-chip" data-i18n="c1_t2">关键词秒搜</span>
-                <span class="mini-chip" data-i18n="c1_t3">三色喜爱标</span>
+                <span class="mini-chip" data-i18n="c1_t2">双层过滤</span>
+                <span class="mini-chip" data-i18n="c1_t3">喜爱度标定</span>
+              </div>
+            </article>
+
+            <article class="chapter-card glass-panel reveal" data-screen="ai">
+              <div class="chapter-meta">
+                <span class="chapter-num mono">02 · AI VISION</span>
+              </div>
+              <h3 data-i18n="c5_title">拍照 AI 识茶与茶情速查</h3>
+              <p data-i18n="c5_desc">随手拍茶罐、干茶或茶汤，AI 瞬间识茶给冲泡参数，支持多轮追问并一键入柜。</p>
+              <div class="chapter-chips">
+                <span class="mini-chip" data-i18n="c5_t1">桌面长按直达</span>
+                <span class="mini-chip" data-i18n="c5_t2">多轮 AI 问茶</span>
+                <span class="mini-chip" data-i18n="c5_t3">阅后即焚</span>
               </div>
             </article>
 
             <article class="chapter-card glass-panel reveal" data-screen="tasting">
               <div class="chapter-meta">
-                <span class="chapter-num mono">02 · GB/T 23776</span>
+                <span class="chapter-num mono">03 · GB/T 23776</span>
               </div>
-              <h3 data-i18n="c2_title">11 类国标手风琴评茶：不用拖滑块，点选即得精准分</h3>
-              <p data-i18n="c2_desc">依据 GB/T 23776-2018 表 4 与附录 B，为绿/红/乌龙/紧压/白/黄/花/粉茶等 11 种审评形态定制 4 档基线与亮点/缺陷标签，支持 ±1 微调与耐泡（含 3泡+）、回甘（含 无）速记。</p>
+              <h3 data-i18n="c2_title">11 类国标手风琴点选评茶</h3>
+              <p data-i18n="c2_desc">甲/乙/丙/欠佳 4 档点选加亮点缺陷标签，不用拖滑块即得国标加权分。</p>
               <div class="chapter-chips">
                 <span class="mini-chip" data-i18n="c2_t1">手风琴 4 档点选</span>
                 <span class="mini-chip" data-i18n="c2_t2">±1 微调</span>
-                <span class="mini-chip" data-i18n="c2_t3">泡次倒计时</span>
+                <span class="mini-chip" data-i18n="c2_t3">审评倒计时</span>
               </div>
             </article>
 
             <article class="chapter-card glass-panel reveal" data-screen="wheel">
               <div class="chapter-meta">
-                <span class="chapter-num mono">03 · FLAVOR WHEEL</span>
+                <span class="chapter-num mono">04 · FLAVOR WHEEL</span>
               </div>
-              <h3 data-i18n="c3_title">128 词 8 扇区交互风味轮：喝到的味道都有词可循</h3>
-              <p data-i18n="c3_desc">依据 GB/T 14487 整理 8 大风味色彩家族 128 词，支持按茶类自动置顶常用词；在交互式 8 扇区轮盘中点选词条，双击即可按顿号自动写入品饮短评。</p>
+              <h3 data-i18n="c3_title">128 词 8 扇区交互风味轮</h3>
+              <p data-i18n="c3_desc">按 GB/T 14487 划分八大色系，扇区直显风味家族，双击自动写入品饮短评。</p>
               <div class="chapter-chips">
-                <span class="mini-chip" data-i18n="c3_t1">8 大色系风味轮</span>
+                <span class="mini-chip" data-i18n="c3_t1">8 大风味扇区</span>
                 <span class="mini-chip" data-i18n="c3_t2">双击填短评</span>
               </div>
             </article>
 
             <article class="chapter-card glass-panel reveal" data-screen="codex">
               <div class="chapter-meta">
-                <span class="chapter-num mono">04 · TEA CODEX</span>
+                <span class="chapter-num mono">05 · TEA CODEX</span>
               </div>
-              <h3 data-i18n="c4_title">4 段茶谱百科：名茶图鉴 × 茶学深读 × 16 条祛魅 × 32 份国标</h3>
-              <p data-i18n="c4_desc">茶卡自动关联《中国茶图鉴》并一键套用冲泡水温与投茶比；内置「氧化光谱仪」「酚氨比标尺」科学工具与 16 条茶圈流行说法核查。</p>
+              <h3 data-i18n="c4_title">4 段茶谱与《中国茶图鉴》</h3>
+              <p data-i18n="c4_desc">304 款名茶图鉴、67 篇泡茶茶学、16 条祛魅与 32 份国标，全部离线可查。</p>
               <div class="chapter-chips">
-                <span class="mini-chip" data-i18n="c4_t1">图鉴自动匹配</span>
-                <span class="mini-chip" data-i18n="c4_t2">16 条祛魅核查</span>
+                <span class="mini-chip" data-i18n="c4_t1">304 名茶实图</span>
+                <span class="mini-chip" data-i18n="c4_t2">16 条祛魅</span>
                 <span class="mini-chip" data-i18n="c4_t3">32 份国标</span>
-              </div>
-            </article>
-
-            <article class="chapter-card glass-panel reveal" data-screen="ai">
-              <div class="chapter-meta">
-                <span class="chapter-num mono">05 · AI VISION &amp; Q&amp;A</span>
-              </div>
-              <h3 data-i18n="c5_title">桌面长按识茶 &amp; AI 茶学联动：拍一拍就懂怎么泡</h3>
-              <p data-i18n="c5_desc">桌面长按直达「拍照录入」与「快速识茶」：识别包装文字自动填 16 项档案，或随手拍干茶/茶汤给出冲泡方案、联动本地茶谱、多轮追问并一键收入茶柜。</p>
-              <div class="chapter-chips">
-                <span class="mini-chip" data-i18n="c5_t1">桌面长按直达</span>
-                <span class="mini-chip" data-i18n="c5_t2">多轮 AI 问茶</span>
-                <span class="mini-chip" data-i18n="c5_t3">阅后即焚</span>
               </div>
             </article>
           </div>
@@ -194,10 +216,10 @@
                 <div class="phone-app-body" id="phone-app-body"></div>
                 <div class="phone-bottom-nav" id="phone-bottom-nav">
                   <button class="pnav-btn active" type="button" data-screen="cabinet" data-i18n="pnav_cab">茶柜</button>
+                  <button class="pnav-btn" type="button" data-screen="ai" data-i18n="pnav_ai">AI识茶</button>
                   <button class="pnav-btn" type="button" data-screen="tasting" data-i18n="pnav_taste">评茶</button>
                   <button class="pnav-btn" type="button" data-screen="wheel" data-i18n="pnav_wheel">风味轮</button>
                   <button class="pnav-btn" type="button" data-screen="codex" data-i18n="pnav_codex">茶谱</button>
-                  <button class="pnav-btn" type="button" data-screen="ai" data-i18n="pnav_ai">AI识茶</button>
                 </div>
               </div>
             </div>
