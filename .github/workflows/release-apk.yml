@@ -18,6 +18,7 @@ jobs:
   build-and-release-apk:
     name: Build Signed Release APK
     runs-on: ubuntu-latest
+    environment: release
 
     steps:
       - name: Checkout repository
