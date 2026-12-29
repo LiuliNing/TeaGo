@@ -1,6 +1,6 @@
 # teago-app（TeaGo Android 客户端）
 
-> **当前版本**：`1.0.2`（`versionCode = 7`）｜ **设计风格**：宣纸青瓷（Warm Paper & Celadon）
+> **当前版本**：`1.0.3`（`versionCode = 8`）｜ **设计风格**：宣纸青瓷（Warm Paper & Celadon）
 
 `teago-app` 是 **TeaGo** 的移动端离线采集与专业评茶客户端，专注于喝茶现场的低摩擦记录、国标感官审评与 AI 辅助识茶。
 

@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 660" width="320" height="660" role="img" aria-label="TeaGo 最新版茶柜首页">
+  <!-- Phone Frame -->
+  <rect x="4" y="4" width="312" height="652" rx="34" fill="#1E2420" />
+  <rect x="12" y="12" width="296" height="636" rx="28" fill="#F7F5F0" />
+  <rect x="124" y="20" width="72" height="14" rx="7" fill="#1E2420" />
+
+  <!-- Top App Bar -->
+  <g transform="translate(24, 48)">
+    <circle cx="10" cy="12" r="9" fill="#E6F1EC" />
+    <path d="M6 16 C7 10, 11 7, 15 7 C14 12, 11 16, 6 16 Z" fill="#2F664E" />
+    <text x="26" y="17" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="16" font-weight="800" fill="#2F664E">TeaGo</text>
+    <rect x="82" y="4" width="40" height="17" rx="8.5" fill="#EAE5D8" />
+    <text x="102" y="16" text-anchor="middle" font-family="ui-monospace, monospace" font-size="9.5" fill="#626C65">24 款</text>
+    <!-- Search, Grid, Settings icons -->
+    <circle cx="204" cy="12" r="12" fill="#FFFFFF" stroke="#E5E0D5" />
+    <circle cx="203" cy="11" r="4" fill="none" stroke="#626C65" stroke-width="1.5" />
+    <line x1="206" y1="14" x2="209" y2="17" stroke="#626C65" stroke-width="1.5" stroke-linecap="round" />
+    <circle cx="234" cy="12" r="12" fill="#E6F1EC" />
+    <rect x="229" y="7" width="4" height="4" rx="1" fill="#2F664E" />
+    <rect x="235" y="7" width="4" height="4" rx="1" fill="#2F664E" />
+    <rect x="229" y="13" width="4" height="4" rx="1" fill="#2F664E" />
+    <rect x="235" y="13" width="4" height="4" rx="1" fill="#2F664E" />
+    <circle cx="264" cy="12" r="12" fill="#FFFFFF" stroke="#E5E0D5" />
+    <circle cx="264" cy="12" r="3.5" fill="none" stroke="#626C65" stroke-width="1.5" />
+  </g>
+
+  <!-- Search Bar -->
+  <rect x="24" y="80" width="272" height="32" rx="10" fill="#FFFFFF" stroke="#2F664E" stroke-opacity="0.35" />
+  <text x="36" y="100" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10.5" fill="#7A847D">搜茶名、品牌、产区、国标或风味词…</text>
+
+  <!-- Filter Pills -->
+  <g transform="translate(24, 122)">
+    <rect x="0" y="0" width="42" height="22" rx="11" fill="#2F664E" />
+    <text x="21" y="14.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10" font-weight="600" fill="#FFFFFF">全部</text>
+    <rect x="48" y="0" width="42" height="22" rx="11" fill="#FFFFFF" stroke="#E5E0D5" />
+    <text x="69" y="14.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10" fill="#626C65">在喝</text>
+    <rect x="96" y="0" width="42" height="22" rx="11" fill="#FFFFFF" stroke="#E5E0D5" />
+    <text x="117" y="14.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10" fill="#626C65">种草</text>
+    <rect x="144" y="0" width="42" height="22" rx="11" fill="#FFFFFF" stroke="#E5E0D5" />
+    <text x="165" y="14.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10" fill="#626C65">存茶</text>
+    <rect x="192" y="0" width="46" height="22" rx="11" fill="#FAECE4" />
+    <text x="215" y="14.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10" font-weight="600" fill="#B85D2A">乌龙</text>
+    <rect x="244" y="0" width="42" height="22" rx="11" fill="#E8F4ED" />
+    <text x="265" y="14.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10" font-weight="600" fill="#3B7A57">绿茶</text>
+  </g>
+
+  <!-- Card 1: 2x2 Quad Photo Collage -->
+  <g transform="translate(24, 156)">
+    <rect width="272" height="122" rx="16" fill="#FFFFFF" stroke="#E5E0D5" />
+    <!-- 2x2 Quad Photo -->
+    <g transform="translate(10, 11)">
+      <rect x="0" y="0" width="48" height="48" rx="8" fill="#E6F1EC" />
+      <text x="24" y="28" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#2F664E">包</text>
+      <rect x="52" y="0" width="48" height="48" rx="8" fill="#EAE2D2" />
+      <text x="76" y="28" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#5C4338">干</text>
+      <rect x="0" y="52" width="48" height="48" rx="8" fill="#FAF0DA" />
+      <text x="24" y="80" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#B5892A">汤</text>
+      <rect x="52" y="52" width="48" height="48" rx="8" fill="#E8F4ED" />
+      <text x="76" y="80" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#3B7A57">底</text>
+    </g>
+    <!-- Right Info -->
+    <text x="122" y="28" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="13.5" font-weight="700" fill="#1E2420">武夷正岩老枞水仙</text>
+    <rect x="122" y="36" width="34" height="16" rx="5" fill="#FAECE4" />
+    <text x="139" y="47.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" font-weight="600" fill="#B85D2A">乌龙</text>
+    <rect x="160" y="36" width="46" height="16" rx="5" fill="#FBF2E1" />
+    <text x="183" y="47.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" font-weight="600" fill="#B87A28">❤ 喜欢</text>
+    <text x="122" y="68" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10" fill="#626C65">武夷山 · 2025 · GB/T 18745</text>
+    <text x="122" y="84" font-family="ui-monospace, monospace" font-size="10" fill="#2F664E">¥1.65/g · 余量 35g</text>
+    <rect x="122" y="93" width="54" height="18" rx="6" fill="#E6F1EC" />
+    <text x="149" y="105.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" font-weight="700" fill="#2F664E">国标 91.4</text>
+    <rect x="182" y="93" width="68" height="18" rx="6" fill="#F2EFE7" />
+    <text x="216" y="105.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9.5" fill="#626C65">兰花 · 枞味</text>
+  </g>
+
+  <!-- Card 2 -->
+  <g transform="translate(24, 288)">
+    <rect width="272" height="122" rx="16" fill="#FFFFFF" stroke="#E5E0D5" />
+    <g transform="translate(10, 11)">
+      <rect x="0" y="0" width="48" height="48" rx="8" fill="#E8F4ED" />
+      <text x="24" y="28" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#3B7A57">包</text>
+      <rect x="52" y="0" width="48" height="48" rx="8" fill="#E6F1EC" />
+      <text x="76" y="28" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#2F664E">干</text>
+      <rect x="0" y="52" width="48" height="48" rx="8" fill="#EFF7EE" />
+      <text x="24" y="80" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#3B7A57">汤</text>
+      <rect x="52" y="52" width="48" height="48" rx="8" fill="#EDF2F0" />
+      <text x="76" y="80" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#6A7B76">底</text>
+    </g>
+    <text x="122" y="28" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="13.5" font-weight="700" fill="#1E2420">明前西湖龙井 · 群体种</text>
+    <rect x="122" y="36" width="34" height="16" rx="5" fill="#E8F4ED" />
+    <text x="139" y="47.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" font-weight="600" fill="#3B7A57">绿茶</text>
+    <rect x="160" y="36" width="46" height="16" rx="5" fill="#FBF2E1" />
+    <text x="183" y="47.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" font-weight="600" fill="#B87A28">❤ 喜欢</text>
+    <text x="122" y="68" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10" fill="#626C65">杭州西湖 · 2026 · GB/T 18650</text>
+    <text x="122" y="84" font-family="ui-monospace, monospace" font-size="10" fill="#2F664E">¥3.20/g · 特级</text>
+    <rect x="122" y="93" width="54" height="18" rx="6" fill="#E6F1EC" />
+    <text x="149" y="105.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" font-weight="700" fill="#2F664E">国标 92.8</text>
+    <rect x="182" y="93" width="70" height="18" rx="6" fill="#F2EFE7" />
+    <text x="217" y="105.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9.5" fill="#626C65">豆香 · 鲜醇</text>
+  </g>
+
+  <!-- Card 3 (compact preview) -->
+  <g transform="translate(24, 420)">
+    <rect width="272" height="114" rx="16" fill="#FFFFFF" stroke="#E5E0D5" />
+    <g transform="translate(10, 11)">
+      <rect x="0" y="0" width="44" height="44" rx="8" fill="#F1EBE8" />
+      <text x="22" y="26" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#5C4338">包</text>
+      <rect x="48" y="0" width="44" height="44" rx="8" fill="#EAE5D8" />
+      <text x="70" y="26" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#5C4338">干</text>
+      <rect x="0" y="48" width="44" height="44" rx="8" fill="#F8E8E6" />
+      <text x="22" y="74" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#9E342D">汤</text>
+      <rect x="48" y="48" width="44" height="44" rx="8" fill="#F2EFE7" />
+      <text x="70" y="74" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#5C4338">底</text>
+    </g>
+    <text x="114" y="28" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="13.5" font-weight="700" fill="#1E2420">勐海 7542 普洱生饼</text>
+    <rect x="114" y="36" width="34" height="16" rx="5" fill="#F1EBE8" />
+    <text x="131" y="47.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" font-weight="600" fill="#5C4338">黑茶</text>
+    <rect x="152" y="36" width="46" height="16" rx="5" fill="#F2EFE7" />
+    <text x="175" y="47.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" fill="#626C65">存茶</text>
+    <text x="114" y="68" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10" fill="#626C65">云南勐海 · 2022 · 357g</text>
+    <rect x="114" y="82" width="54" height="18" rx="6" fill="#E6F1EC" />
+    <text x="141" y="94.5" text-anchor="middle" font-family="ui-monospace, monospace" font-size="10" font-weight="700" fill="#2F664E">国标 88.6</text>
+  </g>
+
+  <!-- Floating Action Button -->
+  <rect x="200" y="544" width="92" height="36" rx="18" fill="#2F664E" />
+  <text x="246" y="566" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11.5" font-weight="700" fill="#FFFFFF">+ 记一款茶</text>
+
+  <!-- Bottom Navigation Bar -->
+  <rect x="12" y="592" width="296" height="56" rx="22" fill="#FFFFFF" />
+  <line x1="12" y1="592" x2="308" y2="592" stroke="#E5E0D5" />
+  <rect x="34" y="602" width="66" height="34" rx="17" fill="#E6F1EC" />
+  <text x="67" y="623" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#2F664E">茶柜</text>
+  <text x="160" y="623" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" fill="#626C65">记茶</text>
+  <text x="252" y="623" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" fill="#626C65">茶谱</text>
+</svg>

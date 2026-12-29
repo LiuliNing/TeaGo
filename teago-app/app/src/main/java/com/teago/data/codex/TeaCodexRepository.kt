@@ -40,9 +40,10 @@ class TeaCodexRepository(private val context: Context) {
         allGuides.filter { it.subSection == "茶的分类" }
     }
 
-    /** 按 Obsidian 目录结构整理出的茶学分类筛选项。 */
+    /** 按 Obsidian 目录结构整理出的茶学分类筛选项（含《茶学深读》）。 */
     val guideFilterCategories: List<String> by lazy {
         val preferredOrder = listOf(
+            "茶学深读",
             "茶的分类",
             "茶史",
             "茶类概述",
@@ -119,18 +120,27 @@ class TeaCodexRepository(private val context: Context) {
                 context.assets.open(BUILTIN_FILE).bufferedReader().use { it.readText() }
             }.getOrDefault("")
         }
-        if (jsonText.isBlank()) {
-            return CodexDatabasePayload("empty", "TeaGo", emptyList(), emptyList())
+        val basePayload = if (jsonText.isBlank()) {
+            CodexDatabasePayload("empty", "TeaGo", emptyList(), emptyList())
+        } else {
+            parsePayloadJson(jsonText)
         }
-        return parsePayloadJson(jsonText)
+        val existingIds = basePayload.guides.mapTo(HashSet()) { it.id }
+        val mergedGuides = basePayload.guides + TeaCultureCatalog.deepScienceArticles.filter { it.id !in existingIds }
+        return basePayload.copy(guides = mergedGuides)
     }
 
     companion object {
         private const val LOCAL_FILE = "codex_local.json"
         private const val BUILTIN_FILE = "codex_builtin.json"
 
-        private fun CodexArticle.guideCategoryKey(): String =
-            if (section == "茶类概述") "茶类概述" else subSection.ifBlank { section }
+        fun guideCategoryKeyOf(article: CodexArticle): String = when (article.section) {
+            "茶类概述" -> "茶类概述"
+            "茶学深读" -> "茶学深读"
+            else -> article.subSection.ifBlank { article.section }
+        }
+
+        private fun CodexArticle.guideCategoryKey(): String = guideCategoryKeyOf(this)
 
         private fun normalizeGroupForGuide(label: String): String =
             if (label.contains("乌龙") || label.contains("青茶")) "乌龙茶" else label.trim()

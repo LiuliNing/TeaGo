@@ -54,7 +54,7 @@
     <!-- Main Brand Title -->
     <text x="0" y="102" font-family="system-ui, -apple-system, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="68" font-weight="800" fill="#1E2420" letter-spacing="-1.5">TeaGo</text>
     <rect x="218" y="64" width="66" height="28" rx="14" fill="#FBF2E1" stroke="#B87A28" stroke-opacity="0.35" stroke-width="1" />
-    <text x="251" y="83" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#B87A28">v1.0.2</text>
+    <text x="251" y="83" text-anchor="middle" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" fill="#B87A28">v1.0.3</text>
 
     <!-- Subtitle -->
     <text x="0" y="148" font-family="system-ui, -apple-system, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="24" font-weight="600" fill="#1E2420">个人茶叶感官审评与 Obsidian 知识沉淀系统</text>

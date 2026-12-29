@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 660" width="320" height="660" role="img" aria-label="TeaGo 快速识茶与 AI 问茶联动">
+  <rect x="4" y="4" width="312" height="652" rx="34" fill="#1E2420" />
+  <rect x="12" y="12" width="296" height="636" rx="28" fill="#F7F5F0" />
+  <rect x="124" y="20" width="72" height="14" rx="7" fill="#1E2420" />
+
+  <!-- Top Bar -->
+  <g transform="translate(24, 46)">
+    <text x="0" y="16" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="15.5" font-weight="800" fill="#2F664E">✦ 快速识茶</text>
+    <text x="0" y="30" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9.5" fill="#626C65">包装 / 干茶 / 茶汤随手拍 · 阅后即焚</text>
+    <circle cx="262" cy="14" r="12" fill="#FFFFFF" stroke="#E5E0D5" />
+    <text x="262" y="18" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#626C65">✕</text>
+  </g>
+
+  <!-- Captured Photo Strip -->
+  <g transform="translate(24, 86)">
+    <rect width="272" height="82" rx="14" fill="#FFFFFF" stroke="#E5E0D5" />
+    <text x="12" y="18" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9.5" font-weight="600" fill="#626C65">待识别照片 (1/2) · 桌面长按直达</text>
+    <rect x="12" y="26" width="48" height="46" rx="8" fill="#E6F1EC" stroke="#2F664E" stroke-opacity="0.3" />
+    <text x="36" y="53" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10" font-weight="700" fill="#2F664E">干茶照</text>
+    <rect x="68" y="26" width="192" height="20" rx="6" fill="#E6F1EC" />
+    <text x="164" y="39.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9.5" font-weight="600" fill="#2F664E">+ 补拍第 2 张（背面 / 茶汤）</text>
+    <rect x="68" y="52" width="192" height="20" rx="6" fill="#F7F5F0" stroke="#E5E0D5" />
+    <text x="164" y="65.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9.5" fill="#626C65">从相册补选 1 张</text>
+  </g>
+
+  <!-- Identify Result Card -->
+  <g transform="translate(24, 176)">
+    <rect width="272" height="226" rx="14" fill="#FFFFFF" stroke="#2F664E" stroke-opacity="0.35" />
+    <text x="12" y="24" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="15" font-weight="800" fill="#1E2420">凤凰单丛 · 鸭屎香</text>
+    <rect x="12" y="32" width="44" height="16" rx="5" fill="#FAECE4" />
+    <text x="34" y="43.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" font-weight="600" fill="#B85D2A">乌龙茶</text>
+    <rect x="62" y="32" width="84" height="16" rx="5" fill="#F2EFE7" />
+    <text x="104" y="43.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="8.8" fill="#626C65">干茶外形 · 把握度高</text>
+    <rect x="190" y="12" width="70" height="22" rx="11" fill="#E6F1EC" />
+    <text x="225" y="26.5" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9.5" font-weight="700" fill="#2F664E">✦ 继续问 AI</text>
+
+    <text x="12" y="66" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9.5" fill="#1E2420">广东潮州乌龙代表，条索紧卷乌褐油润，高扬银花香</text>
+    <text x="12" y="80" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9.5" fill="#1E2420">与奶韵明显，茶汤金黄透亮、山韵甘醇耐泡。</text>
+
+    <!-- Brew Specs 3 chips -->
+    <g transform="translate(12, 92)">
+      <rect x="0" y="0" width="90" height="36" rx="8" fill="#F7F5F0" stroke="#E5E0D5" />
+      <text x="8" y="13" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="8.5" fill="#768179">器皿 / 投茶</text>
+      <text x="8" y="27" font-family="ui-monospace, 'Noto Sans SC', monospace" font-size="9.5" font-weight="700" fill="#1E2420">盖碗 · 约7g</text>
+      <rect x="96" y="0" width="68" height="36" rx="8" fill="#F7F5F0" stroke="#E5E0D5" />
+      <text x="104" y="13" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="8.5" fill="#768179">水温</text>
+      <text x="104" y="27" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700" fill="#1E2420">98~100℃</text>
+      <rect x="170" y="0" width="78" height="36" rx="8" fill="#F7F5F0" stroke="#E5E0D5" />
+      <text x="178" y="13" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="8.5" fill="#768179">首泡</text>
+      <text x="178" y="27" font-family="system-ui, 'Noto Sans SC', monospace" font-size="9.5" font-weight="700" fill="#1E2420">即冲快出</text>
+    </g>
+
+    <!-- Linked Codex Banner -->
+    <rect x="12" y="138" width="248" height="38" rx="9" fill="#E6F1EC" stroke="#2F664E" stroke-opacity="0.3" />
+    <text x="22" y="154" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10" font-weight="700" fill="#2F664E">已匹配本地茶谱 · 鸭屎香（银花香）</text>
+    <text x="22" y="168" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="8.8" fill="#58635B">乌龙茶 · 广东乌龙 · 广东潮州凤凰镇</text>
+    <text x="250" y="160" text-anchor="end" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" font-weight="700" fill="#2F664E">百科 →</text>
+
+    <!-- Tip box -->
+    <rect x="12" y="184" width="248" height="32" rx="8" fill="#F7F5F0" stroke="#E5E0D5" />
+    <text x="20" y="203" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" fill="#58635B">提示：单丛不耐闷泡，前三泡 3–5 秒快速出汤更清雅。</text>
+  </g>
+
+  <!-- AI Follow-up Mini Chat Drawer Preview -->
+  <g transform="translate(24, 410)">
+    <rect width="272" height="176" rx="14" fill="#FFFFFF" stroke="#E5E0D5" />
+    <text x="12" y="20" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="10.5" font-weight="700" fill="#1E2420">✦ AI 问茶对话</text>
+    <rect x="92" y="30" width="168" height="24" rx="10" fill="#E6F1EC" />
+    <text x="102" y="45.5" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9.5" fill="#1E2420">前几泡该怎么泡才不会苦涩？</text>
+    <rect x="12" y="62" width="224" height="62" rx="10" fill="#F7F5F0" stroke="#E5E0D5" />
+    <text x="20" y="77" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" font-weight="700" fill="#2F664E">茶学顾问</text>
+    <text x="20" y="92" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" fill="#1E2420">建议 110ml 盖碗投 6–7g，沿碗壁低斟注沸水，</text>
+    <text x="20" y="106" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9" fill="#1E2420">前 3 泡即冲即出（5秒内），可充分保住银花香。</text>
+    <rect x="12" y="134" width="206" height="30" rx="10" fill="#F7F5F0" stroke="#E5E0D5" />
+    <text x="22" y="152" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="9.5" fill="#768179">继续追问风味、冲泡或存茶…</text>
+    <circle cx="244" cy="149" r="14" fill="#2F664E" />
+    <text x="244" y="153" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">➤</text>
+  </g>
+
+  <!-- Bottom Action Bar -->
+  <rect x="12" y="594" width="296" height="54" rx="22" fill="#FFFFFF" />
+  <rect x="24" y="604" width="112" height="34" rx="10" fill="#FFFFFF" stroke="#2F664E" />
+  <text x="80" y="625" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#2F664E">收入种草</text>
+  <rect x="144" y="604" width="152" height="34" rx="10" fill="#2F664E" />
+  <text x="220" y="625" text-anchor="middle" font-family="system-ui, 'Noto Sans SC', sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">收入茶柜（在喝）</text>
+</svg>

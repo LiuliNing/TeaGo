@@ -4,6 +4,14 @@
 
 ---
 
+## [1.0.3] - 2026-12-29（`teago-app` `1.0.3` `versionCode = 8` / `teago-ob-plugin` `1.0.0` 暂未改动）
+
+### 新增与丰富（`teago-app` & `site` & `docs`）
+- **4 段式茶谱（`TeaCodex`）与茶学实验室**：新增 `TeaCultureCatalog.kt`，补充 6 大茶类氧化光谱与工艺路径、5 档茶多酚/氨基酸适饮风味带、16 条茶学误区与辟谣，以及 7 篇「茶学深读」科普文章；`TeaCodexScreen` / `TeaCodexSections` 升级为 4 Tab 导航（`总纲` / `工艺图鉴` / `冲泡百科` / `误区辟谣`）并内置交互式茶学实验室卡片。
+- **产品发布页与文档重构**：重新设计 `site/` 发布页（宣纸微噪点与青瓷流光背景、毛玻璃卡片、双层固定手机交互舞台、工艺氧化与误区辟谣互动实验室），新增 4 张同步最新 UI 的矢量示意图（`ui-01-cabinet.svg` ~ `ui-04-ai.svg`），重构中英文 `README.md` 与 `README.en.md` 聚焦搜茶、评茶、记茶、茶谱与 AI 联动。
+
+---
+
 ## [1.0.2] - 2026-12-29（`teago-app` `1.0.2` `versionCode = 7` / `teago-ob-plugin` `1.0.0` 暂未改动）
 **中英双语 GitHub 门面、独立宣纸青瓷官网（GitHub Pages）与自动化精品 Release 发布页**
 - **仓库门面与共享视觉资产（`README` + `site/assets/`）**：

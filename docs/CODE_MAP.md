@@ -15,7 +15,8 @@
 | 03 国标与主观评茶页 | `ui/tasting/TastingEvalViewModel.kt`, `TastingEvalScreen.kt`, `TastingEvalSections.kt`, `TastingEvalSubjectiveCard.kt` | `TastingEvalRoute`, `TastingEvalViewModel`, `GbFactorsCard`, `PersonalSubjectiveCard`, `FlavorWheelCard` |
 | 04 新建/编辑茶卡页 | `ui/form/TeaCardFormViewModel.kt`, `TeaCardFormScreen.kt`, `TeaCardFormComponents.kt` | `TeaCardFormRoute`, `TeaCardFormViewModel`, `TeaCardFormScreen`, `TeaFormPrefillDraft` |
 | 快速识茶（桌面快捷） | `ui/identify/QuickIdentifyViewModel.kt`, `QuickIdentifyScreen.kt` | `QuickIdentifyRoute`, `QuickIdentifyViewModel`, `QuickIdentifyScreen` |
-| 底栏 Tab 2 & 3 | `ui/journal/QuickTastingTabScreen.kt`, `ui/codex/TeaCodexScreen.kt`, `TeaCodexSections.kt`, `TeaCodexDetailScreen.kt`, `CodexPickerDialog.kt` | `QuickTastingTabScreen`, `TeaCodexScreen`, `CodexGbStandardsTabContent`, `TeaCodexDetailScreen`, `CodexPickerDialog` |
+| 底栏 Tab 2 & 3 | `ui/journal/QuickTastingTabScreen.kt`, `ui/codex/TeaCodexScreen.kt`, `TeaCodexSections.kt`, `TeaCodexDetailScreen.kt`, `CodexPickerDialog.kt` | `QuickTastingTabScreen`, `TeaCodexScreen` (4段), `CodexGuidesTabContent`, `CodexMythsTabContent`, `CodexGbStandardsTabContent`, `TeaCodexDetailScreen`, `CodexPickerDialog` |
+| 茶谱离线知识库 | `data/codex/TeaCodexRepository.kt`, `TeaCodexModels.kt`, `TeaCodexMatcher.kt`, `TeaCultureCatalog.kt` | `TeaCodexRepository`, `TeaCodexMatcher`, `TeaCultureCatalog` (7篇深读/16祛魅/氧化光谱/酚氨比) |
 | 05 微信风格扫码与同步 | `ui/sync/TeaGoQrScannerScreen.kt`, `TeaGoSyncSheet.kt`, `TeaGoSyncViewModel.kt`, `platform/QrCodeAnalyzer.kt` | `TeaGoQrScannerRoute`, `TeaGoSyncSheet`, `TeaGoSyncViewModel`, `QrCodeAnalyzer` |
 | 拍照压缩与媒体管理 | `platform/TeaPhotoEncoder.kt` | `TeaPhotoEncoder` |
 | 领域规则与内置词库 | `domain/TeaModels.kt`, `GbScoringEngine.kt`, `GbStandardsCatalog.kt`, `GbFactorReviewCatalog.kt`, `TeaCostCalculator.kt`, `TeaDictionaries.kt` | `GbScoringEngine`, `GbEvalProfile`, `GbStandardsCatalog`, `GbFactorReviewCatalog`, `TeaCostCalculator`, `TeaDictionaries` |

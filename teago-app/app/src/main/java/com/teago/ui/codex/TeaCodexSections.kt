@@ -25,10 +25,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +45,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.teago.data.codex.CodexArticle
+import com.teago.data.codex.TeaCodexRepository
+import com.teago.data.codex.TeaCultureCatalog
+import com.teago.data.codex.TeaMythVerdict
 import com.teago.domain.GbStandardsCatalog
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaDictionaries
@@ -69,7 +75,7 @@ fun CodexGuidesTabContent(
     val q = guideQuery.trim().lowercase()
     val filteredGuides = remember(allGuides, selectedCategory, q) {
         allGuides.filter { art ->
-            val key = if (art.section == "茶类概述") "茶类概述" else art.subSection.ifBlank { art.section }
+            val key = TeaCodexRepository.guideCategoryKeyOf(art)
             val matchCat = selectedCategory == null || key == selectedCategory
             val matchQ = q.isEmpty() ||
                 art.title.lowercase().contains(q) ||
@@ -131,6 +137,12 @@ fun CodexGuidesTabContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            if (q.isEmpty() && (selectedCategory == null || selectedCategory == "茶学深读")) {
+                item(key = "tea_science_lab_card") {
+                    TeaScienceLabCard()
+                }
+            }
+
             if (q.isEmpty() && (selectedCategory == null || selectedCategory == "茶的分类") && classificationGuides.isNotEmpty()) {
                 item(key = "ob_8d_classification_card") {
                     Surface(
@@ -652,5 +664,348 @@ fun CodexFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
             color = if (selected) Color.White else TeaGoColors.TextSecondary,
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
         )
+    }
+}
+
+/** 茶学交互实验室卡片：内置六大茶类氧化光谱与酚氨比拖动标尺。 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TeaScienceLabCard() {
+    var expanded by remember { mutableStateOf(false) }
+    var labTab by remember { mutableIntStateOf(0) }
+    var selectedOxId by remember { mutableStateOf("green") }
+    var ratioValue by remember { mutableFloatStateOf(8.0f) }
+
+    val activeOx = remember(selectedOxId) {
+        TeaCultureCatalog.oxidationNodes.firstOrNull { it.id == selectedOxId }
+            ?: TeaCultureCatalog.oxidationNodes.first()
+    }
+    val activeBand = remember(ratioValue) {
+        TeaCultureCatalog.bandForRatio(ratioValue)
+    }
+
+    Surface(
+        color = TeaGoColors.SurfaceCard,
+        shape = RoundedCornerShape(TeaGoRadii.Card),
+        border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.28f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(TeaGoIcons.Sparkles, contentDescription = null, tint = TeaGoColors.Primary, modifier = Modifier.size(15.dp))
+                    Column {
+                        Text("茶学交互实验室 · 氧化光谱与酚氨比", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.Primary)
+                        Text("一轴看懂六大茶类工艺分岔与鲜涩风味密码", fontSize = 10.sp, color = TeaGoColors.TextMuted)
+                    }
+                }
+                Text(
+                    text = if (expanded) "收起" else "展开体验",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TeaGoColors.Primary,
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CodexFilterChip("六大茶类氧化光谱", labTab == 0) { labTab = 0 }
+                        CodexFilterChip("酚氨比标尺", labTab == 1) { labTab = 1 }
+                    }
+
+                    if (labTab == 0) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            TeaCultureCatalog.oxidationNodes.forEach { node ->
+                                val active = node.id == activeOx.id
+                                val dotColor = Color(node.colorHex)
+                                Surface(
+                                    color = if (active) dotColor.copy(alpha = 0.14f) else TeaGoColors.SurfaceLow,
+                                    shape = RoundedCornerShape(50),
+                                    border = BorderStroke(1.dp, if (active) dotColor else TeaGoColors.Border),
+                                    modifier = Modifier.clickable { selectedOxId = node.id },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(dotColor),
+                                        )
+                                        Text(
+                                            text = node.name,
+                                            fontSize = 11.sp,
+                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (active) TeaGoColors.TextPrimary else TeaGoColors.TextSecondary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Surface(
+                            color = TeaGoColors.SurfaceLow,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, TeaGoColors.Border),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("${activeOx.name} · ${activeOx.subtitle}", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
+                                    Text(activeOx.oxidationRange, style = TeaGoTypographyTokens.MonoTabular, fontSize = 11.sp, color = Color(activeOx.colorHex))
+                                }
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    activeOx.processChain.forEachIndexed { idx, step ->
+                                        val isPivot = idx == activeOx.pivotIndex
+                                        Surface(
+                                            color = if (isPivot) Color(activeOx.colorHex) else TeaGoColors.SurfaceCard,
+                                            shape = RoundedCornerShape(6.dp),
+                                            border = if (!isPivot) BorderStroke(1.dp, TeaGoColors.Border) else null,
+                                        ) {
+                                            Text(
+                                                text = if (idx < activeOx.processChain.lastIndex) "$step →" else step,
+                                                fontSize = 10.sp,
+                                                fontWeight = if (isPivot) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isPivot) Color.White else TeaGoColors.TextSecondary,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                                Text(activeOx.keyInsight, fontSize = 11.sp, color = TeaGoColors.TextPrimary, lineHeight = 16.sp)
+                                Text("生化：${activeOx.chemistryNote}", fontSize = 10.sp, color = TeaGoColors.TextSecondary, lineHeight = 15.sp)
+                                Text("代表：${activeOx.examples} ｜ 存茶：${activeOx.shelfLife}", fontSize = 10.sp, color = TeaGoColors.TextMuted, lineHeight = 15.sp)
+                            }
+                        }
+                    } else {
+                        Surface(
+                            color = TeaGoColors.SurfaceLow,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, TeaGoColors.Border),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("茶多酚 ÷ 游离氨基酸", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TeaGoColors.TextSecondary)
+                                    Text(
+                                        text = String.format("%.1f · %s", ratioValue, activeBand.title),
+                                        style = TeaGoTypographyTokens.MonoTabular,
+                                        fontSize = 11.sp,
+                                        color = TeaGoColors.Primary,
+                                    )
+                                }
+                                Slider(
+                                    value = ratioValue,
+                                    onValueChange = { ratioValue = it },
+                                    valueRange = 3f..26f,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = TeaGoColors.Primary,
+                                        activeTrackColor = TeaGoColors.PrimaryContainer,
+                                        inactiveTrackColor = TeaGoColors.SurfaceContainer,
+                                    ),
+                                )
+                                Text("口感倾向：${activeBand.tasteProfile}", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextPrimary, lineHeight = 16.sp)
+                                Text("适制茶类：${activeBand.suitedTeas}（如 ${activeBand.examples}）", fontSize = 10.sp, color = TeaGoColors.Primary, lineHeight = 15.sp)
+                                Text("机理：${activeBand.whyScience}", fontSize = 10.sp, color = TeaGoColors.TextSecondary, lineHeight = 15.sp)
+                            }
+                        }
+                    }
+                    Text(
+                        text = TeaCultureCatalog.ATTRIBUTION_NOTE,
+                        fontSize = 10.sp,
+                        color = TeaGoColors.TextMuted,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Tab 2「茶学祛魅」：16 条茶圈流行说法核查与判定。 */
+@Composable
+fun CodexMythsTabContent() {
+    var query by remember { mutableStateOf("") }
+    var selectedVerdict by remember { mutableStateOf<TeaMythVerdict?>(null) }
+    var expandedMythId by remember { mutableStateOf<String?>(null) }
+
+    val q = query.trim().lowercase()
+    val filtered = remember(query, selectedVerdict) {
+        TeaCultureCatalog.myths.filter { item ->
+            val matchV = selectedVerdict == null || item.verdict == selectedVerdict
+            val matchQ = q.isEmpty() ||
+                item.claim.lowercase().contains(q) ||
+                item.summary.lowercase().contains(q) ||
+                item.reasoning.lowercase().contains(q) ||
+                item.topic.lowercase().contains(q)
+            matchV && matchQ
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            singleLine = true,
+            placeholder = { Text("搜流行说法（如：隔夜茶、洗茶、明前、紫砂、解酒）", fontSize = 12.sp) },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { query = "" }) {
+                        Icon(TeaGoIcons.Close, contentDescription = "清空", modifier = Modifier.size(16.dp))
+                    }
+                }
+            },
+            shape = RoundedCornerShape(TeaGoRadii.Control),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = TeaGoColors.SurfaceCard,
+                unfocusedContainerColor = TeaGoColors.SurfaceLow,
+                focusedBorderColor = TeaGoColors.PrimaryContainer,
+                unfocusedBorderColor = TeaGoColors.Border,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            CodexFilterChip("全部 (${TeaCultureCatalog.myths.size})", selectedVerdict == null) { selectedVerdict = null }
+            TeaMythVerdict.entries.forEach { verdict ->
+                val count = TeaCultureCatalog.myths.count { it.verdict == verdict }
+                CodexFilterChip("${verdict.label} ($count)", selectedVerdict == verdict) {
+                    selectedVerdict = if (selectedVerdict == verdict) null else verdict
+                }
+            }
+        }
+
+        LazyColumn(
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(filtered, key = { it.id }) { item ->
+                val expanded = expandedMythId == item.id
+                val badgeBg = Color(item.verdict.tintHex)
+                val badgeFg = Color(item.verdict.accentHex)
+
+                Surface(
+                    color = TeaGoColors.SurfaceCard,
+                    shape = RoundedCornerShape(TeaGoRadii.Card),
+                    border = BorderStroke(1.dp, if (expanded) badgeFg.copy(alpha = 0.45f) else TeaGoColors.Border),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { expandedMythId = if (expanded) null else item.id },
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Surface(color = badgeBg, shape = RoundedCornerShape(4.dp)) {
+                                    Text(
+                                        text = item.verdict.label,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = badgeFg,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                }
+                                Text(
+                                    text = "#${item.index.toString().padStart(2, '0')} · ${item.topic}",
+                                    style = TeaGoTypographyTokens.MonoTabular.copy(fontWeight = FontWeight.Normal),
+                                    fontSize = 10.sp,
+                                    color = TeaGoColors.TextMuted,
+                                )
+                            }
+                            Text(
+                                text = if (expanded) "收起" else "核查",
+                                fontSize = 10.sp,
+                                color = TeaGoColors.TextMuted,
+                            )
+                        }
+
+                        Text(
+                            text = item.claim,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TeaGoColors.TextPrimary,
+                        )
+                        Text(
+                            text = item.summary,
+                            fontSize = 12.sp,
+                            color = TeaGoColors.TextSecondary,
+                            lineHeight = 17.sp,
+                        )
+
+                        AnimatedVisibility(visible = expanded) {
+                            Column(
+                                modifier = Modifier.padding(top = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp),
+                            ) {
+                                Text(
+                                    text = "科学依据：${item.reasoning}",
+                                    fontSize = 12.sp,
+                                    color = TeaGoColors.TextPrimary,
+                                    lineHeight = 18.sp,
+                                )
+                                Surface(
+                                    color = TeaGoColors.PrimaryTint,
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.25f)),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(modifier = Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text("更准确的说法", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.Primary)
+                                        Text(item.betterWay, fontSize = 11.sp, color = TeaGoColors.TextPrimary, lineHeight = 16.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "myths_attribution_footer") {
+                Text(
+                    text = TeaCultureCatalog.ATTRIBUTION_NOTE,
+                    fontSize = 10.sp,
+                    color = TeaGoColors.TextMuted,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
+        }
     }
 }
