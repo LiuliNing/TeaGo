@@ -9,7 +9,6 @@ import com.teago.domain.TeaItem
 import java.io.InterruptedIOException
 import java.net.SocketTimeoutException
 import java.time.Instant
-import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -119,7 +118,7 @@ class TeaAiAdvisorService(
         ) {
             "请先返回首页右上角设置（⚙️）填写有效的模型地址、API Key 与模型名"
         }
-        return Triple(baseUrl, apiKey, model)
+        return Triple(TeaAiNetworkSecurity.requireHttpsUrl(baseUrl), apiKey, model)
     }
 
     private fun callChatCompletions(
@@ -130,12 +129,14 @@ class TeaAiAdvisorService(
         temperature: Double,
         maxTokens: Int,
     ): String {
-        val cleanBase = baseUrl.trim().trimEnd('/')
-        val url = when {
-            cleanBase.endsWith("/chat/completions") -> cleanBase
-            Regex("""/v\d+$""").containsMatchIn(cleanBase) -> "$cleanBase/chat/completions"
-            else -> "$cleanBase/v1/chat/completions"
-        }
+        val cleanBase = TeaAiNetworkSecurity.requireHttpsUrl(baseUrl).trimEnd('/')
+        val url = TeaAiNetworkSecurity.requireHttpsUrl(
+            when {
+                cleanBase.endsWith("/chat/completions") -> cleanBase
+                Regex("""/v\d+$""").containsMatchIn(cleanBase) -> "$cleanBase/chat/completions"
+                else -> "$cleanBase/v1/chat/completions"
+            },
+        )
 
         fun executeOnce(disableThinking: Boolean): Pair<Int, String> {
             val bodyObj = JSONObject()
@@ -289,12 +290,13 @@ class TeaAiAdvisorService(
             }
         """.trimIndent()
 
-        private fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(12, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .callTimeout(75, TimeUnit.SECONDS)
-            .build()
+        private fun defaultHttpClient(): OkHttpClient =
+            TeaAiNetworkSecurity.buildHttpsOnlyClient(
+                connectTimeoutSec = 12,
+                readTimeoutSec = 60,
+                writeTimeoutSec = 30,
+                callTimeoutSec = 75,
+            )
 
         /** 纯 JVM 可测试的 AI 茶情速查卡 JSON 解析器（兼容代码块与带单位数字）。 */
         fun parseQuickCardJson(

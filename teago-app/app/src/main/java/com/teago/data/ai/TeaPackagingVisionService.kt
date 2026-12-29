@@ -14,7 +14,6 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InterruptedIOException
 import java.net.SocketTimeoutException
-import java.util.concurrent.TimeUnit
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -99,12 +98,14 @@ class TeaPackagingVisionService(
             "请先返回首页右上角设置（⚙️）填写有效的视觉模型地址、API Key 与模型名"
         }
 
-        val cleanBase = baseUrl.trim().trimEnd('/')
-        val url = when {
-            cleanBase.endsWith("/chat/completions") -> cleanBase
-            Regex("""/v\d+$""").containsMatchIn(cleanBase) -> "$cleanBase/chat/completions"
-            else -> "$cleanBase/v1/chat/completions"
-        }
+        val cleanBase = TeaAiNetworkSecurity.requireHttpsUrl(baseUrl).trimEnd('/')
+        val url = TeaAiNetworkSecurity.requireHttpsUrl(
+            when {
+                cleanBase.endsWith("/chat/completions") -> cleanBase
+                Regex("""/v\d+$""").containsMatchIn(cleanBase) -> "$cleanBase/chat/completions"
+                else -> "$cleanBase/v1/chat/completions"
+            },
+        )
 
         fun executeOnce(disableThinking: Boolean): Pair<Int, String> {
             val bodyObj = JSONObject()
@@ -355,12 +356,13 @@ class TeaPackagingVisionService(
             }
         """.trimIndent()
 
-        private fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(12, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .callTimeout(75, TimeUnit.SECONDS)
-            .build()
+        private fun defaultHttpClient(): OkHttpClient =
+            TeaAiNetworkSecurity.buildHttpsOnlyClient(
+                connectTimeoutSec = 12,
+                readTimeoutSec = 60,
+                writeTimeoutSec = 30,
+                callTimeoutSec = 75,
+            )
 
         /** 解析模型返回的茶叶包装 JSON（容错剔除 Markdown 包裹与带单位数字）。 */
         fun parsePackagingExtractJson(raw: String): TeaPackagingExtract {

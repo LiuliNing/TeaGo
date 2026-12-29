@@ -40,6 +40,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.teago.BuildConfig
+import com.teago.data.ai.TeaAiNetworkSecurity
 import com.teago.data.ai.TeaAiProviderPreset
 import com.teago.data.ai.TeaAiSettings
 import com.teago.data.prefs.TeaPreferenceColors
@@ -78,6 +80,7 @@ fun TeaAiSettingsDialog(
     var apiKey by remember(currentSettings) { mutableStateOf(currentSettings.visionApiKey) }
     var model by remember(currentSettings) { mutableStateOf(currentSettings.visionModel) }
     var showKey by remember { mutableStateOf(false) }
+    var urlError by remember { mutableStateOf<String?>(null) }
 
     val activePreset = TeaAiProviderPreset.fromBaseUrl(
         baseUrl.ifBlank { currentSettings.effectiveBaseUrl },
@@ -159,7 +162,11 @@ fun TeaAiSettingsDialog(
                     }
                 } else {
                     Text(
-                        text = "选择兼容 OpenAI 视觉接口的厂商预设（留空自动回退 local.properties 默认值）：",
+                        text = if (BuildConfig.VISION_API_KEY.isNotBlank()) {
+                            "选择兼容 OpenAI 视觉接口的厂商预设（留空自动回退 local.properties 调试默认值，仅限 https://）："
+                        } else {
+                            "选择兼容 OpenAI 视觉接口的厂商预设并填写自己的 API Key（仅加密保存于本机且强制 https://）："
+                        },
                         fontSize = 11.sp,
                         color = TeaGoColors.TextMuted,
                     )
@@ -177,6 +184,7 @@ fun TeaAiSettingsDialog(
                                 modifier = Modifier.clickable {
                                     if (preset.defaultBaseUrl.isNotEmpty()) {
                                         baseUrl = preset.defaultBaseUrl
+                                        urlError = null
                                         preset.visionModels.firstOrNull()?.let { model = it.id }
                                     }
                                 },
@@ -222,14 +230,22 @@ fun TeaAiSettingsDialog(
 
                     OutlinedTextField(
                         value = baseUrl,
-                        onValueChange = { baseUrl = it },
+                        onValueChange = {
+                            baseUrl = it
+                            urlError = null
+                        },
                         singleLine = true,
+                        isError = urlError != null,
                         label = { Text("Base URL", fontSize = 11.sp) },
                         placeholder = { Text(currentSettings.effectiveBaseUrl.ifBlank { "https://dashscope.aliyuncs.com/compatible-mode/v1" }, fontSize = 11.sp) },
+                        supportingText = urlError?.let { err ->
+                            { Text(err, fontSize = 10.sp, color = TeaGoColors.Error) }
+                        },
                         shape = RoundedCornerShape(TeaGoRadii.Control),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = TeaGoColors.PrimaryContainer,
                             unfocusedBorderColor = TeaGoColors.Border,
+                            errorBorderColor = TeaGoColors.Error,
                         ),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -241,7 +257,7 @@ fun TeaAiSettingsDialog(
                         label = { Text("API Key", fontSize = 11.sp) },
                         placeholder = {
                             Text(
-                                if (currentSettings.effectiveApiKey.isNotBlank()) "已内置 local.properties 默认 Key" else "sk-...",
+                                if (BuildConfig.VISION_API_KEY.isNotBlank()) "已内置调试默认 Key" else "sk-...",
                                 fontSize = 11.sp,
                             )
                         },
@@ -277,7 +293,15 @@ fun TeaAiSettingsDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(baseUrl, apiKey, model, likeArgb, neutralArgb, dislikeArgb) },
+                onClick = {
+                    val trimmedUrl = baseUrl.trim()
+                    if (trimmedUrl.isNotEmpty() && !TeaAiNetworkSecurity.isValidHttpsBaseUrl(trimmedUrl)) {
+                        urlError = "为保护 API Key 安全，Base URL 必须使用 https://"
+                        activeTab = 1
+                        return@TextButton
+                    }
+                    onSave(baseUrl, apiKey, model, likeArgb, neutralArgb, dislikeArgb)
+                },
             ) {
                 Text("保存", fontWeight = FontWeight.SemiBold, color = TeaGoColors.Primary)
             }

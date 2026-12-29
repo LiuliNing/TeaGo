@@ -13,6 +13,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -43,20 +45,28 @@ class TeaGoLanSyncClient(
     private val probeClient = OkHttpClient.Builder()
         .connectTimeout(3, TimeUnit.SECONDS)
         .readTimeout(3, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .addInterceptor(lanOnlyInterceptor())
         .build()
 
     private val syncClient = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .addInterceptor(lanOnlyInterceptor())
         .build()
 
     /** 并发探测候选局域网地址，返回最快可用基址与 Vault 名称。 */
     suspend fun probeFastestBaseUrl(candidateBaseUrls: List<String>): Pair<String, String> =
         withContext(Dispatchers.IO) {
             if (candidateBaseUrls.isEmpty()) error("二维码中无可用局域网地址")
+            val validUrls = candidateBaseUrls.filter(::isAllowedLanBaseUrl)
+            if (validUrls.isEmpty()) error("二维码中不含合法的局域网地址，已拦截非内网连接")
             coroutineScope {
-                val jobs = candidateBaseUrls.map { baseUrl ->
+                val jobs = validUrls.map { baseUrl ->
                     async {
                         val trimmed = baseUrl.trimEnd('/')
                         val req = Request.Builder()
@@ -394,5 +404,44 @@ class TeaGoLanSyncClient(
     companion object {
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
         private val WEBP_MEDIA_TYPE = "image/webp".toMediaType()
+
+        private fun lanOnlyInterceptor(): Interceptor = Interceptor { chain ->
+            val request = chain.request()
+            if (!isAllowedLanBaseUrl(request.url.toString())) {
+                throw IOException("局域网同步仅允许连接私网或本机地址，已拦截非内网请求")
+            }
+            chain.proceed(request)
+        }
+
+        /**
+         * 校验局域网同步基址是否属于私网或本机回环地址，防止恶意二维码诱导明文外泄至公网。
+         * 允许：`localhost`、`::1`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`、`127.0.0.0/8`、`169.254.0.0/16`、`100.64.0.0/10`。
+         */
+        internal fun isAllowedLanBaseUrl(rawUrl: String): Boolean {
+            val url = rawUrl.trim().toHttpUrlOrNull() ?: return false
+            if (!url.scheme.equals("http", ignoreCase = true) && !url.scheme.equals("https", ignoreCase = true)) {
+                return false
+            }
+            val host = url.host.trim().lowercase()
+            if (host == "localhost" || host == "::1") return true
+            val parts = host.split('.')
+            if (parts.size != 4) return false
+            val octets = parts.map { part ->
+                val n = part.toIntOrNull() ?: return false
+                if (n !in 0..255) return false
+                n
+            }
+            val a = octets[0]
+            val b = octets[1]
+            return when {
+                a == 10 -> true
+                a == 172 && b in 16..31 -> true
+                a == 192 && b == 168 -> true
+                a == 127 -> true
+                a == 169 && b == 254 -> true
+                a == 100 && b in 64..127 -> true
+                else -> false
+            }
+        }
     }
 }

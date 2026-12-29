@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- 允许局域网纯扫码同步访问桌面端 Obsidian 插件提供的 http://<lanIp>:18765 -->
+    <!--
+      Android network-security-config 不支持私网 CIDR 网段通配，而桌面端 Obsidian 插件
+      按需监听动态局域网 IP（http://<lanIp>:18765），因此此处需保留明文流量能力以支持纯局域网扫码同步。
+      应用层已部署双防线：
+      1. AI 视觉与问答服务（TeaAiNetworkSecurity）强制校验仅允许 https:// 与 MODERN_TLS；
+      2. 局域网同步客户端（TeaGoLanSyncClient）拦截器强制白名单校验，仅放行私网/回环地址并禁用重定向。
+    -->
     <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

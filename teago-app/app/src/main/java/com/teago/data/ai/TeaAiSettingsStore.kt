@@ -99,15 +99,23 @@ data class TeaAiSettings(
         get() = visionModel.trim().ifBlank { BuildConfig.VISION_MODEL.trim() }
 
     val isConfigured: Boolean
-        get() = effectiveBaseUrl.isNotBlank() &&
+        get() = TeaAiNetworkSecurity.isValidHttpsBaseUrl(effectiveBaseUrl) &&
             effectiveApiKey.isNotBlank() &&
             effectiveModel.isNotBlank() &&
             !effectiveModel.startsWith("http://", ignoreCase = true) &&
             !effectiveModel.startsWith("https://", ignoreCase = true)
 }
 
-/** 基于 SharedPreferences 的轻量 AI 视觉设置存储。 */
-class TeaAiSettingsStore(context: Context) {
+/**
+ * 基于 SharedPreferences 与 Android Keystore 的轻量 AI 视觉设置存储：
+ * - `vision_api_key_enc` 以 AES-256-GCM 密文存储用户自定义 API Key；
+ * - 读取旧版明文 `vision_api_key` 时自动静默迁移为密文并清除明文键；
+ * - 支持在单测中注入自定义 [TeaSecretCipher]。
+ */
+class TeaAiSettingsStore(
+    context: Context,
+    private val cipher: TeaSecretCipher = AndroidKeystoreSecretCipher(),
+) {
 
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -116,13 +124,21 @@ class TeaAiSettingsStore(context: Context) {
 
     fun save(baseUrl: String, apiKey: String, model: String) {
         val cleanUrl = baseUrl.trim()
+        if (cleanUrl.isNotEmpty()) {
+            TeaAiNetworkSecurity.requireHttpsUrl(cleanUrl)
+        }
         val cleanKey = apiKey.trim()
         val cleanModel = model.trim()
-        prefs.edit()
+        val editor = prefs.edit()
             .putString(KEY_BASE_URL, cleanUrl)
-            .putString(KEY_API_KEY, cleanKey)
             .putString(KEY_MODEL, cleanModel)
-            .apply()
+            .remove(KEY_LEGACY_API_KEY)
+        if (cleanKey.isEmpty()) {
+            editor.remove(KEY_API_KEY_ENC)
+        } else {
+            editor.putString(KEY_API_KEY_ENC, cipher.encrypt(cleanKey))
+        }
+        editor.apply()
         _settings.value = TeaAiSettings(
             visionBaseUrl = cleanUrl,
             visionApiKey = cleanKey,
@@ -130,16 +146,45 @@ class TeaAiSettingsStore(context: Context) {
         )
     }
 
-    private fun readFromPrefs(): TeaAiSettings = TeaAiSettings(
-        visionBaseUrl = prefs.getString(KEY_BASE_URL, "") ?: "",
-        visionApiKey = prefs.getString(KEY_API_KEY, "") ?: "",
-        visionModel = prefs.getString(KEY_MODEL, "") ?: "",
-    )
+    private fun readFromPrefs(): TeaAiSettings {
+        val baseUrl = prefs.getString(KEY_BASE_URL, "") ?: ""
+        val model = prefs.getString(KEY_MODEL, "") ?: ""
+        val encryptedKey = prefs.getString(KEY_API_KEY_ENC, "")?.trim().orEmpty()
+        val resolvedKey = when {
+            encryptedKey.isNotEmpty() -> {
+                runCatching { cipher.decrypt(encryptedKey) }.getOrElse {
+                    prefs.edit().remove(KEY_API_KEY_ENC).apply()
+                    ""
+                }
+            }
+            else -> {
+                val legacyPlainKey = prefs.getString(KEY_LEGACY_API_KEY, "")?.trim().orEmpty()
+                if (legacyPlainKey.isNotEmpty()) {
+                    runCatching { cipher.encrypt(legacyPlainKey) }
+                        .onSuccess { encrypted ->
+                            prefs.edit()
+                                .putString(KEY_API_KEY_ENC, encrypted)
+                                .remove(KEY_LEGACY_API_KEY)
+                                .apply()
+                        }
+                    legacyPlainKey
+                } else {
+                    ""
+                }
+            }
+        }
+        return TeaAiSettings(
+            visionBaseUrl = baseUrl,
+            visionApiKey = resolvedKey,
+            visionModel = model,
+        )
+    }
 
     companion object {
         private const val PREFS_NAME = "teago_ai_settings"
         private const val KEY_BASE_URL = "vision_base_url"
-        private const val KEY_API_KEY = "vision_api_key"
+        private const val KEY_API_KEY_ENC = "vision_api_key_enc"
+        private const val KEY_LEGACY_API_KEY = "vision_api_key"
         private const val KEY_MODEL = "vision_model"
     }
 }

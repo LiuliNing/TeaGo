@@ -45,9 +45,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BUILD_DATE", "\"2026-12-29\"")
-        buildConfigField("String", "VISION_BASE_URL", "\"${visionBaseUrl.replace("\"", "\\\"")}\"")
-        buildConfigField("String", "VISION_API_KEY", "\"${visionApiKey.replace("\"", "\\\"")}\"")
-        buildConfigField("String", "VISION_MODEL", "\"${visionModel.replace("\"", "\\\"")}\"")
     }
 
     signingConfigs {
@@ -63,6 +60,9 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField("String", "VISION_BASE_URL", "\"${visionBaseUrl.replace("\"", "\\\"")}\"")
+            buildConfigField("String", "VISION_API_KEY", "\"${visionApiKey.replace("\"", "\\\"")}\"")
+            buildConfigField("String", "VISION_MODEL", "\"${visionModel.replace("\"", "\\\"")}\"")
             val allAbis = providers.gradleProperty("allAbis").orNull == "true"
             if (!allAbis) {
                 ndk {
@@ -71,10 +71,14 @@ android {
             }
         }
         release {
+            buildConfigField("String", "VISION_BASE_URL", "\"\"")
+            buildConfigField("String", "VISION_API_KEY", "\"\"")
+            buildConfigField("String", "VISION_MODEL", "\"\"")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
