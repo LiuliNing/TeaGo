@@ -35,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +70,8 @@ import java.io.File
 fun TeaCardFormRoute(
     viewModel: TeaCardFormViewModel,
     allCodexTeas: List<CodexTeaEntry>,
+    autoLaunchCamera: Boolean = false,
+    autoRecognizeAfterCapture: Boolean = false,
     onBack: () -> Unit,
     onSaved: (String) -> Unit,
 ) {
@@ -84,7 +87,7 @@ fun TeaCardFormRoute(
     ) { ok ->
         val uri = tempCameraUri
         if (ok && uri != null) {
-            viewModel.addPackagingPhoto(uri)
+            viewModel.addPackagingPhoto(uri, autoRecognizeIfFirst = autoRecognizeAfterCapture)
         }
     }
 
@@ -102,6 +105,20 @@ fun TeaCardFormRoute(
         if (granted) launchCameraDirect()
     }
 
+    fun triggerCapturePackaging() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            launchCameraDirect()
+        } else {
+            camPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    LaunchedEffect(autoLaunchCamera) {
+        if (autoLaunchCamera && viewModel.consumeAutoCameraTrigger()) {
+            triggerCapturePackaging()
+        }
+    }
+
     val galleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
@@ -111,13 +128,7 @@ fun TeaCardFormRoute(
     TeaCardFormScreen(
         state = state,
         onBack = onBack,
-        onCapturePackaging = {
-            if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                launchCameraDirect()
-            } else {
-                camPermissionLauncher.launch(Manifest.permission.CAMERA)
-            }
-        },
+        onCapturePackaging = ::triggerCapturePackaging,
         onPickPackagingGallery = {
             galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         },

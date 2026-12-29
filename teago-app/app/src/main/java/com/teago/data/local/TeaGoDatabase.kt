@@ -14,7 +14,7 @@ import com.teago.data.local.entity.TastingSessionEntity
 import com.teago.data.local.entity.TeaItemEntity
 
 /**
- * TeaGo 本地 Room 数据库（v4：v1->v2 包装标签；v2->v3 图鉴绑定；v3->v4 评测国标审评形态列）。
+ * TeaGo 本地 Room 数据库（v5：v1->v2 包装标签；v2->v3 图鉴绑定；v3->v4 审评形态；v4->v5 五因子评审选项 JSON）。
  */
 @Database(
     entities = [
@@ -22,7 +22,7 @@ import com.teago.data.local.entity.TeaItemEntity
         TastingSessionEntity::class,
         MediaAssetEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class TeaGoDatabase : RoomDatabase() {
@@ -64,6 +64,13 @@ abstract class TeaGoDatabase : RoomDatabase() {
             }
         }
 
+        /** v4 -> v5 增量迁移：为 `tasting_sessions` 追加国标五因子评审选项 JSON `gb_factor_selections_json`。 */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasting_sessions ADD COLUMN gb_factor_selections_json TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): TeaGoDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -71,7 +78,7 @@ abstract class TeaGoDatabase : RoomDatabase() {
                     TeaGoDatabase::class.java,
                     "teago.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { instance = it }
             }

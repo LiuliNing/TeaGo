@@ -4,7 +4,9 @@ import com.teago.domain.AftertasteLevel
 import com.teago.domain.BrewVessel
 import com.teago.domain.CaffeineLevel
 import com.teago.domain.EnduranceLevel
+import com.teago.domain.GbEvalProfile
 import com.teago.domain.GbFactorScores
+import com.teago.domain.GbFactorSelectionMap
 import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TastingSession
 import com.teago.domain.TeaCategory
@@ -161,6 +163,13 @@ object SyncJsonMapper {
         .put("liquorPhotoRef", s.liquorPhotoRef ?: JSONObject.NULL)
         .put("leafPhotoRef", s.leafPhotoRef ?: JSONObject.NULL)
         .put("updatedAt", s.updatedAt)
+        .apply {
+            s.gbEvalProfile?.let { put("gbEvalProfile", it.name) }
+            val selJson = s.factorSelections.encodeJson()
+            if (selJson.isNotEmpty()) {
+                put("factorSelections", JSONObject(selJson))
+            }
+        }
 
     fun parseRestoreManifest(json: String): RestoreManifest {
         val obj = JSONObject(json)
@@ -282,6 +291,11 @@ object SyncJsonMapper {
                         liquorPhotoRef = s.optNullableString("liquorPhotoRef"),
                         leafPhotoRef = s.optNullableString("leafPhotoRef"),
                         updatedAt = s.optString("updatedAt"),
+                        gbEvalProfile = GbEvalProfile.fromCode(s.optNullableString("gbEvalProfile")),
+                        factorSelections = s.optJSONObject("factorSelections")
+                            ?.toString()
+                            ?.let(GbFactorSelectionMap::decodeJson)
+                            ?: GbFactorSelectionMap(),
                     ),
                 )
             }

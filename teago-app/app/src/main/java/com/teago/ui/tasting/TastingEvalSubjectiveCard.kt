@@ -78,8 +78,8 @@ private fun <T> SubjectivePillRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, fontSize = 11.sp, color = TeaGoColors.TextSecondary)
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(title, fontSize = 11.sp, color = TeaGoColors.TextSecondary, maxLines = 1, softWrap = false)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             items.forEach { item ->
                 val active = item == selected
                 Surface(
@@ -93,7 +93,9 @@ private fun <T> SubjectivePillRow(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         color = if (active) TeaGoColors.Secondary else TeaGoColors.TextSecondary,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                 }
             }

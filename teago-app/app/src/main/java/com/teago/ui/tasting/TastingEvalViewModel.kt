@@ -18,8 +18,12 @@ import com.teago.domain.EnduranceLevel
 import com.teago.domain.GbBrewProtocol
 import com.teago.domain.GbCategoryWeights
 import com.teago.domain.GbEvalProfile
+import com.teago.domain.GbFactorKey
+import com.teago.domain.GbFactorReviewCatalog
 import com.teago.domain.GbFactorScores
+import com.teago.domain.GbFactorSelectionMap
 import com.teago.domain.GbProductStandardSpec
+import com.teago.domain.GbQualityTier
 import com.teago.domain.GbScoringEngine
 import com.teago.domain.GbStandardsCatalog
 import com.teago.domain.RepurchaseIntent
@@ -49,10 +53,12 @@ data class TastingEvalUiState(
     val leafGramsText: String = "7",
     val waterTempText: String = "100",
     val volumeMlText: String = "110",
-    val factorScores: GbFactorScores = GbFactorScores(88, 88, 90, 88, 87),
+    val factorScores: GbFactorScores = GbFactorScores(84, 84, 84, 84, 84),
+    val factorSelections: GbFactorSelectionMap = GbFactorSelectionMap(),
+    val expandedFactor: GbFactorKey? = GbFactorKey.SHAPE,
     val personalScore: Int = 90,
-    val endurance: EnduranceLevel = EnduranceLevel.EIGHT_PLUS,
-    val aftertaste: AftertasteLevel = AftertasteLevel.STRONG,
+    val endurance: EnduranceLevel = EnduranceLevel.FIVE_PLUS,
+    val aftertaste: AftertasteLevel = AftertasteLevel.MEDIUM,
     val caffeineLevel: CaffeineLevel = CaffeineLevel.LOW,
     val repurchaseIntent: RepurchaseIntent = RepurchaseIntent.MUST_BUY,
     val activeFlavorTabIdx: Int = 0,
@@ -83,6 +89,12 @@ data class TastingEvalUiState(
 
     val brewProtocol: GbBrewProtocol
         get() = GbStandardsCatalog.brewProtocolFor(gbEvalProfile)
+
+    val ratedFactorCount: Int
+        get() = factorSelections.ratedCount(gbEvalProfile)
+
+    val totalEvaluatedFactorCount: Int
+        get() = factorSelections.evaluatedFactorCount(gbEvalProfile)
 
     val capturedCount: Int
         get() = listOfNotNull(dryPhotoRef, liquorPhotoRef, leafPhotoRef).size
@@ -165,12 +177,18 @@ class TastingEvalViewModel(
                 }
                 if (sess != null) {
                     existingTastedAt = sess.tastedAt
+                    val restoredSelections = if (sess.factorSelections.hasAnySelection) {
+                        sess.factorSelections
+                    } else {
+                        GbFactorSelectionMap.fromLegacyScores(sess.factorScores, resolvedProfile)
+                    }
                     next = next.copy(
                         vessel = sess.vessel,
                         leafGramsText = sess.leafGrams?.let(::fmtNum) ?: "",
                         waterTempText = sess.waterTempC?.toString() ?: "",
                         volumeMlText = sess.volumeMl?.toString() ?: "",
                         factorScores = sess.factorScores,
+                        factorSelections = restoredSelections,
                         personalScore = sess.personalScore,
                         endurance = sess.endurance,
                         aftertaste = sess.aftertaste,
@@ -202,9 +220,19 @@ class TastingEvalViewModel(
         stopTimerJob()
         val protocol = GbStandardsCatalog.brewProtocolFor(profile)
         val firstDuration = protocol.steps.firstOrNull()?.durationSec ?: 120
-        _uiState.update {
-            it.copy(
+        _uiState.update { cur ->
+            val sanitized = cur.factorSelections.sanitizeForProfile(profile)
+            val nextScores = sanitized.computeFactorScores(profile)
+            val nextExpanded = if (profile == GbEvalProfile.POWDER && cur.expandedFactor == GbFactorKey.INFUSED_LEAF) {
+                GbFactorKey.TASTE
+            } else {
+                cur.expandedFactor
+            }
+            cur.copy(
                 gbEvalProfile = profile,
+                factorSelections = sanitized,
+                factorScores = nextScores,
+                expandedFactor = nextExpanded,
                 currentSteepIndex = 0,
                 timerRemainingSec = firstDuration,
                 isTimerRunning = false,
@@ -370,8 +398,96 @@ class TastingEvalViewModel(
     fun setWaterTemp(v: String) = _uiState.update { it.copy(waterTempText = v.filter(Char::isDigit).take(3)) }
     fun setVolumeMl(v: String) = _uiState.update { it.copy(volumeMlText = v.filter(Char::isDigit).take(4)) }
 
-    fun updateFactorScore(update: (GbFactorScores) -> GbFactorScores) {
-        _uiState.update { it.copy(factorScores = update(it.factorScores)) }
+    /** 展开或收起指定国标审评因子（粉茶叶底 0% 不参与审评）。 */
+    fun toggleExpandFactor(factor: GbFactorKey) {
+        _uiState.update { cur ->
+            if (!GbFactorReviewCatalog.isFactorEvaluated(cur.gbEvalProfile, factor)) {
+                return@update cur
+            }
+            cur.copy(expandedFactor = if (cur.expandedFactor == factor) null else factor)
+        }
+    }
+
+    /** 推进展开下一项有效国标因子，最后一项之后收起面板。 */
+    fun expandNextFactor(current: GbFactorKey) {
+        _uiState.update { cur ->
+            val activeFactors = GbFactorKey.entries.filter {
+                GbFactorReviewCatalog.isFactorEvaluated(cur.gbEvalProfile, it)
+            }
+            val idx = activeFactors.indexOf(current)
+            val next = if (idx >= 0 && idx < activeFactors.lastIndex) activeFactors[idx + 1] else null
+            cur.copy(expandedFactor = next)
+        }
+    }
+
+    /** 点选某国标因子的品质档位（甲/乙/丙/欠佳），重置手工微调并重算因子得分。 */
+    fun selectFactorTier(factor: GbFactorKey, tier: GbQualityTier) {
+        _uiState.update { cur ->
+            if (!GbFactorReviewCatalog.isFactorEvaluated(cur.gbEvalProfile, factor)) return@update cur
+            val nextSelections = cur.factorSelections.update(factor) { sel ->
+                val updated = sel.copy(tier = tier, manualOffset = 0)
+                updated.copy(
+                    summary = GbFactorReviewCatalog.formatSelectionSummary(cur.gbEvalProfile, factor, updated),
+                )
+            }
+            cur.copy(
+                factorSelections = nextSelections,
+                factorScores = nextSelections.computeFactorScores(cur.gbEvalProfile),
+            )
+        }
+    }
+
+    /** 切换某国标因子的正向亮点或缺陷标签（未选档时自动以乙档起步），并实时重算得分。 */
+    fun toggleFactorModifierTag(factor: GbFactorKey, tagLabel: String) {
+        _uiState.update { cur ->
+            if (!GbFactorReviewCatalog.isFactorEvaluated(cur.gbEvalProfile, factor)) return@update cur
+            val nextSelections = cur.factorSelections.update(factor) { sel ->
+                val baseTier = sel.tier ?: GbQualityTier.GRADE_B
+                val nextTags = if (tagLabel in sel.selectedTags) {
+                    sel.selectedTags - tagLabel
+                } else {
+                    sel.selectedTags + tagLabel
+                }
+                val updated = sel.copy(tier = baseTier, selectedTags = nextTags)
+                updated.copy(
+                    summary = GbFactorReviewCatalog.formatSelectionSummary(cur.gbEvalProfile, factor, updated),
+                )
+            }
+            cur.copy(
+                factorSelections = nextSelections,
+                factorScores = nextSelections.computeFactorScores(cur.gbEvalProfile),
+            )
+        }
+    }
+
+    /** 对某国标因子执行 ±1 分微调（钳位在 60..100，未选档时以乙档 84 分起步）。 */
+    fun adjustFactorScore(factor: GbFactorKey, delta: Int) {
+        if (delta == 0) return
+        _uiState.update { cur ->
+            if (!GbFactorReviewCatalog.isFactorEvaluated(cur.gbEvalProfile, factor)) return@update cur
+            val curSel = cur.factorSelections[factor]
+            val baseTier = curSel.tier ?: GbQualityTier.GRADE_B
+            val currentScore = GbFactorReviewCatalog.calculateScore(
+                cur.gbEvalProfile,
+                factor,
+                curSel.copy(tier = baseTier),
+            )
+            val targetScore = (currentScore + delta).coerceIn(60, 100)
+            val appliedDelta = targetScore - currentScore
+            val nextSelections = cur.factorSelections.update(factor) { sel ->
+                val updated = sel.copy(
+                    tier = baseTier,
+                    manualOffset = sel.manualOffset + appliedDelta,
+                )
+                updated.copy(
+                    summary = GbFactorReviewCatalog.formatSelectionSummary(cur.gbEvalProfile, factor, updated),
+                )
+            }
+            cur.copy(
+                factorSelections = nextSelections,
+                factorScores = nextSelections.computeFactorScores(cur.gbEvalProfile),
+            )
+        }
     }
 
     fun setPersonalScore(score: Int) = _uiState.update { it.copy(personalScore = score.coerceIn(0, 100)) }
@@ -455,6 +571,7 @@ class TastingEvalViewModel(
         stopTimerJob()
         val s = _uiState.value
         val now = OffsetDateTime.now().toString()
+        val resolvedSelections = s.factorSelections.withResolvedSummaries(s.gbEvalProfile)
         val session = TastingSession(
             sessionId = s.editingSessionId ?: TeaRepository.newSessionId(),
             teaId = teaId,
@@ -477,6 +594,7 @@ class TastingEvalViewModel(
             leafPhotoRef = s.leafPhotoRef,
             updatedAt = now,
             gbEvalProfile = s.gbEvalProfile,
+            factorSelections = resolvedSelections,
         )
         _uiState.update { it.copy(isSaving = true, isTimerRunning = false) }
         viewModelScope.launch {

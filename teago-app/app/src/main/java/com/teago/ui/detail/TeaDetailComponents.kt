@@ -549,33 +549,69 @@ fun formatJinPrice(pricePerJin: Double): String =
     }
 
 @Composable
-fun FactorProgressRow(name: String, weightPct: Int, score: Int) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = "$name $weightPct%",
-            fontSize = 11.sp,
-            color = TeaGoColors.TextPrimary,
-            modifier = Modifier.width(62.dp),
-        )
-        LinearProgressIndicator(
-            progress = { (score / 100f).coerceIn(0f, 1f) },
-            color = TeaGoColors.PrimaryContainer,
-            trackColor = TeaGoColors.SurfaceContainer,
-            modifier = Modifier
-                .weight(1f)
-                .height(5.dp)
-                .clip(RoundedCornerShape(50)),
-        )
-        Text(
-            text = score.toString(),
-            style = TeaGoTypographyTokens.MonoTabular,
-            fontSize = 11.sp,
-            color = TeaGoColors.PrimaryContainer,
-        )
+fun FactorProgressRow(
+    name: String,
+    weightPct: Int,
+    score: Int,
+    reviewSummary: String? = null,
+) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (weightPct == 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "$name 0% · 不参与审评",
+                    fontSize = 11.sp,
+                    color = TeaGoColors.TextMuted,
+                )
+                Text(
+                    text = "—",
+                    style = TeaGoTypographyTokens.MonoTabular,
+                    fontSize = 11.sp,
+                    color = TeaGoColors.TextMuted,
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "$name $weightPct%",
+                    fontSize = 11.sp,
+                    color = TeaGoColors.TextPrimary,
+                    modifier = Modifier.width(62.dp),
+                )
+                LinearProgressIndicator(
+                    progress = { (score / 100f).coerceIn(0f, 1f) },
+                    color = TeaGoColors.PrimaryContainer,
+                    trackColor = TeaGoColors.SurfaceContainer,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(50)),
+                )
+                Text(
+                    text = score.toString(),
+                    style = TeaGoTypographyTokens.MonoTabular,
+                    fontSize = 11.sp,
+                    color = TeaGoColors.PrimaryContainer,
+                )
+            }
+            if (!reviewSummary.isNullOrBlank()) {
+                Text(
+                    text = reviewSummary,
+                    fontSize = 10.sp,
+                    color = TeaGoColors.TextSecondary,
+                    lineHeight = 14.sp,
+                    modifier = Modifier.padding(start = 70.dp),
+                )
+            }
+        }
     }
 }
 

@@ -10,6 +10,7 @@ import com.teago.domain.CaffeineLevel
 import com.teago.domain.EnduranceLevel
 import com.teago.domain.GbEvalProfile
 import com.teago.domain.GbFactorScores
+import com.teago.domain.GbFactorSelectionMap
 import com.teago.domain.GbScoringEngine
 import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TastingSession
@@ -277,6 +278,7 @@ private fun TastingSessionEntity.toDomain(): TastingSession = TastingSession(
     leafPhotoRef = leafPhotoRef,
     updatedAt = updatedAt,
     gbEvalProfile = GbEvalProfile.fromCode(gbEvalProfile),
+    factorSelections = GbFactorSelectionMap.decodeJson(gbFactorSelectionsJson),
 )
 
 private fun TastingSession.toEntity(): TastingSessionEntity = TastingSessionEntity(
@@ -305,6 +307,7 @@ private fun TastingSession.toEntity(): TastingSessionEntity = TastingSessionEnti
     leafPhotoRef = leafPhotoRef,
     updatedAt = updatedAt,
     gbEvalProfile = gbEvalProfile?.name ?: "",
+    gbFactorSelectionsJson = factorSelections.encodeJson(),
 )
 
 private fun decodeStringList(json: String): List<String> = runCatching {

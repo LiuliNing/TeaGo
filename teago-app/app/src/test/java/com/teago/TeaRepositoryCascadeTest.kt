@@ -13,6 +13,9 @@ import com.teago.domain.CaffeineLevel
 import com.teago.domain.EnduranceLevel
 import com.teago.domain.GbEvalProfile
 import com.teago.domain.GbFactorScores
+import com.teago.domain.GbFactorSelection
+import com.teago.domain.GbFactorSelectionMap
+import com.teago.domain.GbQualityTier
 import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TastingSession
 import com.teago.domain.TeaCategory
@@ -82,8 +85,8 @@ class TeaRepositoryCascadeTest {
             factorScores = GbFactorScores(88, 90, 86, 92, 85),
             gbWeightedScore = 88.6,
             personalScore = 91,
-            endurance = EnduranceLevel.TEN_PLUS,
-            aftertaste = AftertasteLevel.STRONG,
+            endurance = EnduranceLevel.THREE_PLUS,
+            aftertaste = AftertasteLevel.NONE,
             caffeineLevel = CaffeineLevel.LOW,
             repurchaseIntent = RepurchaseIntent.MUST_BUY,
             flavorTags = listOf("陈香", "甜香"),
@@ -93,6 +96,13 @@ class TeaRepositoryCascadeTest {
             leafPhotoRef = null,
             updatedAt = "2026-12-28T11:00:00Z",
             gbEvalProfile = GbEvalProfile.COMPRESSED,
+            factorSelections = GbFactorSelectionMap(
+                taste = GbFactorSelection(
+                    tier = GbQualityTier.GRADE_A,
+                    selectedTags = listOf("汤感醇滑粘稠"),
+                    summary = "甲 · 醇厚饱满·有回味（汤感醇滑粘稠）",
+                ),
+            ),
         )
         repository.saveTastingSession(session)
 
@@ -108,6 +118,10 @@ class TeaRepositoryCascadeTest {
         assertEquals(1, sessionsForTea.size)
         assertEquals(session.sessionId, sessionsForTea[0].sessionId)
         assertEquals(GbEvalProfile.COMPRESSED, sessionsForTea[0].gbEvalProfile)
+        assertEquals(EnduranceLevel.THREE_PLUS, sessionsForTea[0].endurance)
+        assertEquals(AftertasteLevel.NONE, sessionsForTea[0].aftertaste)
+        assertEquals(GbQualityTier.GRADE_A, sessionsForTea[0].factorSelections.taste.tier)
+        assertEquals(listOf("汤感醇滑粘稠"), sessionsForTea[0].factorSelections.taste.selectedTags)
 
         val allSessions = repository.observeAllTastings().first()
         assertEquals(1, allSessions.size)
@@ -230,12 +244,13 @@ class TeaRepositoryCascadeTest {
         )
         helper.writableDatabase.close()
 
-        // 2. 用 v4 Room Database + MIGRATION_1_2 + MIGRATION_2_3 + MIGRATION_3_4 打开并校验旧记录与新列默认值
+        // 2. 用 v5 Room Database + MIGRATION_1_2 .. MIGRATION_4_5 打开并校验旧记录与新列默认值
         val migratedDb = Room.databaseBuilder(context, TeaGoDatabase::class.java, dbName)
             .addMigrations(
                 TeaGoDatabase.MIGRATION_1_2,
                 TeaGoDatabase.MIGRATION_2_3,
                 TeaGoDatabase.MIGRATION_3_4,
+                TeaGoDatabase.MIGRATION_4_5,
             )
             .allowMainThreadQueries()
             .build()

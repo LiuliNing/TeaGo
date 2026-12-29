@@ -59,6 +59,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.teago.data.codex.CodexTeaEntry
+import com.teago.domain.GbEvalProfile
+import com.teago.domain.GbFactorKey
+import com.teago.domain.GbScoringEngine
 import com.teago.domain.TeaStatus
 import com.teago.ui.codex.CodexPickerDialog
 import com.teago.ui.components.FlavorTagChip
@@ -573,12 +576,39 @@ fun TeaDetailScreen(
                             }
                         }
                         if (latestSession != null && state.weights != null) {
-                            val w = state.weights
-                            FactorProgressRow("外形", w.shapePct, latestSession.factorScores.shape)
-                            FactorProgressRow("汤色", w.liquorColorPct, latestSession.factorScores.liquorColor)
-                            FactorProgressRow("香气", w.aromaPct, latestSession.factorScores.aroma)
-                            FactorProgressRow("滋味", w.tastePct, latestSession.factorScores.taste)
-                            FactorProgressRow("叶底", w.infusedLeafPct, latestSession.factorScores.infusedLeaf)
+                            val resolvedProfile = latestSession.gbEvalProfile ?: GbEvalProfile.defaultFor(tea.category)
+                            val w = latestSession.gbEvalProfile?.let(GbScoringEngine::weightsFor) ?: state.weights
+                            val selections = latestSession.factorSelections
+                            FactorProgressRow(
+                                name = "外形",
+                                weightPct = w.shapePct,
+                                score = latestSession.factorScores.shape,
+                                reviewSummary = selections.resolveSummary(resolvedProfile, GbFactorKey.SHAPE),
+                            )
+                            FactorProgressRow(
+                                name = "汤色",
+                                weightPct = w.liquorColorPct,
+                                score = latestSession.factorScores.liquorColor,
+                                reviewSummary = selections.resolveSummary(resolvedProfile, GbFactorKey.LIQUOR_COLOR),
+                            )
+                            FactorProgressRow(
+                                name = "香气",
+                                weightPct = w.aromaPct,
+                                score = latestSession.factorScores.aroma,
+                                reviewSummary = selections.resolveSummary(resolvedProfile, GbFactorKey.AROMA),
+                            )
+                            FactorProgressRow(
+                                name = "滋味",
+                                weightPct = w.tastePct,
+                                score = latestSession.factorScores.taste,
+                                reviewSummary = selections.resolveSummary(resolvedProfile, GbFactorKey.TASTE),
+                            )
+                            FactorProgressRow(
+                                name = "叶底",
+                                weightPct = w.infusedLeafPct,
+                                score = latestSession.factorScores.infusedLeaf,
+                                reviewSummary = selections.resolveSummary(resolvedProfile, GbFactorKey.INFUSED_LEAF),
+                            )
                         } else {
                             Text("尚无国标因子记录", fontSize = 11.sp, color = TeaGoColors.TextMuted)
                         }

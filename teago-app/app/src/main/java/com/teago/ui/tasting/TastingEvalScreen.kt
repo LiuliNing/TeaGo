@@ -57,6 +57,9 @@ import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
 import java.io.File
 
+/** 评测页「茶样留影」入口开关：暂隐入口，后续如需恢复直接置为 true 即可。 */
+private const val ENABLE_TASTING_PHOTO_CAPTURE = false
+
 @Composable
 fun TastingEvalRoute(
     viewModel: TastingEvalViewModel,
@@ -204,22 +207,24 @@ fun TastingEvalRoute(
                 }
             }
             GbEvalSequenceBanner()
-            PhotoCaptureRowCard(
-                state = state,
-                onCaptureCamera = { slot ->
-                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                        launchCameraForSlot(slot)
-                    } else {
+            if (ENABLE_TASTING_PHOTO_CAPTURE) {
+                PhotoCaptureRowCard(
+                    state = state,
+                    onCaptureCamera = { slot ->
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            launchCameraForSlot(slot)
+                        } else {
+                            pendingSlot = slot
+                            camPermissionLauncher.launch(Manifest.permission.CAMERA)
+                        }
+                    },
+                    onPickGallery = { slot ->
                         pendingSlot = slot
-                        camPermissionLauncher.launch(Manifest.permission.CAMERA)
-                    }
-                },
-                onPickGallery = { slot ->
-                    pendingSlot = slot
-                    galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                },
-                onPreviewPhoto = { slot -> previewSlot = slot },
-            )
+                        galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    onPreviewPhoto = { slot -> previewSlot = slot },
+                )
+            }
             BrewParamsCard(
                 state = state,
                 onSelectProfile = viewModel::selectGbEvalProfile,
@@ -235,7 +240,11 @@ fun TastingEvalRoute(
             )
             GbFactorsCard(
                 state = state,
-                onUpdateFactor = viewModel::updateFactorScore,
+                onToggleExpandFactor = viewModel::toggleExpandFactor,
+                onExpandNextFactor = viewModel::expandNextFactor,
+                onSelectTier = viewModel::selectFactorTier,
+                onToggleTag = viewModel::toggleFactorModifierTag,
+                onAdjustScore = viewModel::adjustFactorScore,
                 onToggleSensoryReference = viewModel::toggleSensoryReference,
                 onSelectRefTab = viewModel::selectRefTab,
             )

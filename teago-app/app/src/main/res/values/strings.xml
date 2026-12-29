@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TeaGo</string>
+    <string name="shortcut_capture_short">拍照录入</string>
+    <string name="shortcut_capture_long">拍照录茶</string>
+    <string name="shortcut_identify_short">快速识茶</string>
+    <string name="shortcut_identify_long">拍照识茶</string>
 </resources>

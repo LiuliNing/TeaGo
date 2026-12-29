@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,11 +28,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.teago.TeaGoShortcutAction
+import com.teago.TeaGoShortcutEvent
 import com.teago.di.AppContainer
 import com.teago.ui.cabinet.TeaCabinetRoute
 import com.teago.ui.cabinet.TeaCabinetViewModel
@@ -43,6 +47,9 @@ import com.teago.ui.detail.TeaDetailRoute
 import com.teago.ui.detail.TeaDetailViewModel
 import com.teago.ui.form.TeaCardFormRoute
 import com.teago.ui.form.TeaCardFormViewModel
+import com.teago.ui.form.TeaFormPrefillDraft
+import com.teago.ui.identify.QuickIdentifyRoute
+import com.teago.ui.identify.QuickIdentifyViewModel
 import com.teago.ui.journal.QuickTastingTabScreen
 import com.teago.ui.sync.TeaGoQrScannerRoute
 import com.teago.ui.sync.TeaGoSyncViewModel
@@ -64,6 +71,13 @@ sealed interface TeaGoRoute {
     data class TeaForm(
         val teaId: String? = null,
         val prefillCodexId: String? = null,
+        val prefillDraft: TeaFormPrefillDraft? = null,
+        val autoLaunchCamera: Boolean = false,
+        val autoRecognizeAfterCapture: Boolean = false,
+        val instanceId: Long = System.nanoTime(),
+    ) : TeaGoRoute
+    data class QuickIdentify(
+        val autoLaunchCamera: Boolean = true,
         val instanceId: Long = System.nanoTime(),
     ) : TeaGoRoute
     data class TastingEval(
@@ -78,12 +92,34 @@ sealed interface TeaGoRoute {
 }
 
 @Composable
-fun TeaGoNavHost(container: AppContainer) {
+fun TeaGoNavHost(
+    container: AppContainer,
+    pendingShortcut: TeaGoShortcutEvent? = null,
+    onConsumeShortcut: () -> Unit = {},
+) {
     val backStack = remember { mutableStateListOf<TeaGoRoute>(TeaGoRoute.Root()) }
     val current = backStack.last()
     val aiSettings by container.aiSettingsStore.settings.collectAsStateWithLifecycle()
     val prefColors by container.preferenceColorsStore.colors.collectAsStateWithLifecycle()
     var showSettingsDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(pendingShortcut?.id) {
+        val shortcut = pendingShortcut ?: return@LaunchedEffect
+        showSettingsDialog = false
+        val targetRoute = when (shortcut.action) {
+            TeaGoShortcutAction.CAPTURE_NEW_TEA -> TeaGoRoute.TeaForm(
+                autoLaunchCamera = true,
+                autoRecognizeAfterCapture = true,
+            )
+            TeaGoShortcutAction.QUICK_IDENTIFY_TEA -> TeaGoRoute.QuickIdentify(
+                autoLaunchCamera = true,
+            )
+        }
+        backStack.clear()
+        backStack.add(TeaGoRoute.Root(TeaGoBottomTab.CABINET))
+        backStack.add(targetRoute)
+        onConsumeShortcut()
+    }
 
     fun push(route: TeaGoRoute) {
         backStack.add(route)
@@ -225,11 +261,14 @@ fun TeaGoNavHost(container: AppContainer) {
                     codexRepository = container.codexRepository,
                     teaId = current.teaId,
                     prefillCodexId = current.prefillCodexId,
+                    prefillDraft = current.prefillDraft,
                 ),
             )
             TeaCardFormRoute(
                 viewModel = vm,
                 allCodexTeas = container.codexRepository.allTeas,
+                autoLaunchCamera = current.autoLaunchCamera,
+                autoRecognizeAfterCapture = current.autoRecognizeAfterCapture,
                 onBack = ::pop,
                 onSaved = { savedId ->
                     pop()
@@ -237,6 +276,31 @@ fun TeaGoNavHost(container: AppContainer) {
                         push(TeaGoRoute.TeaDetail(savedId))
                     }
                 },
+            )
+        }
+
+        is TeaGoRoute.QuickIdentify -> {
+            val context = LocalContext.current
+            val vm: QuickIdentifyViewModel = viewModel(
+                key = "quick_identify_${current.instanceId}",
+                factory = QuickIdentifyViewModel.factory(
+                    context = context,
+                    quickIdentifyService = container.teaQuickIdentifyService,
+                    aiSettingsStore = container.aiSettingsStore,
+                    photoEncoder = container.photoEncoder,
+                    codexRepository = container.codexRepository,
+                ),
+            )
+            QuickIdentifyRoute(
+                viewModel = vm,
+                autoLaunchCamera = current.autoLaunchCamera,
+                onBack = ::pop,
+                onOpenCodexDetail = { entryId -> push(TeaGoRoute.CodexDetail(entryId)) },
+                onTransferToTeaForm = { draft ->
+                    pop()
+                    push(TeaGoRoute.TeaForm(prefillDraft = draft))
+                },
+                onOpenAiSettings = { showSettingsDialog = true },
             )
         }
 

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_capture_tea"
+        android:shortcutId="capture_new_tea"
+        android:shortcutLongLabel="@string/shortcut_capture_long"
+        android:shortcutShortLabel="@string/shortcut_capture_short">
+        <intent
+            android:action="com.teago.action.CAPTURE_NEW_TEA"
+            android:targetClass="com.teago.MainActivity"
+            android:targetPackage="com.teago" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_identify_tea"
+        android:shortcutId="quick_identify_tea"
+        android:shortcutLongLabel="@string/shortcut_identify_long"
+        android:shortcutShortLabel="@string/shortcut_identify_short">
+        <intent
+            android:action="com.teago.action.QUICK_IDENTIFY_TEA"
+            android:targetClass="com.teago.MainActivity"
+            android:targetPackage="com.teago" />
+    </shortcut>
+</shortcuts>

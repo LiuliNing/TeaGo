@@ -25,6 +25,30 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** 从「快速识茶」一键收入茶柜时携带的表单预填草稿（照片已压缩持久化为 `media:<sha256>`）。 */
+data class TeaFormPrefillDraft(
+    val status: TeaStatus = TeaStatus.DRINKING,
+    val name: String = "",
+    val category: TeaCategory? = null,
+    val brand: String = "",
+    val origin: String = "",
+    val harvestYear: Int? = null,
+    val standardCode: String = "",
+    val grade: String = "",
+    val netWeightG: Double? = null,
+    val ingredients: String = "",
+    val productionLicense: String = "",
+    val manufacturer: String = "",
+    val manufacturerAddress: String = "",
+    val rawMaterialDate: String = "",
+    val productionDate: String = "",
+    val shelfLife: String = "",
+    val storageCondition: String = "",
+    val codexEntryId: String = "",
+    val codexEntryName: String = "",
+    val packagingPhotoRefs: List<String> = emptyList(),
+)
+
 /** 新建/编辑茶卡表单状态。 */
 data class TeaCardFormUiState(
     val editingTeaId: String? = null,
@@ -92,12 +116,15 @@ class TeaCardFormViewModel(
     private val codexRepository: TeaCodexRepository,
     teaId: String?,
     prefillCodexId: String? = null,
+    prefillDraft: TeaFormPrefillDraft? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TeaCardFormUiState(editingTeaId = teaId))
     val uiState: StateFlow<TeaCardFormUiState> = _uiState.asStateFlow()
 
     private var existingItem: TeaItem? = null
+    private var autoCameraConsumed = false
+    private var autoRecognizeConsumed = false
 
     init {
         if (teaId != null) {
@@ -136,6 +163,45 @@ class TeaCardFormViewModel(
                     refreshCodexSuggestion()
                 }
             }
+        } else if (prefillDraft != null) {
+            val hasDetails = listOf(
+                prefillDraft.ingredients,
+                prefillDraft.productionLicense,
+                prefillDraft.manufacturer,
+                prefillDraft.manufacturerAddress,
+                prefillDraft.rawMaterialDate,
+                prefillDraft.productionDate,
+                prefillDraft.shelfLife,
+                prefillDraft.storageCondition,
+            ).any { it.isNotBlank() }
+            _uiState.update {
+                it.copy(
+                    status = prefillDraft.status,
+                    name = prefillDraft.name,
+                    category = prefillDraft.category ?: it.category,
+                    brand = prefillDraft.brand,
+                    origin = prefillDraft.origin,
+                    harvestYearText = prefillDraft.harvestYear?.toString() ?: "",
+                    standardCode = prefillDraft.standardCode,
+                    grade = prefillDraft.grade,
+                    netWeightText = prefillDraft.netWeightG?.let(::formatNum) ?: "",
+                    remainingWeightText = prefillDraft.netWeightG?.let(::formatNum) ?: "",
+                    ingredients = prefillDraft.ingredients,
+                    productionLicense = prefillDraft.productionLicense,
+                    manufacturer = prefillDraft.manufacturer,
+                    manufacturerAddress = prefillDraft.manufacturerAddress,
+                    rawMaterialDate = prefillDraft.rawMaterialDate,
+                    productionDate = prefillDraft.productionDate,
+                    shelfLife = prefillDraft.shelfLife,
+                    storageCondition = prefillDraft.storageCondition,
+                    codexEntryId = prefillDraft.codexEntryId,
+                    codexEntryName = prefillDraft.codexEntryName,
+                    packagingPhotoRefs = prefillDraft.packagingPhotoRefs.take(2),
+                    isDetailExpanded = hasDetails,
+                    categoryTouchedByUser = prefillDraft.category != null,
+                )
+            }
+            refreshCodexSuggestion()
         } else if (!prefillCodexId.isNullOrBlank()) {
             codexRepository.findById(prefillCodexId)?.let { entry ->
                 _uiState.update {
@@ -149,6 +215,13 @@ class TeaCardFormViewModel(
                 }
             }
         }
+    }
+
+    /** 消费一次性的自动拉起相机标记，避免配置变更重复拉起系统相机。 */
+    fun consumeAutoCameraTrigger(): Boolean {
+        if (autoCameraConsumed) return false
+        autoCameraConsumed = true
+        return true
     }
 
     fun setStatus(status: TeaStatus) = _uiState.update { it.copy(status = status) }
@@ -204,8 +277,8 @@ class TeaCardFormViewModel(
     fun setStorageCondition(v: String) = _uiState.update { it.copy(storageCondition = v) }
     fun toggleDetailExpanded() = _uiState.update { it.copy(isDetailExpanded = !it.isDetailExpanded) }
 
-    /** 将拍摄或选中的包装照片按 EXIF 摆正压缩为 WebP，生成内容寻址 `media:<sha256>`。 */
-    fun addPackagingPhoto(uri: Uri) {
+    /** 将拍摄或选中的包装照片按 EXIF 摆正压缩为 WebP，生成内容寻址 `media:<sha256>`，可选首次自动识图。 */
+    fun addPackagingPhoto(uri: Uri, autoRecognizeIfFirst: Boolean = false) {
         if (_uiState.value.packagingPhotoRefs.size >= 2 || _uiState.value.isImportingPhoto) return
         _uiState.update { it.copy(isImportingPhoto = true, aiErrorMessage = null, aiStatusMessage = null) }
         viewModelScope.launch {
@@ -214,6 +287,16 @@ class TeaCardFormViewModel(
                     _uiState.update { state ->
                         val updated = (state.packagingPhotoRefs + mediaRef).distinct().take(2)
                         state.copy(packagingPhotoRefs = updated, isImportingPhoto = false)
+                    }
+                    if (autoRecognizeIfFirst && !autoRecognizeConsumed) {
+                        autoRecognizeConsumed = true
+                        if (aiSettingsStore.settings.value.isConfigured) {
+                            recognizePackaging()
+                        } else {
+                            _uiState.update {
+                                it.copy(aiStatusMessage = "已导入包装照；前往首页右上角设置（⚙️）配置 AI 后可自动识图填表")
+                            }
+                        }
                     }
                 }
                 .onFailure { err ->
@@ -399,6 +482,7 @@ class TeaCardFormViewModel(
             codexRepository: TeaCodexRepository,
             teaId: String?,
             prefillCodexId: String? = null,
+            prefillDraft: TeaFormPrefillDraft? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
@@ -410,6 +494,7 @@ class TeaCardFormViewModel(
                     codexRepository = codexRepository,
                     teaId = teaId,
                     prefillCodexId = prefillCodexId,
+                    prefillDraft = prefillDraft,
                 ) as T
         }
     }

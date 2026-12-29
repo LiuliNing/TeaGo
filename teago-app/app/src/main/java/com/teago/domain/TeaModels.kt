@@ -55,18 +55,20 @@ enum class BrewVessel(
 
 /** 耐泡度枚举。 */
 enum class EnduranceLevel(val label: String) {
+    THREE_PLUS("3泡+"),
     FIVE_PLUS("5泡+"),
     EIGHT_PLUS("8泡+"),
     TEN_PLUS("10泡+");
 
     companion object {
         fun fromCode(code: String?): EnduranceLevel =
-            entries.firstOrNull { it.name == code } ?: EIGHT_PLUS
+            entries.firstOrNull { it.name == code } ?: FIVE_PLUS
     }
 }
 
 /** 回甘生津强度枚举。 */
 enum class AftertasteLevel(val label: String) {
+    NONE("无"),
     WEAK("弱"),
     MEDIUM("中"),
     STRONG("强");
@@ -203,4 +205,5 @@ data class TastingSession(
     val leafPhotoRef: String?,
     val updatedAt: String,
     val gbEvalProfile: GbEvalProfile? = null,
+    val factorSelections: GbFactorSelectionMap = GbFactorSelectionMap(),
 )

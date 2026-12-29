@@ -194,6 +194,8 @@ private fun ZoomableLightboxPage(
         if (mediaRef.startsWith("asset:")) {
             val assetPath = mediaRef.removePrefix("asset:").trimStart('/')
             if (assetPath.isNotEmpty()) "file:///android_asset/$assetPath" else null
+        } else if (mediaRef.startsWith("file://")) {
+            runCatching { File(java.net.URI(mediaRef)).takeIf { it.exists() } }.getOrNull()
         } else {
             val sha = TeaPhotoEncoder.extractSha256(mediaRef) ?: return@remember null
             File(File(context.filesDir, "media"), "$sha.webp").takeIf { it.exists() }

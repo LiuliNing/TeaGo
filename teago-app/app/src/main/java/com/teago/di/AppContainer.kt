@@ -5,6 +5,7 @@ import com.teago.data.ai.TeaAiAdvisorService
 import com.teago.data.ai.TeaAiKnowledgeStore
 import com.teago.data.ai.TeaAiSettingsStore
 import com.teago.data.ai.TeaPackagingVisionService
+import com.teago.data.ai.TeaQuickIdentifyService
 import com.teago.data.codex.TeaCodexRepository
 import com.teago.data.local.TeaGoDatabase
 import com.teago.data.prefs.TeaCustomFlavorsStore
@@ -25,6 +26,8 @@ class AppContainer(context: Context) {
     val aiSettingsStore: TeaAiSettingsStore = TeaAiSettingsStore(appContext)
     val packagingVisionService: TeaPackagingVisionService =
         TeaPackagingVisionService(appContext, aiSettingsStore)
+    val teaQuickIdentifyService: TeaQuickIdentifyService =
+        TeaQuickIdentifyService(packagingVisionService)
     val teaAiKnowledgeStore: TeaAiKnowledgeStore = TeaAiKnowledgeStore(appContext)
     val teaAiAdvisorService: TeaAiAdvisorService =
         TeaAiAdvisorService(appContext, aiSettingsStore)

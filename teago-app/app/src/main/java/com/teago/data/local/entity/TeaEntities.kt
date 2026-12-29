@@ -148,6 +148,8 @@ data class TastingSessionEntity(
     val updatedAt: String,
     @ColumnInfo(name = "gb_eval_profile", defaultValue = "")
     val gbEvalProfile: String = "",
+    @ColumnInfo(name = "gb_factor_selections_json", defaultValue = "")
+    val gbFactorSelectionsJson: String = "",
 )
 
 /**

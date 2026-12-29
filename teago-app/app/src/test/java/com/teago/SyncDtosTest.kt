@@ -6,7 +6,11 @@ import com.teago.domain.AftertasteLevel
 import com.teago.domain.BrewVessel
 import com.teago.domain.CaffeineLevel
 import com.teago.domain.EnduranceLevel
+import com.teago.domain.GbEvalProfile
 import com.teago.domain.GbFactorScores
+import com.teago.domain.GbFactorSelection
+import com.teago.domain.GbFactorSelectionMap
+import com.teago.domain.GbQualityTier
 import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TastingSession
 import com.teago.domain.TeaCategory
@@ -82,8 +86,8 @@ class SyncDtosTest {
             factorScores = GbFactorScores(88, 90, 91, 90, 86),
             gbWeightedScore = 89.5,
             personalScore = 92,
-            endurance = EnduranceLevel.EIGHT_PLUS,
-            aftertaste = AftertasteLevel.STRONG,
+            endurance = EnduranceLevel.THREE_PLUS,
+            aftertaste = AftertasteLevel.NONE,
             caffeineLevel = CaffeineLevel.LOW,
             repurchaseIntent = RepurchaseIntent.MUST_BUY,
             flavorTags = listOf("兰花香", "岩韵"),
@@ -92,6 +96,14 @@ class SyncDtosTest {
             liquorPhotoRef = null,
             leafPhotoRef = null,
             updatedAt = "2026-12-28T14:20:00Z",
+            gbEvalProfile = GbEvalProfile.OOLONG,
+            factorSelections = GbFactorSelectionMap(
+                aroma = GbFactorSelection(
+                    tier = GbQualityTier.GRADE_A,
+                    selectedTags = listOf("兰花/果香高扬"),
+                    summary = "甲 · 品种花果香·浓郁优雅（兰花/果香高扬）",
+                ),
+            ),
         )
 
         val commitJson = SyncJsonMapper.encodeCommitBody(listOf(tea to listOf(sess)))
@@ -105,6 +117,12 @@ class SyncDtosTest {
         assertEquals("示例茶业有限公司", decoded[0].first.manufacturer)
         assertEquals("codex_builtin_wuyi_shuixian", decoded[0].first.codexEntryId)
         assertEquals("武夷水仙", decoded[0].first.codexEntryName)
-        assertEquals(89.5, decoded[0].second[0].gbWeightedScore, 0.001)
+        val restoredSess = decoded[0].second[0]
+        assertEquals(89.5, restoredSess.gbWeightedScore, 0.001)
+        assertEquals(EnduranceLevel.THREE_PLUS, restoredSess.endurance)
+        assertEquals(AftertasteLevel.NONE, restoredSess.aftertaste)
+        assertEquals(GbEvalProfile.OOLONG, restoredSess.gbEvalProfile)
+        assertEquals(GbQualityTier.GRADE_A, restoredSess.factorSelections.aroma.tier)
+        assertEquals(listOf("兰花/果香高扬"), restoredSess.factorSelections.aroma.selectedTags)
     }
 }

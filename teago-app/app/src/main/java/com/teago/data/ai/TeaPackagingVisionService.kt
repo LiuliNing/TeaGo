@@ -67,45 +67,38 @@ class TeaPackagingVisionService(
     /** 直接从本地已持久化压缩图片文件列表提取包装文字与详细标签。 */
     suspend fun extractFromPackagingFiles(files: List<File>): Result<TeaPackagingExtract> =
         extractInternal {
-            val targetFiles = files.filter { it.exists() }.distinct().take(2)
-            require(targetFiles.isNotEmpty()) { "请先拍摄或选择至少 1 张茶叶包装照片" }
-            targetFiles.map(::encodeFileAsJpegDataUrl)
+            encodeFilesToJpegDataUrls(files, maxCount = 2)
         }
 
-    private suspend fun extractInternal(buildDataUrls: () -> List<String>): Result<TeaPackagingExtract> =
-        withContext(Dispatchers.IO) {
-            try {
-                ensureNetworkAvailable()
-                val settings = settingsStore.settings.value
-                val baseUrl = settings.effectiveBaseUrl
-                val apiKey = settings.effectiveApiKey
-                val model = settings.effectiveModel
-                check(
-                    baseUrl.isNotBlank() &&
-                        apiKey.isNotBlank() &&
-                        model.isNotBlank() &&
-                        !model.startsWith("http://", ignoreCase = true) &&
-                        !model.startsWith("https://", ignoreCase = true),
-                ) {
-                    "请先返回首页右上角设置（⚙️）填写有效的视觉模型地址、API Key 与模型名"
-                }
+    /** 将本地图片文件编码为 ≤1280px JPEG Data URL 列表（供包装识图与快速识茶复用）。 */
+    internal fun encodeFilesToJpegDataUrls(files: List<File>, maxCount: Int = 2): List<String> {
+        val targetFiles = files.filter { it.exists() }.distinct().take(maxCount)
+        require(targetFiles.isNotEmpty()) { "请先拍摄或选择至少 1 张照片" }
+        return targetFiles.map(::encodeFileAsJpegDataUrl)
+    }
 
-                val dataUrls = buildDataUrls()
-                val content = callVisionChatCompletions(baseUrl, apiKey, model, dataUrls)
-                Result.success(parsePackagingExtractJson(content))
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (t: Throwable) {
-                Result.failure(t)
-            }
-        }
-
-    private fun callVisionChatCompletions(
-        baseUrl: String,
-        apiKey: String,
-        model: String,
-        imageDataUrls: List<String>,
+    /** 执行 OpenAI 兼容多模态/文本对话补全，统一校验网络与配置并处理 DeepSeek thinking 回退。 */
+    internal fun executeVisionOrTextChat(
+        messages: JSONArray,
+        temperature: Double = 0.15,
+        maxTokens: Int = 1800,
+        checkVisionRefusal: Boolean = true,
     ): String {
+        ensureNetworkAvailable()
+        val settings = settingsStore.settings.value
+        val baseUrl = settings.effectiveBaseUrl
+        val apiKey = settings.effectiveApiKey
+        val model = settings.effectiveModel
+        check(
+            baseUrl.isNotBlank() &&
+                apiKey.isNotBlank() &&
+                model.isNotBlank() &&
+                !model.startsWith("http://", ignoreCase = true) &&
+                !model.startsWith("https://", ignoreCase = true),
+        ) {
+            "请先返回首页右上角设置（⚙️）填写有效的视觉模型地址、API Key 与模型名"
+        }
+
         val cleanBase = baseUrl.trim().trimEnd('/')
         val url = when {
             cleanBase.endsWith("/chat/completions") -> cleanBase
@@ -113,34 +106,11 @@ class TeaPackagingVisionService(
             else -> "$cleanBase/v1/chat/completions"
         }
 
-        val userContent = JSONArray().apply {
-            put(
-                JSONObject()
-                    .put("type", "text")
-                    .put(
-                        "text",
-                        "请识别图中茶叶包装正反面的印刷文字，提取茶品档案 JSON。" +
-                            "对于照片中未印出或完全看不清的字段，请返回 null，严禁猜测或编造。",
-                    ),
-            )
-            imageDataUrls.forEach { dataUrl ->
-                put(
-                    JSONObject()
-                        .put("type", "image_url")
-                        .put("image_url", JSONObject().put("url", dataUrl)),
-                )
-            }
-        }
-
-        val messages = JSONArray()
-            .put(JSONObject().put("role", "system").put("content", SYSTEM_PROMPT))
-            .put(JSONObject().put("role", "user").put("content", userContent))
-
         fun executeOnce(disableThinking: Boolean): Pair<Int, String> {
             val bodyObj = JSONObject()
                 .put("model", model)
-                .put("temperature", 0.15)
-                .put("max_tokens", 1800)
+                .put("temperature", temperature)
+                .put("max_tokens", maxTokens)
                 .put("messages", messages)
             if (disableThinking && cleanBase.contains("deepseek", ignoreCase = true)) {
                 bodyObj.put("thinking", JSONObject().put("type", "disabled"))
@@ -170,10 +140,53 @@ class TeaPackagingVisionService(
             httpCode = fallback.first
             rawBody = fallback.second
         }
-        return unwrapCompletionContent(httpCode, rawBody)
+        return unwrapCompletionContent(httpCode, rawBody, checkVisionRefusal)
     }
 
-    private fun unwrapCompletionContent(httpCode: Int, rawBody: String): String {
+    private suspend fun extractInternal(buildDataUrls: () -> List<String>): Result<TeaPackagingExtract> =
+        withContext(Dispatchers.IO) {
+            try {
+                val dataUrls = buildDataUrls()
+                val userContent = JSONArray().apply {
+                    put(
+                        JSONObject()
+                            .put("type", "text")
+                            .put(
+                                "text",
+                                "请识别图中茶叶包装正反面的印刷文字，提取茶品档案 JSON。" +
+                                    "对于照片中未印出或完全看不清的字段，请返回 null，严禁猜测或编造。",
+                            ),
+                    )
+                    dataUrls.forEach { dataUrl ->
+                        put(
+                            JSONObject()
+                                .put("type", "image_url")
+                                .put("image_url", JSONObject().put("url", dataUrl)),
+                        )
+                    }
+                }
+                val messages = JSONArray()
+                    .put(JSONObject().put("role", "system").put("content", SYSTEM_PROMPT))
+                    .put(JSONObject().put("role", "user").put("content", userContent))
+                val content = executeVisionOrTextChat(
+                    messages = messages,
+                    temperature = 0.15,
+                    maxTokens = 1800,
+                    checkVisionRefusal = true,
+                )
+                Result.success(parsePackagingExtractJson(content))
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                Result.failure(t)
+            }
+        }
+
+    private fun unwrapCompletionContent(
+        httpCode: Int,
+        rawBody: String,
+        checkVisionRefusal: Boolean = true,
+    ): String {
         if (httpCode !in 200..299) {
             val msg = when (httpCode) {
                 401, 403 -> "API Key 无效或无权限 ($httpCode)"
@@ -204,7 +217,7 @@ class TeaPackagingVisionService(
             }
         }.orEmpty().trim()
         if (content.isEmpty()) error("模型返回空内容，请重试")
-        if (VISION_REFUSAL_PHRASES.any { content.contains(it, ignoreCase = true) }) {
+        if (checkVisionRefusal && VISION_REFUSAL_PHRASES.any { content.contains(it, ignoreCase = true) }) {
             error("当前配置的模型不支持图像输入，请在首页右上角设置（⚙️）中切换多模态视觉模型（如 qwen-vl-plus / deepseek-flash）")
         }
         return content
@@ -363,7 +376,7 @@ class TeaPackagingVisionService(
                 }
 
             val rawCategory = optCleanString("category")
-            val category = mapCategory(rawCategory)
+            val category = mapTeaCategory(rawCategory)
             val yearVal = if (obj.isNull("harvestYear")) {
                 null
             } else {
@@ -397,7 +410,7 @@ class TeaPackagingVisionService(
             )
         }
 
-        private fun mapCategory(raw: String?): TeaCategory? {
+        internal fun mapTeaCategory(raw: String?): TeaCategory? {
             val v = raw?.trim()?.uppercase() ?: return null
             return when {
                 v == "GREEN" || v.contains("绿茶") -> TeaCategory.GREEN

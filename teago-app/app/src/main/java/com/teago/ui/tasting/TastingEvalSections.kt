@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -41,10 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.teago.domain.BrewVessel
 import com.teago.domain.GbEvalProfile
-import com.teago.domain.GbFactorScores
-import com.teago.domain.GbScoringEngine
+import com.teago.domain.GbFactorKey
+import com.teago.domain.GbFactorModifierTag
+import com.teago.domain.GbFactorReviewCatalog
+import com.teago.domain.GbFactorSelection
+import com.teago.domain.GbQualityTier
 import com.teago.domain.GbStandardsCatalog
-import com.teago.ui.components.TeaGoCircleSlider
 import com.teago.ui.components.TeaGoIcons
 import com.teago.ui.components.TeaMediaImage
 import com.teago.ui.theme.TeaGoColors
@@ -487,20 +491,28 @@ private fun MiniParamField(
     )
 }
 
-/** Card 3: 国标五因子滑块卡片（甲/乙/丙分档实时标注 + 可展开附录 B/单品国标 & 图鉴感官对照尺）。 */
+/**
+ * Card 3: 国标五因子手风琴点选审评卡片：
+ * 按当前茶审评形态展示每个因子的 4 档基线与特征/缺陷标签，点击自动算分并支持 ±1 分微调。
+ */
 @Composable
 fun GbFactorsCard(
     state: TastingEvalUiState,
-    onUpdateFactor: ((GbFactorScores) -> GbFactorScores) -> Unit,
+    onToggleExpandFactor: (GbFactorKey) -> Unit,
+    onExpandNextFactor: (GbFactorKey) -> Unit,
+    onSelectTier: (GbFactorKey, GbQualityTier) -> Unit,
+    onToggleTag: (GbFactorKey, String) -> Unit,
+    onAdjustScore: (GbFactorKey, Int) -> Unit,
     onToggleSensoryReference: () -> Unit,
     onSelectRefTab: (Int) -> Unit,
 ) {
-    val w = state.weights
-    val fs = state.factorScores
     val sensory = state.linkedCodex?.sensory
     val hasCodexSensory = sensory != null && sensory.hasAny
-    val rubric = GbStandardsCatalog.rubricFor(state.gbEvalProfile)
     val productStd = state.matchedProductStandard
+    val hasReference = hasCodexSensory || productStd != null
+    val activeFactors = GbFactorKey.entries.filter {
+        GbFactorReviewCatalog.isFactorEvaluated(state.gbEvalProfile, it)
+    }
 
     EvalCard {
         Row(
@@ -511,20 +523,31 @@ fun GbFactorsCard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(TeaGoColors.PrimaryContainer))
                 Text("国标五因子审评", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
+                Surface(color = TeaGoColors.SurfaceContainer, shape = RoundedCornerShape(50)) {
+                    Text(
+                        text = "已评 ${state.ratedFactorCount}/${state.totalEvaluatedFactorCount}",
+                        style = TeaGoTypographyTokens.MonoTabular,
+                        fontSize = 10.sp,
+                        color = if (state.ratedFactorCount == state.totalEvaluatedFactorCount) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                    )
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    color = if (state.isSensoryRefExpanded) TeaGoColors.PrimaryContainer else TeaGoColors.SurfaceContainer,
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier.clickable(onClick = onToggleSensoryReference),
-                ) {
-                    Text(
-                        text = if (state.isSensoryRefExpanded) "收起对照" else "国标/图鉴对照",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = if (state.isSensoryRefExpanded) Color.White else TeaGoColors.Primary,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                    )
+                if (hasReference) {
+                    Surface(
+                        color = if (state.isSensoryRefExpanded) TeaGoColors.PrimaryContainer else TeaGoColors.SurfaceContainer,
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.clickable(onClick = onToggleSensoryReference),
+                    ) {
+                        Text(
+                            text = if (state.isSensoryRefExpanded) "收起对照" else "图鉴/实标对照",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = if (state.isSensoryRefExpanded) Color.White else TeaGoColors.Primary,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                        )
+                    }
                 }
                 Surface(color = TeaGoColors.PrimaryTint, shape = RoundedCornerShape(6.dp)) {
                     Text(
@@ -538,7 +561,7 @@ fun GbFactorsCard(
             }
         }
 
-        AnimatedVisibility(visible = state.isSensoryRefExpanded) {
+        AnimatedVisibility(visible = hasReference && state.isSensoryRefExpanded) {
             Surface(
                 color = TeaGoColors.SurfaceLow,
                 shape = RoundedCornerShape(8.dp),
@@ -548,69 +571,66 @@ fun GbFactorsCard(
                     modifier = Modifier.fillMaxWidth().padding(9.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (hasCodexSensory) {
+                    if (hasCodexSensory && productStd != null) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            RefModeChip("附录B 甲乙丙", state.refTabIndex == 0) { onSelectRefTab(0) }
-                            RefModeChip("图鉴感官对照", state.refTabIndex == 1) { onSelectRefTab(1) }
+                            RefModeChip("图鉴感官对照", state.refTabIndex == 0) { onSelectRefTab(0) }
+                            RefModeChip("单品国标实标", state.refTabIndex == 1) { onSelectRefTab(1) }
                         }
                     }
 
-                    if (!hasCodexSensory || state.refTabIndex == 0) {
-                        Text(
-                            text = "${state.gbEvalProfile.label} · 附录 B 评分基准（甲90~99 / 乙80~89 / 丙70~79）",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TeaGoColors.Primary,
-                        )
-                        rubric.criteria.forEach { item ->
-                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text(
-                                    text = "${item.factorName}（${item.weightPct}%）",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = TeaGoColors.TextPrimary,
-                                )
-                                Text("甲：${item.gradeA}", fontSize = 10.sp, color = TeaGoColors.TextSecondary, lineHeight = 13.sp)
-                                Text("乙：${item.gradeB}", fontSize = 10.sp, color = TeaGoColors.TextSecondary, lineHeight = 13.sp)
-                                Text("丙：${item.gradeC}", fontSize = 10.sp, color = TeaGoColors.TextMuted, lineHeight = 13.sp)
-                            }
-                        }
-                        if (productStd != null) {
-                            Surface(
-                                color = TeaGoColors.SurfaceCard,
-                                shape = RoundedCornerShape(6.dp),
-                                border = BorderStroke(1.dp, TeaGoColors.Border),
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(7.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Text(
-                                        text = "单品国标：${productStd.code} ${productStd.shortName}",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = TeaGoColors.Primary,
-                                    )
-                                    Text(productStd.topGradeSensory, fontSize = 10.sp, color = TeaGoColors.TextSecondary, lineHeight = 13.sp)
-                                }
-                            }
-                        }
-                    } else {
+                    if (hasCodexSensory && (productStd == null || state.refTabIndex == 0)) {
                         SensoryRefLine("外形", listOf(sensory!!.shape, sensory.color).filter { it.isNotBlank() }.joinToString("，"))
                         SensoryRefLine("汤色", sensory.liquorColor)
                         SensoryRefLine("香气", sensory.aroma)
                         SensoryRefLine("滋味", sensory.taste)
                         SensoryRefLine("叶底", sensory.infusedLeaf)
+                    } else if (productStd != null) {
+                        Text(
+                            text = "单品国标：${productStd.code} ${productStd.shortName}",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = TeaGoColors.Primary,
+                        )
+                        Text(productStd.topGradeSensory, fontSize = 10.sp, color = TeaGoColors.TextSecondary, lineHeight = 14.sp)
+                        if (productStd.standardGradeSensory.isNotBlank()) {
+                            Text(productStd.standardGradeSensory, fontSize = 10.sp, color = TeaGoColors.TextMuted, lineHeight = 14.sp)
+                        }
                     }
                 }
             }
         }
 
-        GbFactorSlider("外形", w.shapePct, fs.shape) { v -> onUpdateFactor { it.copy(shape = v) } }
-        GbFactorSlider("汤色", w.liquorColorPct, fs.liquorColor) { v -> onUpdateFactor { it.copy(liquorColor = v) } }
-        GbFactorSlider("香气", w.aromaPct, fs.aroma) { v -> onUpdateFactor { it.copy(aroma = v) } }
-        GbFactorSlider("滋味", w.tastePct, fs.taste) { v -> onUpdateFactor { it.copy(taste = v) } }
-        GbFactorSlider("叶底", w.infusedLeafPct, fs.infusedLeaf) { v -> onUpdateFactor { it.copy(infusedLeaf = v) } }
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            GbFactorKey.entries.forEach { factor ->
+                val weightPct = factor.weightFor(state.gbEvalProfile)
+                val evaluated = GbFactorReviewCatalog.isFactorEvaluated(state.gbEvalProfile, factor)
+                val score = when (factor) {
+                    GbFactorKey.SHAPE -> state.factorScores.shape
+                    GbFactorKey.LIQUOR_COLOR -> state.factorScores.liquorColor
+                    GbFactorKey.AROMA -> state.factorScores.aroma
+                    GbFactorKey.TASTE -> state.factorScores.taste
+                    GbFactorKey.INFUSED_LEAF -> state.factorScores.infusedLeaf
+                }
+                val selection = state.factorSelections[factor]
+                val isLastEvaluated = activeFactors.lastOrNull() == factor
+
+                GbFactorAccordionItem(
+                    profile = state.gbEvalProfile,
+                    factor = factor,
+                    weightPct = weightPct,
+                    isEvaluated = evaluated,
+                    score = score,
+                    selection = selection,
+                    isExpanded = evaluated && state.expandedFactor == factor,
+                    isLastEvaluated = isLastEvaluated,
+                    onToggleExpand = { onToggleExpandFactor(factor) },
+                    onSelectTier = { tier -> onSelectTier(factor, tier) },
+                    onToggleTag = { tag -> onToggleTag(factor, tag) },
+                    onAdjustScore = { delta -> onAdjustScore(factor, delta) },
+                    onAdvanceNext = { onExpandNextFactor(factor) },
+                )
+            }
+        }
     }
 }
 
@@ -641,38 +661,349 @@ private fun SensoryRefLine(label: String, text: String) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GbFactorSlider(label: String, weightPct: Int, value: Int, onChange: (Int) -> Unit) {
-    val tier = GbScoringEngine.gradeTierFor(value)
-    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Row(
+private fun GbFactorAccordionItem(
+    profile: GbEvalProfile,
+    factor: GbFactorKey,
+    weightPct: Int,
+    isEvaluated: Boolean,
+    score: Int,
+    selection: GbFactorSelection,
+    isExpanded: Boolean,
+    isLastEvaluated: Boolean,
+    onToggleExpand: () -> Unit,
+    onSelectTier: (GbQualityTier) -> Unit,
+    onToggleTag: (String) -> Unit,
+    onAdjustScore: (Int) -> Unit,
+    onAdvanceNext: () -> Unit,
+) {
+    if (!isEvaluated) {
+        Surface(
+            color = TeaGoColors.SurfaceLow,
+            shape = RoundedCornerShape(TeaGoRadii.Control),
+            border = BorderStroke(1.dp, TeaGoColors.Border.copy(alpha = 0.7f)),
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                val weightText = if (weightPct == 0) "非审评项 0%" else "×$weightPct%"
-                Text("$label $weightText", fontSize = 11.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextPrimary)
-                if (weightPct > 0) {
-                    Surface(color = TeaGoColors.PrimaryTint, shape = RoundedCornerShape(4.dp)) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "${factor.label} 0% · ${profile.label}不参与审评",
+                    fontSize = 11.sp,
+                    color = TeaGoColors.TextMuted,
+                )
+                Text(
+                    text = "—",
+                    style = TeaGoTypographyTokens.MonoTabular,
+                    fontSize = 12.sp,
+                    color = TeaGoColors.TextMuted,
+                )
+            }
+        }
+        return
+    }
+
+    val spec = GbFactorReviewCatalog.specFor(profile, factor)
+    val summaryText = if (selection.isRated) {
+        GbFactorReviewCatalog.formatSelectionSummary(profile, factor, selection)
+    } else {
+        "点选档位与特征自动打分（默认 84）"
+    }
+
+    Surface(
+        color = if (isExpanded) TeaGoColors.SurfaceLow else TeaGoColors.SurfaceCard,
+        shape = RoundedCornerShape(TeaGoRadii.Control),
+        border = BorderStroke(
+            width = 1.dp,
+            color = when {
+                isExpanded -> TeaGoColors.PrimaryContainer.copy(alpha = 0.6f)
+                selection.isRated -> TeaGoColors.PrimaryContainer.copy(alpha = 0.28f)
+                else -> TeaGoColors.Border
+            },
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // 因子头部摘要行
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onToggleExpand)
+                    .padding(horizontal = 10.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = "${factor.label} ×$weightPct%",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TeaGoColors.TextPrimary,
+                    )
+                    Surface(
+                        color = if (selection.isRated) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceContainer,
+                        shape = RoundedCornerShape(4.dp),
+                    ) {
                         Text(
-                            text = "${tier}档",
-                            fontSize = 9.sp,
+                            text = selection.tier?.let { "${it.label}档" } ?: "待评",
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = TeaGoColors.Primary,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                            color = if (selection.isRated) TeaGoColors.Primary else TeaGoColors.TextMuted,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                        )
+                    }
+                    if (!isExpanded) {
+                        Text(
+                            text = summaryText,
+                            fontSize = 10.sp,
+                            color = if (selection.isRated) TeaGoColors.TextSecondary else TeaGoColors.TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = if (selection.isRated) "${score}分" else "—",
+                        style = TeaGoTypographyTokens.MonoTabular,
+                        fontSize = 13.sp,
+                        color = if (selection.isRated) TeaGoColors.Primary else TeaGoColors.TextMuted,
+                    )
+                    Text(
+                        text = if (isExpanded) "▲" else "▼",
+                        fontSize = 9.sp,
+                        color = TeaGoColors.TextMuted,
+                    )
+                }
             }
-            Text(value.toString(), style = TeaGoTypographyTokens.MonoTabular, fontSize = 12.sp, color = TeaGoColors.Primary)
+
+            AnimatedVisibility(visible = isExpanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    // 1. 4 档国标品质基线（单选）
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        spec.tiers.forEach { tierOpt ->
+                            val selected = selection.tier == tierOpt.tier
+                            Surface(
+                                color = if (selected) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceCard,
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(
+                                    width = if (selected) 1.5.dp else 1.dp,
+                                    color = if (selected) TeaGoColors.PrimaryContainer else TeaGoColors.Border,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSelectTier(tierOpt.tier) },
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Surface(
+                                                color = if (selected) TeaGoColors.PrimaryContainer else TeaGoColors.SurfaceContainer,
+                                                shape = RoundedCornerShape(4.dp),
+                                            ) {
+                                                Text(
+                                                    text = tierOpt.tier.label,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (selected) Color.White else TeaGoColors.TextPrimary,
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                                )
+                                            }
+                                            Text(
+                                                text = tierOpt.headline,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (selected) TeaGoColors.Primary else TeaGoColors.TextPrimary,
+                                            )
+                                        }
+                                        Text(
+                                            text = "基线 ${tierOpt.tier.baseScore}",
+                                            style = TeaGoTypographyTokens.MonoTabular.copy(fontWeight = FontWeight.Normal),
+                                            fontSize = 10.sp,
+                                            color = if (selected) TeaGoColors.Primary else TeaGoColors.TextMuted,
+                                        )
+                                    }
+                                    Text(
+                                        text = tierOpt.detail,
+                                        fontSize = 10.sp,
+                                        color = TeaGoColors.TextSecondary,
+                                        lineHeight = 14.sp,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 2. 正向亮点（加分）
+                    if (spec.positiveTags.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("正向亮点（可多选加分）", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.Primary)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                spec.positiveTags.forEach { tag ->
+                                    ModifierTagChip(
+                                        tag = tag,
+                                        selected = tag.label in selection.selectedTags,
+                                        onClick = { onToggleTag(tag.label) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. 常见缺陷（扣分）
+                    if (spec.defectTags.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("常见缺陷（可多选扣分）", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.Secondary)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                spec.defectTags.forEach { tag ->
+                                    ModifierTagChip(
+                                        tag = tag,
+                                        selected = tag.label in selection.selectedTags,
+                                        onClick = { onToggleTag(tag.label) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 4. 轻量 ±1 微调 + 推进下一项
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text("微调", fontSize = 10.sp, color = TeaGoColors.TextMuted)
+                            StepAdjustButton(label = "−", enabled = score > 60) { onAdjustScore(-1) }
+                            Text(
+                                text = if (selection.isRated) "$score" else "84(默认)",
+                                style = TeaGoTypographyTokens.MonoTabular,
+                                fontSize = 12.sp,
+                                color = if (selection.isRated) TeaGoColors.Primary else TeaGoColors.TextMuted,
+                            )
+                            StepAdjustButton(label = "+", enabled = score < 100) { onAdjustScore(1) }
+                        }
+
+                        Surface(
+                            color = TeaGoColors.PrimaryContainer,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.clickable(onClick = onAdvanceNext),
+                        ) {
+                            Text(
+                                text = if (isLastEvaluated) "完成并收起" else "下一项 →",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
+                }
+            }
         }
-        TeaGoCircleSlider(
-            value = value,
-            onValueChange = onChange,
-            valueRange = 60..100,
-            activeColor = if (weightPct == 0) TeaGoColors.Outline else TeaGoColors.PrimaryContainer,
+    }
+}
+
+@Composable
+private fun ModifierTagChip(
+    tag: GbFactorModifierTag,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val deltaText = if (tag.delta > 0) "+${tag.delta}" else "${tag.delta}"
+    val bgColor = when {
+        selected && tag.isPositive -> TeaGoColors.PrimaryTint
+        selected && !tag.isPositive -> TeaGoColors.ErrorContainer
+        else -> TeaGoColors.SurfaceCard
+    }
+    val borderColor = when {
+        selected && tag.isPositive -> TeaGoColors.PrimaryContainer
+        selected && !tag.isPositive -> TeaGoColors.Error.copy(alpha = 0.55f)
+        else -> TeaGoColors.Border
+    }
+    val textColor = when {
+        selected && tag.isPositive -> TeaGoColors.Primary
+        selected && !tag.isPositive -> TeaGoColors.OnErrorContainer
+        else -> TeaGoColors.TextSecondary
+    }
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Text(
+            text = "${tag.label} $deltaText",
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = textColor,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         )
+    }
+}
+
+@Composable
+private fun StepAdjustButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        color = TeaGoColors.SurfaceCard,
+        shape = CircleShape,
+        border = BorderStroke(1.dp, if (enabled) TeaGoColors.Border else TeaGoColors.Border.copy(alpha = 0.4f)),
+        modifier = Modifier
+            .size(24.dp)
+            .clickable(enabled = enabled, onClick = onClick),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = label,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (enabled) TeaGoColors.TextPrimary else TeaGoColors.TextMuted,
+            )
+        }
     }
 }
 

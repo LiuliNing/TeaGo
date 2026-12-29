@@ -279,6 +279,8 @@ fun TeaAiChatBottomSheet(
     onClearHistory: () -> Unit,
     onCopyMessage: (String) -> Unit,
     onDismiss: () -> Unit,
+    introText: String? = null,
+    quickQuestions: List<String> = QUICK_QUESTIONS,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var inputText by remember { mutableStateOf("") }
@@ -354,7 +356,7 @@ fun TeaAiChatBottomSheet(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = "已自动载入「$teaName」的产地、年份、执行标准与风味档案。若图鉴未收录或匹配有误，可直接向大模型提问：",
+                            text = introText ?: "已自动载入「$teaName」的产地、年份、执行标准与风味档案。若图鉴未收录或匹配有误，可直接向大模型提问：",
                             fontSize = 12.sp,
                             color = TeaGoColors.TextSecondary,
                             lineHeight = 18.sp,
@@ -366,7 +368,7 @@ fun TeaAiChatBottomSheet(
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
                         verticalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
-                        QUICK_QUESTIONS.forEach { q ->
+                        quickQuestions.forEach { q ->
                             Surface(
                                 color = TeaGoColors.PrimaryTint,
                                 shape = RoundedCornerShape(50),
