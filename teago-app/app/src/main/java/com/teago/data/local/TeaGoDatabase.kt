@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.teago.data.local.dao.MediaAssetDao
 import com.teago.data.local.dao.TastingSessionDao
 import com.teago.data.local.dao.TeaItemDao
@@ -12,7 +14,7 @@ import com.teago.data.local.entity.TastingSessionEntity
 import com.teago.data.local.entity.TeaItemEntity
 
 /**
- * TeaGo 本地 Room 数据库（v1）。
+ * TeaGo 本地 Room 数据库（v4：v1->v2 包装标签；v2->v3 图鉴绑定；v3->v4 评测国标审评形态列）。
  */
 @Database(
     entities = [
@@ -20,7 +22,7 @@ import com.teago.data.local.entity.TeaItemEntity
         TastingSessionEntity::class,
         MediaAssetEntity::class,
     ],
-    version = 1,
+    version = 4,
     exportSchema = true,
 )
 abstract class TeaGoDatabase : RoomDatabase() {
@@ -32,13 +34,46 @@ abstract class TeaGoDatabase : RoomDatabase() {
         @Volatile
         private var instance: TeaGoDatabase? = null
 
+        /** v1 -> v2 增量迁移：为 `tea_items` 追加包装图数组与 8 项包装标签字段，保留全部历史茶卡与评测数据。 */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN packaging_photos_json TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN ingredients TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN production_license TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN manufacturer TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN manufacturer_address TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN raw_material_date TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN production_date TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN shelf_life TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN storage_condition TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /** v2 -> v3 增量迁移：为 `tea_items` 追加图鉴词条绑定 ID 与名称，保留历史数据。 */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN codex_entry_id TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN codex_entry_name TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /** v3 -> v4 增量迁移：为 `tasting_sessions` 追加国标审评形态 `gb_eval_profile`，保留历史数据。 */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tasting_sessions ADD COLUMN gb_eval_profile TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): TeaGoDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     TeaGoDatabase::class.java,
                     "teago.db",
-                ).build().also { instance = it }
+                )
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .build()
+                    .also { instance = it }
             }
         }
     }

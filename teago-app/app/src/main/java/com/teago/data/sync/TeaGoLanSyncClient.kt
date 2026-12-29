@@ -308,6 +308,7 @@ class TeaGoLanSyncClient(
             addRef(tea.coverDryRef)
             addRef(tea.coverLiquorRef)
             addRef(tea.coverLeafRef)
+            tea.packagingPhotoRefs.forEach(::addRef)
             for (s in sessions) {
                 addRef(s.dryPhotoRef)
                 addRef(s.liquorPhotoRef)

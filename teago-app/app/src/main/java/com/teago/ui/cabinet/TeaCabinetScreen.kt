@@ -40,6 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.teago.data.prefs.TeaPreferenceColors
+import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaStatus
 import com.teago.ui.components.TeaGoIcons
@@ -50,6 +52,7 @@ import com.teago.ui.theme.TeaGoTypographyTokens
 @Composable
 fun TeaCabinetRoute(
     viewModel: TeaCabinetViewModel,
+    preferenceColors: TeaPreferenceColors,
     onOpenTeaDetail: (String) -> Unit,
     onOpenAddTea: () -> Unit,
     onOpenQrSync: () -> Unit,
@@ -58,11 +61,13 @@ fun TeaCabinetRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TeaCabinetScreen(
         state = state,
+        preferenceColors = preferenceColors,
         onSelectStatus = viewModel::selectStatus,
         onSelectCategory = viewModel::selectCategory,
         onToggleSearch = viewModel::toggleSearch,
         onSearchQueryChange = viewModel::updateSearchQuery,
         onToggleViewMode = viewModel::toggleViewMode,
+        onUpdatePreference = viewModel::updatePreferenceTier,
         onOpenTeaDetail = onOpenTeaDetail,
         onOpenAddTea = onOpenAddTea,
         onOpenQrSync = onOpenQrSync,
@@ -73,11 +78,13 @@ fun TeaCabinetRoute(
 @Composable
 fun TeaCabinetScreen(
     state: TeaCabinetUiState,
+    preferenceColors: TeaPreferenceColors,
     onSelectStatus: (TeaStatus?) -> Unit,
     onSelectCategory: (TeaCategory?) -> Unit,
     onToggleSearch: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onToggleViewMode: () -> Unit,
+    onUpdatePreference: (String, RepurchaseIntent) -> Unit,
     onOpenTeaDetail: (String) -> Unit,
     onOpenAddTea: () -> Unit,
     onOpenQrSync: () -> Unit,
@@ -273,7 +280,12 @@ fun TeaCabinetScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(state.filteredTeas, key = { it.teaId }) { tea ->
-                        TeaCabinetGridCard(tea = tea, onClick = { onOpenTeaDetail(tea.teaId) })
+                        TeaCabinetGridCard(
+                            tea = tea,
+                            prefColors = preferenceColors,
+                            onSelectPreference = { tier -> onUpdatePreference(tea.teaId, tier) },
+                            onClick = { onOpenTeaDetail(tea.teaId) },
+                        )
                     }
                 }
             } else {
@@ -283,7 +295,12 @@ fun TeaCabinetScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(state.filteredTeas, key = { it.teaId }) { tea ->
-                        TeaCabinetListCard(tea = tea, onClick = { onOpenTeaDetail(tea.teaId) })
+                        TeaCabinetListCard(
+                            tea = tea,
+                            prefColors = preferenceColors,
+                            onSelectPreference = { tier -> onUpdatePreference(tea.teaId, tier) },
+                            onClick = { onOpenTeaDetail(tea.teaId) },
+                        )
                     }
                 }
             }

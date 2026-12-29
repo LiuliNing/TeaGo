@@ -1,0 +1,460 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 4,
+    "identityHash": "b5692944a846426275d573db2ef64167",
+    "entities": [
+      {
+        "tableName": "tea_items",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`tea_id` TEXT NOT NULL, `name` TEXT NOT NULL, `category` TEXT NOT NULL, `status` TEXT NOT NULL, `brand` TEXT NOT NULL, `origin` TEXT NOT NULL, `harvest_year` INTEGER, `standard_code` TEXT NOT NULL, `grade` TEXT NOT NULL, `purchase_price` REAL, `net_weight_g` REAL, `remaining_weight_g` REAL, `cover_dry_ref` TEXT, `cover_liquor_ref` TEXT, `cover_leaf_ref` TEXT, `packaging_photos_json` TEXT NOT NULL DEFAULT '[]', `ingredients` TEXT NOT NULL DEFAULT '', `production_license` TEXT NOT NULL DEFAULT '', `manufacturer` TEXT NOT NULL DEFAULT '', `manufacturer_address` TEXT NOT NULL DEFAULT '', `raw_material_date` TEXT NOT NULL DEFAULT '', `production_date` TEXT NOT NULL DEFAULT '', `shelf_life` TEXT NOT NULL DEFAULT '', `storage_condition` TEXT NOT NULL DEFAULT '', `codex_entry_id` TEXT NOT NULL DEFAULT '', `codex_entry_name` TEXT NOT NULL DEFAULT '', `latest_gb_score` REAL, `latest_personal_score` INTEGER, `repurchase_intent` TEXT NOT NULL, `flavor_tags_json` TEXT NOT NULL, `created_at` TEXT NOT NULL, `updated_at` TEXT NOT NULL, `is_deleted` INTEGER NOT NULL, PRIMARY KEY(`tea_id`))",
+        "fields": [
+          {
+            "fieldPath": "teaId",
+            "columnName": "tea_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "brand",
+            "columnName": "brand",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "origin",
+            "columnName": "origin",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "harvestYear",
+            "columnName": "harvest_year",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "standardCode",
+            "columnName": "standard_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "grade",
+            "columnName": "grade",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchasePrice",
+            "columnName": "purchase_price",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "netWeightG",
+            "columnName": "net_weight_g",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "remainingWeightG",
+            "columnName": "remaining_weight_g",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "coverDryRef",
+            "columnName": "cover_dry_ref",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "coverLiquorRef",
+            "columnName": "cover_liquor_ref",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "coverLeafRef",
+            "columnName": "cover_leaf_ref",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "packagingPhotosJson",
+            "columnName": "packaging_photos_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "ingredients",
+            "columnName": "ingredients",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "productionLicense",
+            "columnName": "production_license",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "manufacturer",
+            "columnName": "manufacturer",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "manufacturerAddress",
+            "columnName": "manufacturer_address",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "rawMaterialDate",
+            "columnName": "raw_material_date",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "productionDate",
+            "columnName": "production_date",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "shelfLife",
+            "columnName": "shelf_life",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "storageCondition",
+            "columnName": "storage_condition",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "codexEntryId",
+            "columnName": "codex_entry_id",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "codexEntryName",
+            "columnName": "codex_entry_name",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
+            "fieldPath": "latestGbScore",
+            "columnName": "latest_gb_score",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "latestPersonalScore",
+            "columnName": "latest_personal_score",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "repurchaseIntent",
+            "columnName": "repurchase_intent",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "flavorTagsJson",
+            "columnName": "flavor_tags_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDeleted",
+            "columnName": "is_deleted",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "tea_id"
+          ]
+        }
+      },
+      {
+        "tableName": "tasting_sessions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`session_id` TEXT NOT NULL, `tea_id` TEXT NOT NULL, `tasted_at` TEXT NOT NULL, `vessel` TEXT NOT NULL, `leaf_grams` REAL, `water_temp_c` INTEGER, `volume_ml` INTEGER, `score_shape` INTEGER NOT NULL, `score_liquor_color` INTEGER NOT NULL, `score_aroma` INTEGER NOT NULL, `score_taste` INTEGER NOT NULL, `score_infused_leaf` INTEGER NOT NULL, `gb_weighted_score` REAL NOT NULL, `personal_score` INTEGER NOT NULL, `endurance` TEXT NOT NULL, `aftertaste` TEXT NOT NULL, `caffeine_level` TEXT NOT NULL, `repurchase_intent` TEXT NOT NULL, `flavor_tags_json` TEXT NOT NULL, `notes` TEXT NOT NULL, `dry_photo_ref` TEXT, `liquor_photo_ref` TEXT, `leaf_photo_ref` TEXT, `updated_at` TEXT NOT NULL, `gb_eval_profile` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`session_id`), FOREIGN KEY(`tea_id`) REFERENCES `tea_items`(`tea_id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "sessionId",
+            "columnName": "session_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "teaId",
+            "columnName": "tea_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tastedAt",
+            "columnName": "tasted_at",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "vessel",
+            "columnName": "vessel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "leafGrams",
+            "columnName": "leaf_grams",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "waterTempC",
+            "columnName": "water_temp_c",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "volumeMl",
+            "columnName": "volume_ml",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "scoreShape",
+            "columnName": "score_shape",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scoreLiquorColor",
+            "columnName": "score_liquor_color",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scoreAroma",
+            "columnName": "score_aroma",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scoreTaste",
+            "columnName": "score_taste",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scoreInfusedLeaf",
+            "columnName": "score_infused_leaf",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gbWeightedScore",
+            "columnName": "gb_weighted_score",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "personalScore",
+            "columnName": "personal_score",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endurance",
+            "columnName": "endurance",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "aftertaste",
+            "columnName": "aftertaste",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "caffeineLevel",
+            "columnName": "caffeine_level",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "repurchaseIntent",
+            "columnName": "repurchase_intent",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "flavorTagsJson",
+            "columnName": "flavor_tags_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dryPhotoRef",
+            "columnName": "dry_photo_ref",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "liquorPhotoRef",
+            "columnName": "liquor_photo_ref",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "leafPhotoRef",
+            "columnName": "leaf_photo_ref",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "gbEvalProfile",
+            "columnName": "gb_eval_profile",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "session_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tasting_sessions_tea_id",
+            "unique": false,
+            "columnNames": [
+              "tea_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tasting_sessions_tea_id` ON `${TABLE_NAME}` (`tea_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "tea_items",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "tea_id"
+            ],
+            "referencedColumns": [
+              "tea_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "media_assets",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sha256` TEXT NOT NULL, `local_path` TEXT NOT NULL, `mime_type` TEXT NOT NULL, `width` INTEGER NOT NULL, `height` INTEGER NOT NULL, `byte_size` INTEGER NOT NULL, `created_at` TEXT NOT NULL, PRIMARY KEY(`sha256`))",
+        "fields": [
+          {
+            "fieldPath": "sha256",
+            "columnName": "sha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localPath",
+            "columnName": "local_path",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mimeType",
+            "columnName": "mime_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "width",
+            "columnName": "width",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "height",
+            "columnName": "height",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "byteSize",
+            "columnName": "byte_size",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sha256"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b5692944a846426275d573db2ef64167')"
+    ]
+  }
+}

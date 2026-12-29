@@ -11,6 +11,7 @@ import android.net.Uri
 import android.util.Base64
 import com.teago.domain.TeaCategory
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.InterruptedIOException
 import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
@@ -34,6 +35,14 @@ data class TeaPackagingExtract(
     val standardCode: String? = null,
     val grade: String? = null,
     val netWeightG: Double? = null,
+    val ingredients: String? = null,
+    val productionLicense: String? = null,
+    val manufacturer: String? = null,
+    val manufacturerAddress: String? = null,
+    val rawMaterialDate: String? = null,
+    val productionDate: String? = null,
+    val shelfLife: String? = null,
+    val storageCondition: String? = null,
 )
 
 /**
@@ -49,11 +58,23 @@ class TeaPackagingVisionService(
 ) {
 
     suspend fun extractFromPackagingUris(uris: List<Uri>): Result<TeaPackagingExtract> =
+        extractInternal {
+            val targetUris = uris.distinct().take(2)
+            require(targetUris.isNotEmpty()) { "请先拍摄或选择至少 1 张茶叶包装照片" }
+            targetUris.map(::encodeUriAsJpegDataUrl)
+        }
+
+    /** 直接从本地已持久化压缩图片文件列表提取包装文字与详细标签。 */
+    suspend fun extractFromPackagingFiles(files: List<File>): Result<TeaPackagingExtract> =
+        extractInternal {
+            val targetFiles = files.filter { it.exists() }.distinct().take(2)
+            require(targetFiles.isNotEmpty()) { "请先拍摄或选择至少 1 张茶叶包装照片" }
+            targetFiles.map(::encodeFileAsJpegDataUrl)
+        }
+
+    private suspend fun extractInternal(buildDataUrls: () -> List<String>): Result<TeaPackagingExtract> =
         withContext(Dispatchers.IO) {
             try {
-                val targetUris = uris.distinct().take(2)
-                require(targetUris.isNotEmpty()) { "请先拍摄或选择至少 1 张茶叶包装照片" }
-
                 ensureNetworkAvailable()
                 val settings = settingsStore.settings.value
                 val baseUrl = settings.effectiveBaseUrl
@@ -66,10 +87,10 @@ class TeaPackagingVisionService(
                         !model.startsWith("http://", ignoreCase = true) &&
                         !model.startsWith("https://", ignoreCase = true),
                 ) {
-                    "请先点击「AI 配置」填写有效的视觉模型地址、API Key 与模型名"
+                    "请先返回首页右上角设置（⚙️）填写有效的视觉模型地址、API Key 与模型名"
                 }
 
-                val dataUrls = targetUris.map { encodeUriAsJpegDataUrl(it) }
+                val dataUrls = buildDataUrls()
                 val content = callVisionChatCompletions(baseUrl, apiKey, model, dataUrls)
                 Result.success(parsePackagingExtractJson(content))
             } catch (ce: CancellationException) {
@@ -119,7 +140,7 @@ class TeaPackagingVisionService(
             val bodyObj = JSONObject()
                 .put("model", model)
                 .put("temperature", 0.15)
-                .put("max_tokens", 1500)
+                .put("max_tokens", 1800)
                 .put("messages", messages)
             if (disableThinking && cleanBase.contains("deepseek", ignoreCase = true)) {
                 bodyObj.put("thinking", JSONObject().put("type", "disabled"))
@@ -184,7 +205,7 @@ class TeaPackagingVisionService(
         }.orEmpty().trim()
         if (content.isEmpty()) error("模型返回空内容，请重试")
         if (VISION_REFUSAL_PHRASES.any { content.contains(it, ignoreCase = true) }) {
-            error("当前配置的模型不支持图像输入，请在「AI 配置」中切换多模态视觉模型（如 qwen-vl-plus / deepseek-flash）")
+            error("当前配置的模型不支持图像输入，请在首页右上角设置（⚙️）中切换多模态视觉模型（如 qwen-vl-plus / deepseek-flash）")
         }
         return content
     }
@@ -192,6 +213,13 @@ class TeaPackagingVisionService(
     private fun encodeUriAsJpegDataUrl(uri: Uri): String {
         val rawBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: error("无法读取所选包装图片")
+        return encodeBytesAsJpegDataUrl(rawBytes)
+    }
+
+    private fun encodeFileAsJpegDataUrl(file: File): String =
+        encodeBytesAsJpegDataUrl(file.readBytes())
+
+    private fun encodeBytesAsJpegDataUrl(rawBytes: ByteArray): String {
         val orientation = rawBytes.inputStream().use { stream ->
             runCatching {
                 ExifInterface(stream).getAttributeInt(
@@ -285,10 +313,14 @@ class TeaPackagingVisionService(
             提取规则：
             - 只提取包装上明确印刷的文字信息；包装未出现或模糊不清的字段一律填 null，严禁猜测。
             - category 必须是 GREEN / WHITE / YELLOW / OOLONG / BLACK / DARK / null 之一（依据产品名称、配料或国标判定，如岩茶/铁观音/单丛/水仙归 OOLONG，滇红/正山小种归 BLACK，普洱/紧压茶归 DARK，龙井/毛峰归 GREEN，白牡丹/寿眉归 WHITE）。
-            - standardCode 规范写为国标或企标编号（如 "GB/T 18745-2006" 或 "GB/T 18650"）。
+            - brand 优先提取独立商标/品牌名；若无独立品牌可填 null 或厂家简称，完整企业全称填入 manufacturer。
+            - origin 对应食品产地/原料产地原文（如“云南省临沧市”或“福建武夷山”）。
+            - standardCode 规范写为产品标准号/国标或企标编号（如 "GB/T 22111" 或 "GB/T 18745-2006"）。
             - grade 尽量规范为 "特级" / "一级" / "二级" 或包装原文等级。
-            - harvestYear 为 4 位整数年份（如生产日期 2025-04-12 或采摘年份 2025 均提取 2025），无则 null。
-            - netWeightG 为净含量数值（单位统一换算为克，如 100g -> 100.0，1kg -> 1000.0），无则 null。
+            - rawMaterialDate 填包装印刷的原料日期原文（如 "2018年9月18日"）；productionDate 填生产日期原文（如 "2022年9月24日"）。
+            - harvestYear 为 4 位整数年份：若同时印有原料日期和生产日期，优先提取原料日期年份；否则提取采摘或生产年份；无则 null。
+            - netWeightG 为净含量数值（单位统一换算为克，如 357克 / 357g -> 357.0，1kg -> 1000.0），无则 null。
+            - ingredients 对应配料原文；productionLicense 对应食品生产许可证号（如 SC 编号）；manufacturer 对应生产厂名/生产者名称；manufacturerAddress 对应生产地址；shelfLife 对应保质期原文；storageCondition 对应贮存条件原文。
             JSON 结构：
             {
               "name": string|null,
@@ -298,7 +330,15 @@ class TeaPackagingVisionService(
               "harvestYear": number|null,
               "standardCode": string|null,
               "grade": string|null,
-              "netWeightG": number|null
+              "netWeightG": number|null,
+              "ingredients": string|null,
+              "productionLicense": string|null,
+              "manufacturer": string|null,
+              "manufacturerAddress": string|null,
+              "rawMaterialDate": string|null,
+              "productionDate": string|null,
+              "shelfLife": string|null,
+              "storageCondition": string|null
             }
         """.trimIndent()
 
@@ -346,6 +386,14 @@ class TeaPackagingVisionService(
                 standardCode = optCleanString("standardCode"),
                 grade = optCleanString("grade"),
                 netWeightG = weightVal,
+                ingredients = optCleanString("ingredients"),
+                productionLicense = optCleanString("productionLicense"),
+                manufacturer = optCleanString("manufacturer"),
+                manufacturerAddress = optCleanString("manufacturerAddress"),
+                rawMaterialDate = optCleanString("rawMaterialDate"),
+                productionDate = optCleanString("productionDate"),
+                shelfLife = optCleanString("shelfLife"),
+                storageCondition = optCleanString("storageCondition"),
             )
         }
 

@@ -1,5 +1,6 @@
 package com.teago.ui.detail
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -22,27 +24,46 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.teago.data.codex.CodexTeaEntry
 import com.teago.domain.TastingSession
+import com.teago.domain.TeaItem
 import com.teago.ui.components.TeaGoIcons
 import com.teago.ui.components.TeaMediaImage
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
 
+/**
+ * 茶品详情顶部四态轮播：
+ * 顺序为 包装 / 干茶 / 汤色 / 茶底；
+ * 空槽位支持直接在中央点选「拍一张 / 选相册」，有图点击打开大图并支持独立替换/删除。
+ */
 @Composable
 fun TeaDetailHeroCarousel(
     mediaRef: String?,
     teaName: String,
     heroTab: Int,
+    packagingCount: Int,
+    packagingIndex: Int,
     onSelectTab: (Int) -> Unit,
+    onSelectPackagingIndex: (Int) -> Unit,
+    onImageClick: () -> Unit,
+    onCaptureCurrentSlot: () -> Unit,
+    onPickCurrentSlotGallery: () -> Unit,
+    onAddPackagingBack: () -> Unit,
     onBack: () -> Unit,
     onDelete: () -> Unit,
     onEdit: () -> Unit,
@@ -50,20 +71,22 @@ fun TeaDetailHeroCarousel(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(240.dp)
+            .height(226.dp)
             .background(TeaGoColors.SurfaceContainer),
     ) {
         TeaMediaImage(
             mediaRef = mediaRef,
             contentDescription = teaName,
             cornerRadius = 0.dp,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(enabled = mediaRef != null, onClick = onImageClick),
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(16.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             FloatingCircleButton(icon = TeaGoIcons.ArrowBack, description = "返回", onClick = onBack)
@@ -72,15 +95,34 @@ fun TeaDetailHeroCarousel(
                 FloatingCircleButton(icon = TeaGoIcons.Edit, description = "编辑", onClick = onEdit)
             }
         }
+
+        if (mediaRef == null) {
+            Row(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                HeroOverlayPill(
+                    icon = TeaGoIcons.CameraAdd,
+                    label = "拍一张",
+                    onClick = onCaptureCurrentSlot,
+                )
+                HeroOverlayPill(
+                    icon = TeaGoIcons.Gallery,
+                    label = "选相册",
+                    onClick = onPickCurrentSlotGallery,
+                )
+            }
+        }
+
         Surface(
-            color = Color.Black.copy(alpha = 0.45f),
+            color = Color.Black.copy(alpha = 0.48f),
             shape = RoundedCornerShape(50),
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 16.dp, bottom = 14.dp),
+                .padding(start = 14.dp, bottom = 12.dp),
         ) {
             Row(modifier = Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("干茶", "汤色", "叶底").forEachIndexed { idx, label ->
+                listOf("包装", "干茶", "汤色", "茶底").forEachIndexed { idx, label ->
                     val selected = heroTab == idx
                     Surface(
                         color = if (selected) Color.White else Color.Transparent,
@@ -92,11 +134,362 @@ fun TeaDetailHeroCarousel(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = if (selected) TeaGoColors.TextPrimary else Color.White,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 4.dp),
                         )
                     }
                 }
             }
+        }
+
+        if (heroTab == 0 && packagingCount >= 1) {
+            Surface(
+                color = Color.Black.copy(alpha = 0.48f),
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 14.dp, bottom = 12.dp),
+            ) {
+                Row(modifier = Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (packagingCount == 1) {
+                        Surface(
+                            color = Color.White.copy(alpha = 0.9f),
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.clickable(onClick = onAddPackagingBack),
+                        ) {
+                            Text(
+                                text = "+ 背面",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TeaGoColors.TextPrimary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    } else {
+                        listOf("正面", "背面").forEachIndexed { idx, label ->
+                            val selected = packagingIndex == idx
+                            Surface(
+                                color = if (selected) Color.White else Color.Transparent,
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.clickable { onSelectPackagingIndex(idx) },
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (selected) TeaGoColors.TextPrimary else Color.White,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroOverlayPill(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        color = Color.Black.copy(alpha = 0.56f),
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(15.dp))
+            Text(label, fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+/** 详情页可折叠「包装详细标签」展示卡（默认折叠，仅渲染非空项）。 */
+@Composable
+fun PackagingDetailInfoCard(tea: TeaItem) {
+    val rows = remember(tea) {
+        buildList {
+            if (tea.ingredients.isNotBlank()) add("配料" to tea.ingredients)
+            if (tea.rawMaterialDate.isNotBlank()) add("原料日期" to tea.rawMaterialDate)
+            if (tea.productionDate.isNotBlank()) add("生产日期" to tea.productionDate)
+            if (tea.productionLicense.isNotBlank()) add("生产许可证" to tea.productionLicense)
+            if (tea.manufacturer.isNotBlank()) add("生产厂名" to tea.manufacturer)
+            if (tea.manufacturerAddress.isNotBlank()) add("生产地址" to tea.manufacturerAddress)
+            if (tea.shelfLife.isNotBlank()) add("保质期" to tea.shelfLife)
+            if (tea.storageCondition.isNotBlank()) add("贮存条件" to tea.storageCondition)
+        }
+    }
+    if (rows.isEmpty()) return
+    var expanded by remember(tea.teaId) { mutableStateOf(false) }
+
+    Surface(
+        color = TeaGoColors.SurfaceCard,
+        shape = RoundedCornerShape(TeaGoRadii.Card),
+        border = BorderStroke(1.dp, TeaGoColors.Border),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("包装详细标签", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
+                    Surface(color = TeaGoColors.SurfaceContainer, shape = RoundedCornerShape(50)) {
+                        Text(
+                            text = "${rows.size} 项",
+                            style = TeaGoTypographyTokens.MonoTabular,
+                            fontSize = 10.sp,
+                            color = TeaGoColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = if (expanded) "收起" else "展开",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TeaGoColors.Primary,
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(
+                    modifier = Modifier.padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    rows.forEach { (label, value) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 11.sp,
+                                color = TeaGoColors.TextMuted,
+                                modifier = Modifier.width(66.dp),
+                            )
+                            Text(
+                                text = value,
+                                fontSize = 11.sp,
+                                color = TeaGoColors.TextPrimary,
+                                lineHeight = 16.sp,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 详情页《中国茶图鉴》智能冲泡推荐与超链跳转卡（内置 AI 解析茶情与 AI 问茶入口）。 */
+@Composable
+fun SmartBrewCodexCard(
+    boundEntry: CodexTeaEntry?,
+    suggestedEntry: CodexTeaEntry?,
+    hasAiCard: Boolean,
+    isGeneratingAiCard: Boolean,
+    aiMessageCount: Int,
+    onOpenCodex: (String) -> Unit,
+    onBindSuggestion: (CodexTeaEntry) -> Unit,
+    onPickCodex: () -> Unit,
+    onBrewWithPreset: () -> Unit,
+    onGenerateAiCard: () -> Unit,
+    onOpenAiChat: () -> Unit,
+) {
+    val activeEntry = boundEntry ?: suggestedEntry
+    Surface(
+        color = TeaGoColors.SurfaceCard,
+        shape = RoundedCornerShape(TeaGoRadii.Card),
+        border = BorderStroke(1.dp, if (boundEntry != null) TeaGoColors.PrimaryContainer.copy(alpha = 0.3f) else TeaGoColors.Border),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            if (activeEntry == null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onPickCodex),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(TeaGoIcons.Codex, contentDescription = null, tint = TeaGoColors.PrimaryContainer, modifier = Modifier.size(15.dp))
+                        Text("关联《中国茶图鉴》获取冲泡推荐", fontSize = 12.sp, color = TeaGoColors.TextPrimary, fontWeight = FontWeight.Medium)
+                    }
+                    Text("选择 →", fontSize = 11.sp, color = TeaGoColors.Primary, fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        color = TeaGoColors.PrimaryTint,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .clickable { onOpenCodex(activeEntry.id) },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(TeaGoIcons.Codex, contentDescription = null, tint = TeaGoColors.Primary, modifier = Modifier.size(12.dp))
+                            Text(
+                                text = if (boundEntry != null) "图鉴 · ${activeEntry.name} →" else "智能匹配 · ${activeEntry.name} →",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TeaGoColors.Primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (boundEntry == null && suggestedEntry != null) {
+                            Text(
+                                text = "确认绑定",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TeaGoColors.PrimaryContainer,
+                                modifier = Modifier.clickable { onBindSuggestion(suggestedEntry) },
+                            )
+                        }
+                        Text(
+                            text = "换绑",
+                            fontSize = 11.sp,
+                            color = TeaGoColors.TextMuted,
+                            modifier = Modifier.clickable(onClick = onPickCodex),
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    BrewSpecChip("投茶", activeEntry.brew.dosage.ifBlank { activeEntry.brew.vesselHint.label }, Modifier.weight(1f))
+                    BrewSpecChip("水温", activeEntry.brew.tempText.ifBlank { "100℃" }, Modifier.weight(0.75f))
+                    BrewSpecChip("首泡", activeEntry.brew.firstSteepText.ifBlank { "即冲即出" }, Modifier.weight(1f))
+                }
+
+                if (activeEntry.guide.brew.isNotBlank()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = activeEntry.guide.brew,
+                            fontSize = 11.sp,
+                            color = TeaGoColors.TextSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            lineHeight = 15.sp,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            color = TeaGoColors.PrimaryContainer,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.clickable(onClick = onBrewWithPreset),
+                        ) {
+                            Text(
+                                text = "按此开评",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (activeEntry == null) "图鉴未收录？试试大模型" else "匹配不准或想了解更多？",
+                    fontSize = 10.sp,
+                    color = TeaGoColors.TextMuted,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (!hasAiCard) {
+                        Surface(
+                            color = TeaGoColors.PrimaryTint,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.25f)),
+                            modifier = Modifier.clickable(enabled = !isGeneratingAiCard, onClick = onGenerateAiCard),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Icon(TeaGoIcons.Sparkles, contentDescription = null, tint = TeaGoColors.Primary, modifier = Modifier.size(11.dp))
+                                Text(
+                                    text = if (isGeneratingAiCard) "解析中…" else "AI 解析茶情",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TeaGoColors.Primary,
+                                )
+                            }
+                        }
+                    }
+                    Surface(
+                        color = TeaGoColors.SecondaryTint,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, TeaGoColors.Secondary.copy(alpha = 0.25f)),
+                        modifier = Modifier.clickable(onClick = onOpenAiChat),
+                    ) {
+                        Text(
+                            text = if (aiMessageCount > 0) "AI 问茶 ($aiMessageCount)" else "AI 问茶",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TeaGoColors.Secondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BrewSpecChip(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(
+        color = TeaGoColors.SurfaceLow,
+        shape = RoundedCornerShape(8.dp),
+        modifier = modifier,
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Text(label, fontSize = 10.sp, color = TeaGoColors.TextMuted)
+            Text(
+                text = value,
+                style = TeaGoTypographyTokens.MonoTabular,
+                fontSize = 11.sp,
+                color = TeaGoColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -112,39 +505,76 @@ fun FloatingCircleButton(
         shape = CircleShape,
         border = BorderStroke(1.dp, TeaGoColors.Border),
         modifier = Modifier
-            .size(36.dp)
+            .size(34.dp)
             .clickable(onClick = onClick),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = description, tint = TeaGoColors.TextPrimary, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = description, tint = TeaGoColors.TextPrimary, modifier = Modifier.size(17.dp))
         }
     }
 }
 
 @Composable
 fun CostCol(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, fontSize = 11.sp, color = TeaGoColors.TextMuted)
+    Column(
+        modifier = modifier.padding(horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            color = TeaGoColors.TextMuted,
+            maxLines = 1,
+            softWrap = false,
+        )
         Spacer(modifier = Modifier.height(2.dp))
-        Text(value, style = TeaGoTypographyTokens.MonoTabular, fontSize = 12.sp, color = TeaGoColors.TextPrimary)
+        Text(
+            text = value,
+            style = TeaGoTypographyTokens.MonoTabular,
+            fontSize = 11.sp,
+            color = TeaGoColors.TextPrimary,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
+fun formatJinPrice(pricePerJin: Double): String =
+    if (pricePerJin >= 100.0) {
+        "¥${Math.round(pricePerJin)}/斤"
+    } else {
+        "¥${String.format("%.1f", pricePerJin)}/斤"
+    }
+
 @Composable
 fun FactorProgressRow(name: String, weightPct: Int, score: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(text = "$name $weightPct%", fontSize = 12.sp, color = TeaGoColors.TextPrimary)
-            Text(text = score.toString(), style = TeaGoTypographyTokens.MonoTabular, fontSize = 12.sp, color = TeaGoColors.PrimaryContainer)
-        }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "$name $weightPct%",
+            fontSize = 11.sp,
+            color = TeaGoColors.TextPrimary,
+            modifier = Modifier.width(62.dp),
+        )
         LinearProgressIndicator(
             progress = { (score / 100f).coerceIn(0f, 1f) },
             color = TeaGoColors.PrimaryContainer,
             trackColor = TeaGoColors.SurfaceContainer,
             modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
+                .weight(1f)
+                .height(5.dp)
                 .clip(RoundedCornerShape(50)),
+        )
+        Text(
+            text = score.toString(),
+            style = TeaGoTypographyTokens.MonoTabular,
+            fontSize = 11.sp,
+            color = TeaGoColors.PrimaryContainer,
         )
     }
 }
@@ -170,7 +600,7 @@ fun TastingTimelineItem(
             .fillMaxWidth()
             .clickable(onClick = onEdit),
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -179,24 +609,24 @@ fun TastingTimelineItem(
                 Text(
                     text = session.tastedAt.take(10),
                     style = TeaGoTypographyTokens.MonoTabular,
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     color = TeaGoColors.TextPrimary,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "国标 ${String.format("%.1f", session.gbWeightedScore)} · 喜爱 ${session.personalScore}",
+                        text = "国标 ${String.format("%.1f", session.gbWeightedScore)} · ${session.endurance.label}",
                         style = TeaGoTypographyTokens.MonoTabular,
                         fontSize = 11.sp,
                         color = TeaGoColors.PrimaryContainer,
                     )
-                    IconButton(onClick = onDelete, modifier = Modifier.size(20.dp)) {
-                        Icon(TeaGoIcons.Delete, contentDescription = "删除评测", tint = TeaGoColors.TextMuted, modifier = Modifier.size(14.dp))
+                    IconButton(onClick = onDelete, modifier = Modifier.size(18.dp)) {
+                        Icon(TeaGoIcons.Delete, contentDescription = "删除评测", tint = TeaGoColors.TextMuted, modifier = Modifier.size(13.dp))
                     }
                 }
             }
             Text(params, style = TeaGoTypographyTokens.MonoTabular, fontSize = 11.sp, color = TeaGoColors.TextSecondary)
             if (session.notes.isNotBlank()) {
-                Text(session.notes, fontSize = 12.sp, color = TeaGoColors.TextPrimary)
+                Text(session.notes, fontSize = 11.sp, color = TeaGoColors.TextPrimary, lineHeight = 15.sp)
             }
         }
     }

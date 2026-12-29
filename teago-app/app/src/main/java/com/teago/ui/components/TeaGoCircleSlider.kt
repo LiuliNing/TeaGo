@@ -52,7 +52,7 @@ fun TeaGoCircleSlider(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(34.dp)
+            .height(24.dp)
             .onSizeChanged { widthPx = it.width }
             .pointerInput(min, max) {
                 detectTapGestures { offset ->

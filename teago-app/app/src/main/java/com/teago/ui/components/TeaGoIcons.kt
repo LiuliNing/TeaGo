@@ -212,6 +212,34 @@ object TeaGoIcons {
         }
     }
 
+    val Copy: ImageVector by lazy {
+        icon("Copy") {
+            strokePath {
+                moveTo(9f, 9f); lineTo(19f, 9f); lineTo(19f, 20f); lineTo(9f, 20f); close()
+                moveTo(15f, 9f); lineTo(15f, 5f); lineTo(5f, 5f); lineTo(5f, 16f); lineTo(9f, 16f)
+            }
+        }
+    }
+
+    val Send: ImageVector by lazy {
+        icon("Send") {
+            strokePath {
+                moveTo(21f, 3f); lineTo(14f, 21f); lineTo(11f, 13f); lineTo(3f, 10f); close()
+                moveTo(21f, 3f); lineTo(11f, 13f)
+            }
+        }
+    }
+
+    val Refresh: ImageVector by lazy {
+        icon("Refresh") {
+            strokePath {
+                moveTo(20f, 12f)
+                arcTo(8f, 8f, 0f, true, true, 17.6f, 6.3f)
+                moveTo(20f, 4f); lineTo(20f, 8f); lineTo(16f, 8f)
+            }
+        }
+    }
+
     private fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,

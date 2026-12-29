@@ -53,6 +53,17 @@ class SyncDtosTest {
             purchasePrice = 165.0,
             netWeightG = 100.0,
             remainingWeightG = 35.0,
+            packagingPhotoRefs = listOf("media:" + "f".repeat(64)),
+            ingredients = "武夷山大叶乌龙鲜叶",
+            productionLicense = "SC11435070200123",
+            manufacturer = "示例茶业有限公司",
+            manufacturerAddress = "福建省武夷山市茶场1号",
+            rawMaterialDate = "2025年4月",
+            productionDate = "2025年6月",
+            shelfLife = "36个月",
+            storageCondition = "避光防潮密封",
+            codexEntryId = "codex_builtin_wuyi_shuixian",
+            codexEntryName = "武夷水仙",
             latestGbScore = 89.5,
             latestPersonalScore = 92,
             repurchaseIntent = RepurchaseIntent.MUST_BUY,
@@ -89,6 +100,11 @@ class SyncDtosTest {
         assertTrue(refs.isEmpty())
         assertEquals(1, decoded.size)
         assertEquals(tea.teaId, decoded[0].first.teaId)
+        assertEquals(tea.packagingPhotoRefs, decoded[0].first.packagingPhotoRefs)
+        assertEquals("SC11435070200123", decoded[0].first.productionLicense)
+        assertEquals("示例茶业有限公司", decoded[0].first.manufacturer)
+        assertEquals("codex_builtin_wuyi_shuixian", decoded[0].first.codexEntryId)
+        assertEquals("武夷水仙", decoded[0].first.codexEntryName)
         assertEquals(89.5, decoded[0].second[0].gbWeightedScore, 0.001)
     }
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.teago.data.repository.TeaRepository
+import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaItem
 import com.teago.domain.TeaStatus
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** 茶柜首页 UI 状态模型。 */
 data class TeaCabinetUiState(
@@ -26,8 +28,8 @@ data class TeaCabinetUiState(
     val filteredTeas: List<TeaItem> = emptyList(),
 )
 
-/** 茶柜首页 ViewModel：维护状态/茶类双层筛选、关键词搜索与列表/网格视图切换。 */
-class TeaCabinetViewModel(repository: TeaRepository) : ViewModel() {
+/** 茶柜首页 ViewModel：维护状态/茶类双层筛选、关键词搜索、视图切换与三级喜爱色标直选。 */
+class TeaCabinetViewModel(private val repository: TeaRepository) : ViewModel() {
 
     private data class FilterState(
         val status: TeaStatus? = null,
@@ -53,6 +55,9 @@ class TeaCabinetViewModel(repository: TeaRepository) : ViewModel() {
                 tea.brand.lowercase().contains(query) ||
                 tea.origin.lowercase().contains(query) ||
                 tea.standardCode.lowercase().contains(query) ||
+                tea.manufacturer.lowercase().contains(query) ||
+                tea.ingredients.lowercase().contains(query) ||
+                tea.productionLicense.lowercase().contains(query) ||
                 tea.flavorTags.any { it.lowercase().contains(query) }
             matchStatus && matchCat && matchQuery
         }
@@ -92,6 +97,12 @@ class TeaCabinetViewModel(repository: TeaRepository) : ViewModel() {
 
     fun toggleViewMode() {
         filterState.update { it.copy(gridView = !it.gridView) }
+    }
+
+    fun updatePreferenceTier(teaId: String, intent: RepurchaseIntent) {
+        viewModelScope.launch {
+            repository.updateRepurchaseIntent(teaId, intent)
+        }
     }
 
     companion object {

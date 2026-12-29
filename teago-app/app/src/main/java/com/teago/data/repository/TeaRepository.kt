@@ -8,6 +8,7 @@ import com.teago.domain.AftertasteLevel
 import com.teago.domain.BrewVessel
 import com.teago.domain.CaffeineLevel
 import com.teago.domain.EnduranceLevel
+import com.teago.domain.GbEvalProfile
 import com.teago.domain.GbFactorScores
 import com.teago.domain.GbScoringEngine
 import com.teago.domain.RepurchaseIntent
@@ -66,13 +67,29 @@ class TeaRepository(private val db: TeaGoDatabase) {
             ).toEntity()
             teaDao.upsert(entity)
 
-            // 茶类切换时同步重算已有评测的国标加权分，保持口径一致
+            // 茶类切换时同步重算已有评测的国标加权分，保持口径一致（若原评测固定了特殊形态如紧压/花茶则沿用，否则随新茶类迁移）
             if (existing != null && existing.category != item.category.name) {
+                val oldDefault = GbEvalProfile.defaultFor(TeaCategory.fromCode(existing.category))
+                val newDefault = GbEvalProfile.defaultFor(item.category)
                 val sessions = sessionDao.getForTea(item.teaId)
                 for (sess in sessions) {
                     val domain = sess.toDomain()
-                    val newWeighted = GbScoringEngine.calculateWeightedScore(item.category, domain.factorScores)
-                    sessionDao.upsert(sess.copy(gbWeightedScore = newWeighted, updatedAt = now))
+                    val activeProfile = when (domain.gbEvalProfile) {
+                        null, oldDefault -> newDefault
+                        else -> domain.gbEvalProfile
+                    }
+                    val newWeighted = GbScoringEngine.calculateWeightedScore(activeProfile, domain.factorScores)
+                    sessionDao.upsert(
+                        sess.copy(
+                            gbWeightedScore = newWeighted,
+                            gbEvalProfile = if (domain.gbEvalProfile == null || domain.gbEvalProfile == oldDefault) {
+                                newDefault.name
+                            } else {
+                                domain.gbEvalProfile.name
+                            },
+                            updatedAt = now,
+                        ),
+                    )
                 }
                 refreshTeaAggregatesLocked(item.teaId, now)
             }
@@ -81,6 +98,11 @@ class TeaRepository(private val db: TeaGoDatabase) {
 
     suspend fun updateTeaStatus(teaId: String, status: TeaStatus) {
         teaDao.updateStatus(teaId, status.name, Instant.now().toString())
+    }
+
+    /** 在首页直选三级喜爱色标，独立于国标加权分，且不被后续评茶记录覆盖。 */
+    suspend fun updateRepurchaseIntent(teaId: String, intent: RepurchaseIntent) {
+        teaDao.updateRepurchaseIntent(teaId, intent.name, Instant.now().toString())
     }
 
     suspend fun softDeleteTea(teaId: String) {
@@ -129,7 +151,6 @@ class TeaRepository(private val db: TeaGoDatabase) {
             tea.copy(
                 latestGbScore = latest.gbWeightedScore,
                 latestPersonalScore = latest.personalScore,
-                repurchaseIntent = latest.repurchaseIntent,
                 flavorTagsJson = latest.flavorTagsJson,
                 coverDryRef = latest.dryPhotoRef ?: tea.coverDryRef,
                 coverLiquorRef = latest.liquorPhotoRef ?: tea.coverLiquorRef,
@@ -140,7 +161,6 @@ class TeaRepository(private val db: TeaGoDatabase) {
             tea.copy(
                 latestGbScore = null,
                 latestPersonalScore = null,
-                repurchaseIntent = RepurchaseIntent.UNDECIDED.name,
                 flavorTagsJson = "[]",
                 updatedAt = now,
             )
@@ -173,6 +193,17 @@ private fun TeaItemEntity.toDomain(): TeaItem = TeaItem(
     coverDryRef = coverDryRef,
     coverLiquorRef = coverLiquorRef,
     coverLeafRef = coverLeafRef,
+    packagingPhotoRefs = decodeStringList(packagingPhotosJson),
+    ingredients = ingredients,
+    productionLicense = productionLicense,
+    manufacturer = manufacturer,
+    manufacturerAddress = manufacturerAddress,
+    rawMaterialDate = rawMaterialDate,
+    productionDate = productionDate,
+    shelfLife = shelfLife,
+    storageCondition = storageCondition,
+    codexEntryId = codexEntryId,
+    codexEntryName = codexEntryName,
     latestGbScore = latestGbScore,
     latestPersonalScore = latestPersonalScore,
     repurchaseIntent = RepurchaseIntent.fromCode(repurchaseIntent),
@@ -198,6 +229,17 @@ private fun TeaItem.toEntity(): TeaItemEntity = TeaItemEntity(
     coverDryRef = coverDryRef,
     coverLiquorRef = coverLiquorRef,
     coverLeafRef = coverLeafRef,
+    packagingPhotosJson = encodeStringList(packagingPhotoRefs),
+    ingredients = ingredients,
+    productionLicense = productionLicense,
+    manufacturer = manufacturer,
+    manufacturerAddress = manufacturerAddress,
+    rawMaterialDate = rawMaterialDate,
+    productionDate = productionDate,
+    shelfLife = shelfLife,
+    storageCondition = storageCondition,
+    codexEntryId = codexEntryId,
+    codexEntryName = codexEntryName,
     latestGbScore = latestGbScore,
     latestPersonalScore = latestPersonalScore,
     repurchaseIntent = repurchaseIntent.name,
@@ -234,6 +276,7 @@ private fun TastingSessionEntity.toDomain(): TastingSession = TastingSession(
     liquorPhotoRef = liquorPhotoRef,
     leafPhotoRef = leafPhotoRef,
     updatedAt = updatedAt,
+    gbEvalProfile = GbEvalProfile.fromCode(gbEvalProfile),
 )
 
 private fun TastingSession.toEntity(): TastingSessionEntity = TastingSessionEntity(
@@ -261,6 +304,7 @@ private fun TastingSession.toEntity(): TastingSessionEntity = TastingSessionEnti
     liquorPhotoRef = liquorPhotoRef,
     leafPhotoRef = leafPhotoRef,
     updatedAt = updatedAt,
+    gbEvalProfile = gbEvalProfile?.name ?: "",
 )
 
 private fun decodeStringList(json: String): List<String> = runCatching {

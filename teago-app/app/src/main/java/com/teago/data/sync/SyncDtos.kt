@@ -110,6 +110,17 @@ object SyncJsonMapper {
             .put("coverDryRef", tea.coverDryRef ?: JSONObject.NULL)
             .put("coverLiquorRef", tea.coverLiquorRef ?: JSONObject.NULL)
             .put("coverLeafRef", tea.coverLeafRef ?: JSONObject.NULL)
+            .put("packagingPhotoRefs", JSONArray(tea.packagingPhotoRefs))
+            .put("ingredients", tea.ingredients)
+            .put("productionLicense", tea.productionLicense)
+            .put("manufacturer", tea.manufacturer)
+            .put("manufacturerAddress", tea.manufacturerAddress)
+            .put("rawMaterialDate", tea.rawMaterialDate)
+            .put("productionDate", tea.productionDate)
+            .put("shelfLife", tea.shelfLife)
+            .put("storageCondition", tea.storageCondition)
+            .put("codexEntryId", tea.codexEntryId)
+            .put("codexEntryName", tea.codexEntryName)
             .put("latestGbScore", tea.latestGbScore ?: JSONObject.NULL)
             .put("latestPersonalScore", tea.latestPersonalScore ?: JSONObject.NULL)
             .put("repurchaseIntent", tea.repurchaseIntent.name)
@@ -220,6 +231,17 @@ object SyncJsonMapper {
             coverDryRef = obj.optNullableString("coverDryRef"),
             coverLiquorRef = obj.optNullableString("coverLiquorRef"),
             coverLeafRef = obj.optNullableString("coverLeafRef"),
+            packagingPhotoRefs = jsonArrayToStrings(obj.optJSONArray("packagingPhotoRefs")),
+            ingredients = obj.optString("ingredients"),
+            productionLicense = obj.optString("productionLicense"),
+            manufacturer = obj.optString("manufacturer"),
+            manufacturerAddress = obj.optString("manufacturerAddress"),
+            rawMaterialDate = obj.optString("rawMaterialDate"),
+            productionDate = obj.optString("productionDate"),
+            shelfLife = obj.optString("shelfLife"),
+            storageCondition = obj.optString("storageCondition"),
+            codexEntryId = obj.optString("codexEntryId"),
+            codexEntryName = obj.optString("codexEntryName"),
             latestGbScore = obj.optNullableDouble("latestGbScore"),
             latestPersonalScore = obj.optNullableInt("latestPersonalScore"),
             repurchaseIntent = RepurchaseIntent.fromCode(obj.optString("repurchaseIntent")),

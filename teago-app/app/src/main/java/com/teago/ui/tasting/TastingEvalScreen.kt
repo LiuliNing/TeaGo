@@ -48,7 +48,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.teago.ui.components.FlavorWheelExplorerSheet
+import com.teago.ui.components.LightboxPhotoItem
 import com.teago.ui.components.TeaGoIcons
+import com.teago.ui.components.TeaImageLightboxDialog
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
@@ -63,8 +66,10 @@ fun TastingEvalRoute(
     val context = LocalContext.current
 
     var pendingSlot by remember { mutableStateOf<PhotoSlot?>(null) }
+    var previewSlot by remember { mutableStateOf<PhotoSlot?>(null) }
     var cameraTempUri by remember { mutableStateOf<Uri?>(null) }
     var showCustomTagDialog by remember { mutableStateOf(false) }
+    var showFlavorWheelSheet by remember { mutableStateOf(false) }
     var customTagDraft by remember { mutableStateOf("") }
 
     val cameraLauncher = rememberLauncherForActivityResult(
@@ -138,32 +143,21 @@ fun TastingEvalRoute(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "${state.category.label} · GB/T 23776 权数",
+                                text = "${state.gbEvalProfile.label} · GB/T 23776 权数",
                                 style = TeaGoTypographyTokens.MonoTabular.copy(fontWeight = FontWeight.Normal),
                                 fontSize = 11.sp,
                                 color = TeaGoColors.TextSecondary,
                             )
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Surface(color = TeaGoColors.PrimaryTint, shape = RoundedCornerShape(50)) {
-                            Text(
-                                text = "国标 ${String.format("%.1f", state.liveGbScore)}",
-                                style = TeaGoTypographyTokens.MonoTabular,
-                                fontSize = 11.sp,
-                                color = TeaGoColors.Primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            )
-                        }
-                        Surface(color = TeaGoColors.SecondaryTint, shape = RoundedCornerShape(50)) {
-                            Text(
-                                text = "喜爱 ${state.personalScore}",
-                                style = TeaGoTypographyTokens.MonoTabular,
-                                fontSize = 11.sp,
-                                color = TeaGoColors.Secondary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            )
-                        }
+                    Surface(color = TeaGoColors.PrimaryTint, shape = RoundedCornerShape(50)) {
+                        Text(
+                            text = "国标 ${String.format("%.1f", state.liveGbScore)}",
+                            style = TeaGoTypographyTokens.MonoTabular,
+                            fontSize = 11.sp,
+                            color = TeaGoColors.Primary,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        )
                     }
                 }
             }
@@ -174,7 +168,7 @@ fun TastingEvalRoute(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                 ) {
                     Button(
                         onClick = { viewModel.save(onBack) },
@@ -186,7 +180,7 @@ fun TastingEvalRoute(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .height(44.dp),
                     ) {
                         Icon(TeaGoIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.size(6.dp))
@@ -201,14 +195,15 @@ fun TastingEvalRoute(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             state.errorMessage?.let { err ->
                 Surface(color = TeaGoColors.ErrorContainer, shape = RoundedCornerShape(TeaGoRadii.Control)) {
-                    Text(err, fontSize = 12.sp, color = TeaGoColors.OnErrorContainer, modifier = Modifier.padding(12.dp))
+                    Text(err, fontSize = 12.sp, color = TeaGoColors.OnErrorContainer, modifier = Modifier.padding(10.dp))
                 }
             }
+            GbEvalSequenceBanner()
             PhotoCaptureRowCard(
                 state = state,
                 onCaptureCamera = { slot ->
@@ -223,32 +218,39 @@ fun TastingEvalRoute(
                     pendingSlot = slot
                     galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
-                onClearPhoto = viewModel::clearPhoto,
+                onPreviewPhoto = { slot -> previewSlot = slot },
             )
             BrewParamsCard(
                 state = state,
+                onSelectProfile = viewModel::selectGbEvalProfile,
                 onSelectVessel = viewModel::selectVessel,
                 onLeafGramsChange = viewModel::setLeafGrams,
                 onWaterTempChange = viewModel::setWaterTemp,
                 onVolumeChange = viewModel::setVolumeMl,
+                onApplyCodexBrew = viewModel::applyCodexBrewParams,
+                onApplyGbBrew = viewModel::applyGbBrewParams,
+                onSelectSteepStep = viewModel::selectSteepStep,
+                onToggleTimer = viewModel::toggleTimer,
+                onResetTimer = viewModel::resetTimer,
             )
             GbFactorsCard(
                 state = state,
                 onUpdateFactor = viewModel::updateFactorScore,
+                onToggleSensoryReference = viewModel::toggleSensoryReference,
+                onSelectRefTab = viewModel::selectRefTab,
             )
             PersonalSubjectiveCard(
                 state = state,
-                onPersonalScoreChange = viewModel::setPersonalScore,
                 onEnduranceSelect = viewModel::setEndurance,
                 onAftertasteSelect = viewModel::setAftertaste,
                 onCaffeineSelect = viewModel::setCaffeineLevel,
-                onRepurchaseSelect = viewModel::setRepurchaseIntent,
             )
             FlavorWheelCard(
                 state = state,
                 onSelectTab = viewModel::selectFlavorTab,
                 onToggleTag = viewModel::toggleTag,
                 onDoubleTapTag = viewModel::quickFillFlavorTag,
+                onOpenFlavorWheel = { showFlavorWheelSheet = true },
                 onOpenCustomTag = {
                     customTagDraft = ""
                     showCustomTagDialog = true
@@ -283,6 +285,93 @@ fun TastingEvalRoute(
                     Text("取消", color = TeaGoColors.TextSecondary)
                 }
             },
+        )
+    }
+
+    if (showFlavorWheelSheet) {
+        FlavorWheelExplorerSheet(
+            selectedTags = state.selectedTags,
+            customPool = state.customFlavorPool,
+            onToggleTag = viewModel::toggleTag,
+            onDoubleTapTag = viewModel::quickFillFlavorTag,
+            onAddCustomTag = viewModel::addCustomTag,
+            onRemoveCustomFromPool = viewModel::removeCustomFlavorFromPool,
+            onDismiss = { showFlavorWheelSheet = false },
+        )
+    }
+
+    previewSlot?.let { targetSlot ->
+        val slotPhotos = buildList {
+            state.dryPhotoRef?.let { add(PhotoSlot.DRY to LightboxPhotoItem(it, "干茶")) }
+            state.liquorPhotoRef?.let { add(PhotoSlot.LIQUOR to LightboxPhotoItem(it, "汤色")) }
+            state.leafPhotoRef?.let { add(PhotoSlot.LEAF to LightboxPhotoItem(it, "叶底")) }
+        }
+        if (slotPhotos.isNotEmpty()) {
+            val initIdx = slotPhotos.indexOfFirst { it.first == targetSlot }.coerceAtLeast(0)
+            TeaImageLightboxDialog(
+                photos = slotPhotos.map { it.second },
+                initialIndex = initIdx,
+                onDismiss = { previewSlot = null },
+                bottomActions = { item ->
+                    val currentSlot = slotPhotos.firstOrNull { it.second == item }?.first ?: targetSlot
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LightboxActionPill(
+                            text = "重拍",
+                            containerColor = Color.Black.copy(alpha = 0.68f),
+                            onClick = {
+                                previewSlot = null
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                    launchCameraForSlot(currentSlot)
+                                } else {
+                                    pendingSlot = currentSlot
+                                    camPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            },
+                        )
+                        LightboxActionPill(
+                            text = "换相册",
+                            containerColor = Color.Black.copy(alpha = 0.68f),
+                            onClick = {
+                                previewSlot = null
+                                pendingSlot = currentSlot
+                                galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                        )
+                        LightboxActionPill(
+                            text = "删除",
+                            containerColor = TeaGoColors.Error.copy(alpha = 0.9f),
+                            onClick = {
+                                viewModel.clearPhoto(currentSlot)
+                                if (slotPhotos.size <= 1) {
+                                    previewSlot = null
+                                }
+                            },
+                        )
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LightboxActionPill(
+    text: String,
+    containerColor: Color,
+    onClick: () -> Unit,
+) {
+    Surface(
+        color = containerColor,
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+        onClick = onClick,
+    ) {
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
         )
     }
 }

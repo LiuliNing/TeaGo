@@ -51,12 +51,14 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.teago.data.ai.TeaAiSettings
+import com.teago.data.codex.CodexTeaEntry
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaDictionaries
 import com.teago.domain.TeaStatus
-import com.teago.ui.components.TeaAiSettingsDialog
+import com.teago.ui.codex.CodexPickerDialog
+import com.teago.ui.components.LightboxPhotoItem
 import com.teago.ui.components.TeaGoIcons
+import com.teago.ui.components.TeaImageLightboxDialog
 import com.teago.ui.theme.TeaGoCategoryPalette
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
@@ -66,15 +68,16 @@ import java.io.File
 @Composable
 fun TeaCardFormRoute(
     viewModel: TeaCardFormViewModel,
+    allCodexTeas: List<CodexTeaEntry>,
     onBack: () -> Unit,
     onSaved: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val aiSettings by viewModel.aiSettings.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    var showAiDialog by remember { mutableStateOf(false) }
     var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var previewPhotoIndex by remember { mutableStateOf<Int?>(null) }
+    var showCodexPicker by remember { mutableStateOf(false) }
 
     val cameraLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture(),
@@ -107,7 +110,6 @@ fun TeaCardFormRoute(
 
     TeaCardFormScreen(
         state = state,
-        aiSettings = aiSettings,
         onBack = onBack,
         onCapturePackaging = {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
@@ -119,9 +121,9 @@ fun TeaCardFormRoute(
         onPickPackagingGallery = {
             galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         },
-        onRemovePackagingUri = viewModel::removePackagingPhoto,
-        onRecognizePackaging = { viewModel.recognizePackaging { showAiDialog = true } },
-        onOpenAiSettings = { showAiDialog = true },
+        onPreviewPackaging = { idx -> previewPhotoIndex = idx },
+        onRemovePackagingRef = viewModel::removePackagingPhoto,
+        onRecognizePackaging = viewModel::recognizePackaging,
         onStatusChange = viewModel::setStatus,
         onNameChange = viewModel::setName,
         onCategoryChange = viewModel::setCategory,
@@ -133,18 +135,48 @@ fun TeaCardFormRoute(
         onPriceChange = viewModel::setPurchasePrice,
         onNetWeightChange = viewModel::setNetWeight,
         onRemainingWeightChange = viewModel::setRemainingWeight,
+        onToggleDetail = viewModel::toggleDetailExpanded,
+        onIngredientsChange = viewModel::setIngredients,
+        onProductionLicenseChange = viewModel::setProductionLicense,
+        onManufacturerChange = viewModel::setManufacturer,
+        onManufacturerAddressChange = viewModel::setManufacturerAddress,
+        onRawMaterialDateChange = viewModel::setRawMaterialDate,
+        onProductionDateChange = viewModel::setProductionDate,
+        onShelfLifeChange = viewModel::setShelfLife,
+        onStorageConditionChange = viewModel::setStorageCondition,
+        onBindCodex = viewModel::bindCodex,
+        onOpenCodexPicker = { showCodexPicker = true },
         onSave = { viewModel.save(onSaved) },
     )
 
-    if (showAiDialog) {
-        TeaAiSettingsDialog(
-            currentSettings = aiSettings,
-            onDismiss = { showAiDialog = false },
-            onSave = { url, key, model ->
-                viewModel.saveAiSettings(url, key, model)
-                showAiDialog = false
+    if (showCodexPicker) {
+        CodexPickerDialog(
+            allTeas = allCodexTeas,
+            currentBoundId = state.codexEntryId,
+            initialQuery = state.name.take(4),
+            onDismiss = { showCodexPicker = false },
+            onSelect = { entry ->
+                viewModel.bindCodex(entry)
+                showCodexPicker = false
+            },
+            onUnbind = {
+                viewModel.unbindCodex()
+                showCodexPicker = false
             },
         )
+    }
+
+    previewPhotoIndex?.let { idx ->
+        val photos = state.packagingPhotoRefs.mapIndexed { i, ref ->
+            LightboxPhotoItem(mediaRef = ref, label = "包装图 ${i + 1}")
+        }
+        if (photos.isNotEmpty()) {
+            TeaImageLightboxDialog(
+                photos = photos,
+                initialIndex = idx,
+                onDismiss = { previewPhotoIndex = null },
+            )
+        }
     }
 }
 
@@ -152,13 +184,12 @@ fun TeaCardFormRoute(
 @Composable
 fun TeaCardFormScreen(
     state: TeaCardFormUiState,
-    aiSettings: TeaAiSettings,
     onBack: () -> Unit,
     onCapturePackaging: () -> Unit,
     onPickPackagingGallery: () -> Unit,
-    onRemovePackagingUri: (Uri) -> Unit,
+    onPreviewPackaging: (Int) -> Unit,
+    onRemovePackagingRef: (String) -> Unit,
     onRecognizePackaging: () -> Unit,
-    onOpenAiSettings: () -> Unit,
     onStatusChange: (TeaStatus) -> Unit,
     onNameChange: (String) -> Unit,
     onCategoryChange: (TeaCategory) -> Unit,
@@ -170,6 +201,17 @@ fun TeaCardFormScreen(
     onPriceChange: (String) -> Unit,
     onNetWeightChange: (String) -> Unit,
     onRemainingWeightChange: (String) -> Unit,
+    onToggleDetail: () -> Unit,
+    onIngredientsChange: (String) -> Unit,
+    onProductionLicenseChange: (String) -> Unit,
+    onManufacturerChange: (String) -> Unit,
+    onManufacturerAddressChange: (String) -> Unit,
+    onRawMaterialDateChange: (String) -> Unit,
+    onProductionDateChange: (String) -> Unit,
+    onShelfLifeChange: (String) -> Unit,
+    onStorageConditionChange: (String) -> Unit,
+    onBindCodex: (CodexTeaEntry) -> Unit,
+    onOpenCodexPicker: () -> Unit,
     onSave: () -> Unit,
 ) {
     Scaffold(
@@ -210,7 +252,7 @@ fun TeaCardFormScreen(
                 ) {
                     Button(
                         onClick = onSave,
-                        enabled = !state.isSaving,
+                        enabled = !state.isSaving && !state.isImportingPhoto,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = TeaGoColors.PrimaryContainer,
                             contentColor = Color.White,
@@ -237,16 +279,16 @@ fun TeaCardFormScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             PackagingOcrCard(
-                uris = state.packagingUris,
+                mediaRefs = state.packagingPhotoRefs,
+                isImportingPhoto = state.isImportingPhoto,
                 isRecognizing = state.isRecognizing,
-                isAiConfigured = aiSettings.isConfigured,
                 statusMessage = state.aiStatusMessage,
                 errorMessage = state.aiErrorMessage,
                 onCaptureCamera = onCapturePackaging,
                 onPickGallery = onPickPackagingGallery,
-                onRemoveUri = onRemovePackagingUri,
+                onPreviewPhoto = onPreviewPackaging,
+                onRemoveMediaRef = onRemovePackagingRef,
                 onRecognize = onRecognizePackaging,
-                onOpenAiSettings = onOpenAiSettings,
             )
 
             // 5 档状态分段控件
@@ -335,13 +377,61 @@ fun TeaCardFormScreen(
                     FormTextField("产地", state.origin, onOriginChange, "如：福建武夷山", Modifier.weight(1f))
                 }
                 FormTextField("采摘 / 生产年份", state.harvestYearText, onYearChange, "2025", keyboardType = KeyboardType.Number)
+                // 图鉴品种快捷绑定条
+                Surface(
+                    color = TeaGoColors.PrimaryTint.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(TeaGoRadii.Control),
+                    border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.25f)),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onOpenCodexPicker)
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = when {
+                                    state.codexEntryName.isNotBlank() -> "已关联图鉴：${state.codexEntryName}"
+                                    state.suggestedCodex != null -> "推荐关联图鉴：${state.suggestedCodex.name}"
+                                    else -> "关联《中国茶图鉴》品种（可选）"
+                                },
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TeaGoColors.Primary,
+                            )
+                            Text(
+                                text = "绑定后详情页自动展示推荐冲泡参数，评茶可对照感官标准",
+                                fontSize = 10.sp,
+                                color = TeaGoColors.TextSecondary,
+                            )
+                        }
+                        if (state.codexEntryName.isBlank() && state.suggestedCodex != null) {
+                            Text(
+                                text = "一键绑定",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TeaGoColors.PrimaryContainer,
+                                modifier = Modifier.clickable { onBindCodex(state.suggestedCodex) },
+                            )
+                        } else {
+                            Text(
+                                text = if (state.codexEntryName.isNotBlank()) "更换" else "选择 →",
+                                fontSize = 11.sp,
+                                color = TeaGoColors.PrimaryContainer,
+                            )
+                        }
+                    }
+                }
             }
 
             // Card 02: 执行标准与等级
             FormSectionCard(title = "执行标准与等级", number = "02", accent = TeaGoColors.PrimaryContainer) {
                 Text("常用国标快选", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextSecondary)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    state.orderedStandardPresets.take(6).forEach { preset ->
+                    state.orderedStandardPresets.take(10).forEach { preset ->
                         val active = state.standardCode == preset.code
                         Surface(
                             color = if (active) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceLow,
@@ -415,6 +505,20 @@ fun TeaCardFormScreen(
                     }
                 }
             }
+
+            // Card 04: 可折叠包装详细标签（图 2 全部 8 项）
+            PackagingDetailSectionCard(
+                state = state,
+                onToggleExpand = onToggleDetail,
+                onIngredientsChange = onIngredientsChange,
+                onProductionLicenseChange = onProductionLicenseChange,
+                onManufacturerChange = onManufacturerChange,
+                onManufacturerAddressChange = onManufacturerAddressChange,
+                onRawMaterialDateChange = onRawMaterialDateChange,
+                onProductionDateChange = onProductionDateChange,
+                onShelfLifeChange = onShelfLifeChange,
+                onStorageConditionChange = onStorageConditionChange,
+            )
         }
     }
 }

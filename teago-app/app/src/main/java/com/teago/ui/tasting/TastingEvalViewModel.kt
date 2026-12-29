@@ -4,19 +4,31 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.teago.data.ai.TeaAiKnowledgeStore
+import com.teago.data.ai.TeaAiQuickCard
+import com.teago.data.codex.CodexTeaEntry
+import com.teago.data.codex.TeaCodexMatcher
+import com.teago.data.codex.TeaCodexRepository
+import com.teago.data.prefs.TeaCustomFlavorsStore
 import com.teago.data.repository.TeaRepository
 import com.teago.domain.AftertasteLevel
 import com.teago.domain.BrewVessel
 import com.teago.domain.CaffeineLevel
 import com.teago.domain.EnduranceLevel
+import com.teago.domain.GbBrewProtocol
 import com.teago.domain.GbCategoryWeights
+import com.teago.domain.GbEvalProfile
 import com.teago.domain.GbFactorScores
+import com.teago.domain.GbProductStandardSpec
 import com.teago.domain.GbScoringEngine
+import com.teago.domain.GbStandardsCatalog
 import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TastingSession
 import com.teago.domain.TeaCategory
 import com.teago.platform.TeaPhotoEncoder
 import java.time.OffsetDateTime
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +44,7 @@ data class TastingEvalUiState(
     val editingSessionId: String? = null,
     val teaName: String = "",
     val category: TeaCategory = TeaCategory.OOLONG,
+    val gbEvalProfile: GbEvalProfile = GbEvalProfile.OOLONG,
     val vessel: BrewVessel = BrewVessel.GAIWAN,
     val leafGramsText: String = "7",
     val waterTempText: String = "100",
@@ -44,6 +57,7 @@ data class TastingEvalUiState(
     val repurchaseIntent: RepurchaseIntent = RepurchaseIntent.MUST_BUY,
     val activeFlavorTabIdx: Int = 0,
     val selectedTags: List<String> = emptyList(),
+    val customFlavorPool: List<String> = emptyList(),
     val notes: String = "",
     val dryPhotoRef: String? = null,
     val liquorPhotoRef: String? = null,
@@ -51,12 +65,24 @@ data class TastingEvalUiState(
     val isImportingPhoto: Boolean = false,
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
+    val linkedCodex: CodexTeaEntry? = null,
+    val isSensoryRefExpanded: Boolean = false,
+    val refTabIndex: Int = 0,
+    val brewPresetTip: String? = null,
+    val currentSteepIndex: Int = 0,
+    val timerRemainingSec: Int = 120,
+    val isTimerRunning: Boolean = false,
+    val timerFinished: Boolean = false,
+    val matchedProductStandard: GbProductStandardSpec? = null,
 ) {
     val weights: GbCategoryWeights
-        get() = GbScoringEngine.weightsFor(category)
+        get() = GbScoringEngine.weightsFor(gbEvalProfile)
 
     val liveGbScore: Double
-        get() = GbScoringEngine.calculateWeightedScore(category, factorScores)
+        get() = GbScoringEngine.calculateWeightedScore(gbEvalProfile, factorScores)
+
+    val brewProtocol: GbBrewProtocol
+        get() = GbStandardsCatalog.brewProtocolFor(gbEvalProfile)
 
     val capturedCount: Int
         get() = listOfNotNull(dryPhotoRef, liquorPhotoRef, leafPhotoRef).size
@@ -66,24 +92,76 @@ data class TastingEvalUiState(
 class TastingEvalViewModel(
     private val repository: TeaRepository,
     private val photoEncoder: TeaPhotoEncoder,
+    private val codexRepository: TeaCodexRepository,
+    private val customFlavorsStore: TeaCustomFlavorsStore,
     private val teaId: String,
     sessionId: String?,
+    applyCodexOnOpen: Boolean = false,
+    private val aiKnowledgeStore: TeaAiKnowledgeStore? = null,
+    applyAiPresetOnOpen: Boolean = false,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(TastingEvalUiState(teaId = teaId, editingSessionId = sessionId))
+    private val _uiState = MutableStateFlow(
+        TastingEvalUiState(
+            teaId = teaId,
+            editingSessionId = sessionId,
+            customFlavorPool = customFlavorsStore.customTags.value,
+        ),
+    )
     val uiState: StateFlow<TastingEvalUiState> = _uiState.asStateFlow()
 
     private var existingTastedAt: String? = null
+    private var timerJob: Job? = null
 
     init {
         viewModelScope.launch {
+            customFlavorsStore.customTags.collect { pool ->
+                _uiState.update { it.copy(customFlavorPool = pool) }
+            }
+        }
+        viewModelScope.launch {
             val tea = repository.getTeaById(teaId)
             val sess = sessionId?.let { repository.getTastingById(it) }
+            val matchedCodex = tea?.let { TeaCodexMatcher.resolveForTea(it, codexRepository.allTeas) }
+            val inferredProfile = if (tea != null) {
+                GbScoringEngine.inferProfile(
+                    category = tea.category,
+                    teaName = tea.name,
+                    codexGroup = matchedCodex?.group.orEmpty(),
+                    codexSubCategory = matchedCodex?.subCategory.orEmpty(),
+                )
+            } else {
+                GbEvalProfile.OOLONG
+            }
+            val matchedStandard = tea?.let {
+                GbStandardsCatalog.findMatchingProductStandard(
+                    standardCode = it.standardCode,
+                    teaName = it.name,
+                    codexName = matchedCodex?.name.orEmpty(),
+                )
+            }
+
             _uiState.update { state ->
+                val resolvedProfile = sess?.gbEvalProfile ?: inferredProfile
+                val protocol = GbStandardsCatalog.brewProtocolFor(resolvedProfile)
+                val initDuration = protocol.steps.firstOrNull()?.durationSec ?: 120
                 var next = if (tea != null) {
-                    state.copy(teaName = tea.name, category = tea.category)
+                    state.copy(
+                        teaName = tea.name,
+                        category = tea.category,
+                        gbEvalProfile = resolvedProfile,
+                        repurchaseIntent = tea.repurchaseIntent,
+                        linkedCodex = matchedCodex,
+                        matchedProductStandard = matchedStandard,
+                        currentSteepIndex = 0,
+                        timerRemainingSec = initDuration,
+                    )
                 } else {
-                    state
+                    state.copy(
+                        gbEvalProfile = resolvedProfile,
+                        currentSteepIndex = 0,
+                        timerRemainingSec = initDuration,
+                    )
                 }
                 if (sess != null) {
                     existingTastedAt = sess.tastedAt
@@ -104,10 +182,177 @@ class TastingEvalViewModel(
                         liquorPhotoRef = sess.liquorPhotoRef,
                         leafPhotoRef = sess.leafPhotoRef,
                     )
+                } else if (applyAiPresetOnOpen) {
+                    val aiCard = aiKnowledgeStore?.load(teaId)?.quickCard
+                    if (aiCard != null) {
+                        next = applyAiBrewToState(next, aiCard)
+                    } else if (matchedCodex != null) {
+                        next = applyCodexBrewToState(next, matchedCodex)
+                    }
+                } else if (applyCodexOnOpen && matchedCodex != null) {
+                    next = applyCodexBrewToState(next, matchedCodex)
                 }
                 next
             }
         }
+    }
+
+    /** 切换国标审评形态，实时重算五因子权数并重置倒计时至新方案第 1 泡时长。 */
+    fun selectGbEvalProfile(profile: GbEvalProfile) {
+        stopTimerJob()
+        val protocol = GbStandardsCatalog.brewProtocolFor(profile)
+        val firstDuration = protocol.steps.firstOrNull()?.durationSec ?: 120
+        _uiState.update {
+            it.copy(
+                gbEvalProfile = profile,
+                currentSteepIndex = 0,
+                timerRemainingSec = firstDuration,
+                isTimerRunning = false,
+                timerFinished = false,
+            )
+        }
+    }
+
+    /** 一键套用 GB/T 23776-2018 对应审评形态的标准器具与投茶参数，并复位计时器。 */
+    fun applyGbBrewParams() {
+        stopTimerJob()
+        _uiState.update { cur ->
+            val protocol = cur.brewProtocol
+            val stepIdx = cur.currentSteepIndex.coerceIn(0, protocol.steps.lastIndex)
+            val duration = protocol.steps[stepIdx].durationSec
+            cur.copy(
+                vessel = protocol.vessel,
+                leafGramsText = fmtNum(protocol.grams),
+                waterTempText = protocol.waterTempC.toString(),
+                volumeMlText = protocol.volumeMl.toString(),
+                brewPresetTip = "${protocol.methodName}：${protocol.evalSequenceTip}",
+                currentSteepIndex = stepIdx,
+                timerRemainingSec = duration,
+                isTimerRunning = false,
+                timerFinished = false,
+            )
+        }
+    }
+
+    fun selectSteepStep(index: Int) {
+        stopTimerJob()
+        _uiState.update { cur ->
+            val steps = cur.brewProtocol.steps
+            val safeIdx = index.coerceIn(0, steps.lastIndex)
+            cur.copy(
+                currentSteepIndex = safeIdx,
+                timerRemainingSec = steps[safeIdx].durationSec,
+                isTimerRunning = false,
+                timerFinished = false,
+            )
+        }
+    }
+
+    fun toggleTimer() {
+        val current = _uiState.value
+        if (current.isTimerRunning) {
+            stopTimerJob()
+            _uiState.update { it.copy(isTimerRunning = false) }
+            return
+        }
+        val startSec = if (current.timerRemainingSec <= 0) {
+            val steps = current.brewProtocol.steps
+            steps[current.currentSteepIndex.coerceIn(0, steps.lastIndex)].durationSec
+        } else {
+            current.timerRemainingSec
+        }
+        _uiState.update {
+            it.copy(
+                timerRemainingSec = startSec,
+                isTimerRunning = true,
+                timerFinished = false,
+            )
+        }
+        timerJob?.cancel()
+        timerJob = viewModelScope.launch {
+            while (true) {
+                delay(1_000L)
+                var reachedZero = false
+                _uiState.update { st ->
+                    if (!st.isTimerRunning) {
+                        st
+                    } else if (st.timerRemainingSec <= 1) {
+                        reachedZero = true
+                        st.copy(
+                            timerRemainingSec = 0,
+                            isTimerRunning = false,
+                            timerFinished = true,
+                        )
+                    } else {
+                        st.copy(timerRemainingSec = st.timerRemainingSec - 1)
+                    }
+                }
+                if (reachedZero) break
+            }
+        }
+    }
+
+    fun resetTimer() {
+        stopTimerJob()
+        _uiState.update { cur ->
+            val steps = cur.brewProtocol.steps
+            val safeIdx = cur.currentSteepIndex.coerceIn(0, steps.lastIndex)
+            cur.copy(
+                timerRemainingSec = steps[safeIdx].durationSec,
+                isTimerRunning = false,
+                timerFinished = false,
+            )
+        }
+    }
+
+    private fun stopTimerJob() {
+        timerJob?.cancel()
+        timerJob = null
+    }
+
+    fun applyCodexBrewParams() {
+        val codex = _uiState.value.linkedCodex ?: return
+        _uiState.update { applyCodexBrewToState(it, codex) }
+    }
+
+    fun toggleSensoryReference() {
+        _uiState.update { it.copy(isSensoryRefExpanded = !it.isSensoryRefExpanded) }
+    }
+
+    fun selectRefTab(idx: Int) {
+        _uiState.update { it.copy(refTabIndex = idx.coerceIn(0, 1)) }
+    }
+
+    private fun applyAiBrewToState(cur: TastingEvalUiState, card: TeaAiQuickCard): TastingEvalUiState {
+        val vessel = card.vesselHint
+        val grams = card.leafGrams ?: vessel.defaultGrams
+        val tempC = card.waterTempC ?: vessel.defaultTempC
+        val tipBody = card.brewTip.ifBlank {
+            listOf(card.dosageText, card.firstSteepText).filter { it.isNotBlank() }.joinToString(" · ")
+        }
+        return cur.copy(
+            vessel = vessel,
+            leafGramsText = fmtNum(grams),
+            waterTempText = tempC.toString(),
+            volumeMlText = vessel.defaultVolumeMl.toString(),
+            brewPresetTip = tipBody.takeIf { it.isNotBlank() }?.let { "AI 推荐：$it" },
+        )
+    }
+
+    private fun applyCodexBrewToState(cur: TastingEvalUiState, codex: CodexTeaEntry): TastingEvalUiState {
+        val vessel = codex.brew.vesselHint
+        val tempC = codex.brew.tempC ?: vessel.defaultTempC
+        val tipParts = listOfNotNull(
+            codex.brew.dosage.takeIf { it.isNotBlank() }?.let { "投茶：$it" },
+            codex.brew.firstSteepText.takeIf { it.isNotBlank() }?.let { "首泡：$it" },
+        ).joinToString(" · ")
+        return cur.copy(
+            vessel = vessel,
+            leafGramsText = fmtNum(vessel.defaultGrams),
+            waterTempText = tempC.toString(),
+            volumeMlText = vessel.defaultVolumeMl.toString(),
+            brewPresetTip = tipParts.ifBlank { null },
+        )
     }
 
     fun selectVessel(vessel: BrewVessel) {
@@ -151,10 +396,16 @@ class TastingEvalViewModel(
     }
 
     fun addCustomTag(tag: String) {
-        val clean = tag.trim()
-        if (clean.isEmpty()) return
+        val added = customFlavorsStore.add(tag) ?: return
         _uiState.update { state ->
-            if (clean in state.selectedTags) state else state.copy(selectedTags = state.selectedTags + clean)
+            if (added in state.selectedTags) state else state.copy(selectedTags = state.selectedTags + added)
+        }
+    }
+
+    fun removeCustomFlavorFromPool(tag: String) {
+        customFlavorsStore.remove(tag)
+        _uiState.update { state ->
+            state.copy(selectedTags = state.selectedTags - tag)
         }
     }
 
@@ -201,6 +452,7 @@ class TastingEvalViewModel(
     }
 
     fun save(onSaved: () -> Unit) {
+        stopTimerJob()
         val s = _uiState.value
         val now = OffsetDateTime.now().toString()
         val session = TastingSession(
@@ -224,8 +476,9 @@ class TastingEvalViewModel(
             liquorPhotoRef = s.liquorPhotoRef,
             leafPhotoRef = s.leafPhotoRef,
             updatedAt = now,
+            gbEvalProfile = s.gbEvalProfile,
         )
-        _uiState.update { it.copy(isSaving = true) }
+        _uiState.update { it.copy(isSaving = true, isTimerRunning = false) }
         viewModelScope.launch {
             repository.saveTastingSession(session)
             _uiState.update { it.copy(isSaving = false) }
@@ -254,12 +507,27 @@ class TastingEvalViewModel(
         fun factory(
             repository: TeaRepository,
             photoEncoder: TeaPhotoEncoder,
+            codexRepository: TeaCodexRepository,
+            customFlavorsStore: TeaCustomFlavorsStore,
             teaId: String,
             sessionId: String?,
+            applyCodexOnOpen: Boolean = false,
+            aiKnowledgeStore: TeaAiKnowledgeStore? = null,
+            applyAiPresetOnOpen: Boolean = false,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                TastingEvalViewModel(repository, photoEncoder, teaId, sessionId) as T
+                TastingEvalViewModel(
+                    repository = repository,
+                    photoEncoder = photoEncoder,
+                    codexRepository = codexRepository,
+                    customFlavorsStore = customFlavorsStore,
+                    teaId = teaId,
+                    sessionId = sessionId,
+                    applyCodexOnOpen = applyCodexOnOpen,
+                    aiKnowledgeStore = aiKnowledgeStore,
+                    applyAiPresetOnOpen = applyAiPresetOnOpen,
+                ) as T
         }
     }
 }

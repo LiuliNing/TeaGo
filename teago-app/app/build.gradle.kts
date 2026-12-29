@@ -40,11 +40,11 @@ android {
         applicationId = "com.teago"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 5
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "BUILD_DATE", "\"2026-12-28\"")
+        buildConfigField("String", "BUILD_DATE", "\"2026-12-29\"")
         buildConfigField("String", "VISION_BASE_URL", "\"${visionBaseUrl.replace("\"", "\\\"")}\"")
         buildConfigField("String", "VISION_API_KEY", "\"${visionApiKey.replace("\"", "\\\"")}\"")
         buildConfigField("String", "VISION_MODEL", "\"${visionModel.replace("\"", "\\\"")}\"")

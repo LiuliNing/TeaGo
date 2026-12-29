@@ -118,8 +118,8 @@ fun QuickTastingTabScreen(
         }
 
         LazyColumn(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             items(tastings, key = { it.sessionId }) { sess ->
@@ -132,7 +132,7 @@ fun QuickTastingTabScreen(
                         .fillMaxWidth()
                         .clickable { onOpenTeaDetail(tea.teaId) },
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Column(modifier = Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -154,13 +154,13 @@ fun QuickTastingTabScreen(
                             )
                         }
                         Text(
-                            text = "国标 ${String.format("%.1f", sess.gbWeightedScore)} · 喜爱 ${sess.personalScore} · ${sess.vessel.label} · ${sess.repurchaseIntent.label}",
+                            text = "国标 ${String.format("%.1f", sess.gbWeightedScore)} · ${sess.vessel.label} · ${sess.endurance.label} · ${sess.aftertaste.label}",
                             style = TeaGoTypographyTokens.MonoTabular,
                             fontSize = 11.sp,
                             color = TeaGoColors.PrimaryContainer,
                         )
                         if (sess.notes.isNotBlank()) {
-                            Text(sess.notes, fontSize = 12.sp, color = TeaGoColors.TextSecondary)
+                            Text(sess.notes, fontSize = 11.sp, color = TeaGoColors.TextSecondary, lineHeight = 15.sp)
                         }
                     }
                 }

@@ -43,6 +43,28 @@ data class TeaItemEntity(
     val coverLiquorRef: String?,
     @ColumnInfo(name = "cover_leaf_ref")
     val coverLeafRef: String?,
+    @ColumnInfo(name = "packaging_photos_json", defaultValue = "[]")
+    val packagingPhotosJson: String = "[]",
+    @ColumnInfo(name = "ingredients", defaultValue = "")
+    val ingredients: String = "",
+    @ColumnInfo(name = "production_license", defaultValue = "")
+    val productionLicense: String = "",
+    @ColumnInfo(name = "manufacturer", defaultValue = "")
+    val manufacturer: String = "",
+    @ColumnInfo(name = "manufacturer_address", defaultValue = "")
+    val manufacturerAddress: String = "",
+    @ColumnInfo(name = "raw_material_date", defaultValue = "")
+    val rawMaterialDate: String = "",
+    @ColumnInfo(name = "production_date", defaultValue = "")
+    val productionDate: String = "",
+    @ColumnInfo(name = "shelf_life", defaultValue = "")
+    val shelfLife: String = "",
+    @ColumnInfo(name = "storage_condition", defaultValue = "")
+    val storageCondition: String = "",
+    @ColumnInfo(name = "codex_entry_id", defaultValue = "")
+    val codexEntryId: String = "",
+    @ColumnInfo(name = "codex_entry_name", defaultValue = "")
+    val codexEntryName: String = "",
     @ColumnInfo(name = "latest_gb_score")
     val latestGbScore: Double?,
     @ColumnInfo(name = "latest_personal_score")
@@ -124,6 +146,8 @@ data class TastingSessionEntity(
     val leafPhotoRef: String?,
     @ColumnInfo(name = "updated_at")
     val updatedAt: String,
+    @ColumnInfo(name = "gb_eval_profile", defaultValue = "")
+    val gbEvalProfile: String = "",
 )
 
 /**

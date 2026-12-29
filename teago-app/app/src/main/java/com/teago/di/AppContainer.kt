@@ -1,9 +1,14 @@
 package com.teago.di
 
 import android.content.Context
+import com.teago.data.ai.TeaAiAdvisorService
+import com.teago.data.ai.TeaAiKnowledgeStore
 import com.teago.data.ai.TeaAiSettingsStore
 import com.teago.data.ai.TeaPackagingVisionService
+import com.teago.data.codex.TeaCodexRepository
 import com.teago.data.local.TeaGoDatabase
+import com.teago.data.prefs.TeaCustomFlavorsStore
+import com.teago.data.prefs.TeaPreferenceColorsStore
 import com.teago.data.repository.TeaRepository
 import com.teago.data.sync.TeaGoLanSyncClient
 import com.teago.platform.TeaPhotoEncoder
@@ -20,4 +25,10 @@ class AppContainer(context: Context) {
     val aiSettingsStore: TeaAiSettingsStore = TeaAiSettingsStore(appContext)
     val packagingVisionService: TeaPackagingVisionService =
         TeaPackagingVisionService(appContext, aiSettingsStore)
+    val teaAiKnowledgeStore: TeaAiKnowledgeStore = TeaAiKnowledgeStore(appContext)
+    val teaAiAdvisorService: TeaAiAdvisorService =
+        TeaAiAdvisorService(appContext, aiSettingsStore)
+    val preferenceColorsStore: TeaPreferenceColorsStore = TeaPreferenceColorsStore(appContext)
+    val customFlavorsStore: TeaCustomFlavorsStore = TeaCustomFlavorsStore(appContext)
+    val codexRepository: TeaCodexRepository = TeaCodexRepository(appContext)
 }

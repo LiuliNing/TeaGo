@@ -1,0 +1,408 @@
+{
+  "schemaVersion": 1,
+  "edition": "builtin",
+  "sourceBook": "中国茶图鉴（内置客观精简库）",
+  "teas": [
+    {
+      "id": "codex_builtin_longjing",
+      "name": "西湖龙井",
+      "group": "绿茶",
+      "subCategory": "扁形绿茶",
+      "teaCategory": "GREEN",
+      "origin": "浙江省杭州市西湖区",
+      "intro": "中国十大名茶之首，素以色翠、香郁、味甘、形美“四绝”著称。",
+      "sensory": {
+        "shape": "扁平光滑，挺直尖削，大小匀整",
+        "color": "嫩绿光润，糙米色",
+        "liquorColor": "嫩绿明亮，清澈",
+        "aroma": "清高嫩爽，豆香或栗香显",
+        "taste": "鲜醇甘爽，回味清甜",
+        "infusedLeaf": "嫩绿成朵，芽叶肥厚"
+      },
+      "brew": {
+        "dosage": "主泡器的1/5（约3~4g）",
+        "tempText": "80~85℃",
+        "tempC": 85,
+        "firstSteepText": "第一泡约30~45秒",
+        "vesselHint": "EVAL_CUP"
+      },
+      "guide": {
+        "identify": "扁平光滑挺直，糙米色泽润，无白毫。",
+        "brew": "玻璃杯或瓷盖碗低水温80~85℃下投或中投法，避免闷泡烫熟嫩芽。",
+        "taste": "清雅豆香入汤，滋味鲜甜爽口。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    },
+    {
+      "id": "codex_builtin_biluochun",
+      "name": "洞庭碧螺春",
+      "group": "绿茶",
+      "subCategory": "卷曲形绿茶",
+      "teaCategory": "GREEN",
+      "origin": "江苏省苏州市吴中区太湖洞庭山",
+      "intro": "传统名绿茶，茶树与果树间作，形成独特的花果芬芳。",
+      "sensory": {
+        "shape": "条索纤细，卷曲成螺",
+        "color": "银绿隐翠，满身披毫",
+        "liquorColor": "清澈碧绿，毫浑",
+        "aroma": "馥郁清鲜，带天然花果香",
+        "taste": "鲜爽甘甜，柔和顺滑",
+        "infusedLeaf": "幼嫩成朵，嫩绿明亮"
+      },
+      "brew": {
+        "dosage": "主泡器的1/5（约3g）",
+        "tempText": "80℃",
+        "tempC": 80,
+        "firstSteepText": "第一泡约20~30秒",
+        "vesselHint": "MUG"
+      },
+      "guide": {
+        "identify": "螺形细嫩、白毫显露、茶身沉重。",
+        "brew": "推荐上投法，80℃温水先注杯再撒茶，徐徐舒展沉底。",
+        "taste": "花果清香扑鼻，茶汤甘甜细腻。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    },
+    {
+      "id": "codex_builtin_baihao_yinzhen",
+      "name": "白毫银针",
+      "group": "白茶",
+      "subCategory": "单芽白茶",
+      "teaCategory": "WHITE",
+      "origin": "福建省福鼎市、政和县",
+      "intro": "白茶极品，全以肥壮单芽不炒不揉萎凋制成，素有“茶中美女”之称。",
+      "sensory": {
+        "shape": "挺直如针，芽头肥壮",
+        "color": "满披白毫，色白如银",
+        "liquorColor": "浅杏黄或清澈橙黄",
+        "aroma": "毫香清鲜，微带清甜花香",
+        "taste": "清甜鲜醇，毫汤稠滑",
+        "infusedLeaf": "肥壮软亮，芽心隐绿"
+      },
+      "brew": {
+        "dosage": "主泡器的1/4（约4~5g）",
+        "tempText": "90~95℃",
+        "tempC": 90,
+        "firstSteepText": "第一泡约30~45秒",
+        "vesselHint": "GAIWAN"
+      },
+      "guide": {
+        "identify": "单芽饱满匀整，银白绒毛密布，无枝无叶。",
+        "brew": "瓷盖碗90~95℃沿壁注水，忌沸水直冲芽心。",
+        "taste": "毫香清晰，汤水清甜绵滑，越往后越醇。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    },
+    {
+      "id": "codex_builtin_baimudan",
+      "name": "白牡丹",
+      "group": "白茶",
+      "subCategory": "一芽一二叶白茶",
+      "teaCategory": "WHITE",
+      "origin": "福建省福鼎市、政和县",
+      "intro": "采摘一芽一二叶萎凋干燥而成，叶态自然如花朵般舒展。",
+      "sensory": {
+        "shape": "二叶抱心，叶张肥嫩波纹",
+        "color": "灰绿或暗绿，叶背遍布银毫",
+        "liquorColor": "杏黄清亮，陈茶呈橙黄",
+        "aroma": "花香毫香兼备，爽朗清雅",
+        "taste": "醇厚鲜甜，汤感饱满",
+        "infusedLeaf": "叶张完整柔软，绿白相间"
+      },
+      "brew": {
+        "dosage": "主泡器的1/4（约5g）",
+        "tempText": "95℃",
+        "tempC": 95,
+        "firstSteepText": "第一泡约15~25秒",
+        "vesselHint": "GAIWAN"
+      },
+      "guide": {
+        "identify": "正反面分明“绿叶夹银毫”，新茶清绿，陈茶转黄褐。",
+        "brew": "新白牡丹90~95℃快出，老白牡丹100℃可闷泡或煮饮。",
+        "taste": "花香清甜与果胶稠度并重，回甘持久。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    },
+    {
+      "id": "codex_builtin_junshan_yinzhen",
+      "name": "君山银针",
+      "group": "黄茶",
+      "subCategory": "黄芽茶",
+      "teaCategory": "YELLOW",
+      "origin": "湖南省岳阳市洞庭湖君山岛",
+      "intro": "中国经典黄芽茶，因“闷黄”工艺而得汤黄、叶黄、滋味甘醇。",
+      "sensory": {
+        "shape": "芽头肥壮紧实，挺直匀齐",
+        "color": "金黄披白毫，油润",
+        "liquorColor": "杏黄澄亮",
+        "aroma": "清纯嫩甜，微带玉米香",
+        "taste": "甘醇爽口，鲜而厚",
+        "infusedLeaf": "嫩黄肥厚匀亮"
+      },
+      "brew": {
+        "dosage": "主泡器的1/5（约3~4g）",
+        "tempText": "85~90℃",
+        "tempC": 88,
+        "firstSteepText": "第一泡约45秒",
+        "vesselHint": "EVAL_CUP"
+      },
+      "guide": {
+        "identify": "全芽头金黄泛光，白毫细密。",
+        "brew": "玻璃杯85~90℃冲泡可见芽头“三起三落”奇观。",
+        "taste": "清甜无苦涩，汤质细腻温润。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    },
+    {
+      "id": "codex_builtin_dahongpao",
+      "name": "大红袍",
+      "group": "乌龙茶",
+      "subCategory": "闽北乌龙",
+      "teaCategory": "OOLONG",
+      "origin": "福建省武夷山九龙窠",
+      "intro": "武夷岩茶“四大名丛”之首，兼具绿茶清香与红茶甘醇，岩韵显著。",
+      "sensory": {
+        "shape": "条索紧结壮实，蜻蜓头",
+        "color": "乌褐鲜润，宝色明显",
+        "liquorColor": "橙红清澈",
+        "aroma": "高扬馥郁，兰花兼焙火香",
+        "taste": "甘泽清醇，岩骨花香，回甘久",
+        "infusedLeaf": "软亮肥厚，边红中绿"
+      },
+      "brew": {
+        "dosage": "主泡器的1/4（约7~8g）",
+        "tempText": "100℃",
+        "tempC": 100,
+        "firstSteepText": "第一泡即泡即出汤",
+        "vesselHint": "GAIWAN"
+      },
+      "guide": {
+        "identify": "乌褐带青蒂，足火焙香内敛不焦。",
+        "brew": "100℃沸水高冲低斟，白瓷盖碗快出汤。",
+        "taste": "前泡高香馥郁，中后段岩韵厚实顺滑。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    },
+    {
+      "id": "codex_builtin_wuyi_shuixian",
+      "name": "武夷水仙",
+      "group": "乌龙茶",
+      "subCategory": "闽北乌龙",
+      "teaCategory": "OOLONG",
+      "origin": "福建省武夷山市",
+      "intro": "武夷岩茶当家传统名丛，“醇不过水仙”，尤以老枞枞味闻名。",
+      "sensory": {
+        "shape": "条索壮结肥硕，较粗大",
+        "color": "乌黑润泽，有砂绿起霜",
+        "liquorColor": "深橙黄清澈透亮",
+        "aroma": "兰花幽香，老枞带木质苔藓香",
+        "taste": "醇厚滑润，顺喉水路细",
+        "infusedLeaf": "叶片肥厚软亮，红边显"
+      },
+      "brew": {
+        "dosage": "主泡器的1/4（约7~8g）",
+        "tempText": "100℃",
+        "tempC": 100,
+        "firstSteepText": "第一泡即泡即出汤",
+        "vesselHint": "GAIWAN"
+      },
+      "guide": {
+        "identify": "枝叶粗壮肥大，叶片软润油亮。",
+        "brew": "100℃沸水高冲，前五泡快进快出，七泡后微坐杯。",
+        "taste": "汤感极其醇滑，兰香与老枞木质韵交融。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    },
+    {
+      "id": "codex_builtin_tieguanyin",
+      "name": "安溪铁观音",
+      "group": "乌龙茶",
+      "subCategory": "闽南乌龙",
+      "teaCategory": "OOLONG",
+      "origin": "福建省泉州市安溪县",
+      "intro": "颗粒状半球形乌龙代表，以“七泡有余香”与音韵兰香闻名。",
+      "sensory": {
+        "shape": "紧结重实，卷曲如蜻蜓头蝌蚪尾",
+        "color": "砂绿油润或乌润（浓香型）",
+        "liquorColor": "金黄或橙黄明亮",
+        "aroma": "高长鲜爽兰花香",
+        "taste": "醇厚甘鲜，回甘生津快",
+        "infusedLeaf": "肥厚柔软，绿腹红镶边"
+      },
+      "brew": {
+        "dosage": "主泡器的1/5（约7g）",
+        "tempText": "100℃",
+        "tempC": 100,
+        "firstSteepText": "第一泡约15~20秒（温润泡后）",
+        "vesselHint": "GAIWAN"
+      },
+      "guide": {
+        "identify": "颗粒饱满重实沉手，砂绿显润。",
+        "brew": "100℃沸水盖碗冲泡，首泡待茶叶初展即可出汤。",
+        "taste": "音韵幽雅，入口甜润，喉韵回甘长。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    },
+    {
+      "id": "codex_builtin_dianhong",
+      "name": "滇红功夫茶",
+      "group": "红茶",
+      "subCategory": "大叶工夫红茶",
+      "teaCategory": "BLACK",
+      "origin": "云南省临沧市凤庆县等地",
+      "intro": "采用云南大叶种鲜叶制成，金毫特显、香浓味厚。",
+      "sensory": {
+        "shape": "条索肥硕紧结，金毫满披",
+        "color": "乌黑润泽间金黄毫尖",
+        "liquorColor": "红艳明亮带金圈",
+        "aroma": "花果蜜香高锐持久",
+        "taste": "浓强鲜爽，甜醇饱满",
+        "infusedLeaf": "红匀柔软，富有弹性"
+      },
+      "brew": {
+        "dosage": "主泡器的1/5（约4~5g）",
+        "tempText": "90~95℃",
+        "tempC": 92,
+        "firstSteepText": "第一泡约5~10秒",
+        "vesselHint": "GAIWAN"
+      },
+      "guide": {
+        "identify": "条索大、金毫显、香甜浓郁。",
+        "brew": "90~95℃温水低斟快出，过沸易出酸涩。",
+        "taste": "焦糖蜜甜感显著，汤厚顺口。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    },
+    {
+      "id": "codex_builtin_zhengshan_xiaozhong",
+      "name": "正山小种",
+      "group": "红茶",
+      "subCategory": "小种红茶",
+      "teaCategory": "BLACK",
+      "origin": "福建省武夷山市桐木关",
+      "intro": "世界红茶鼻祖，传统工艺带松烟桂圆汤韵，无烟工艺则凸显花果蜜香。",
+      "sensory": {
+        "shape": "条索肥壮紧结，无过多金毫",
+        "color": "乌黑油润",
+        "liquorColor": "深红明亮，金圈明显",
+        "aroma": "纯正松烟香或天然花果蜜香",
+        "taste": "醇厚甘爽，桂圆汤甜韵",
+        "infusedLeaf": "古铜红匀亮"
+      },
+      "brew": {
+        "dosage": "主泡器的1/5（约5g）",
+        "tempText": "95℃",
+        "tempC": 95,
+        "firstSteepText": "第一泡约5~10秒",
+        "vesselHint": "GAIWAN"
+      },
+      "guide": {
+        "identify": "条索乌黑不求多毫，汤带独特桂圆甜。",
+        "brew": "瓷盖碗95℃冲泡，前三泡快出防苦涩。",
+        "taste": "入口温顺细腻，甘润回甜。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    },
+    {
+      "id": "codex_builtin_banzhang",
+      "name": "班章茶",
+      "group": "普洱茶",
+      "subCategory": "普洱生茶",
+      "teaCategory": "DARK",
+      "origin": "云南省西双版纳傣族自治州勐海县",
+      "intro": "普洱茶中的王者，茶气刚烈霸道，苦涩化甘极快，体感强烈。",
+      "sensory": {
+        "shape": "条索粗壮肥厚",
+        "color": "墨绿油亮，白毫显著",
+        "liquorColor": "金黄或橙黄油亮浓厚",
+        "aroma": "兰香蜜韵，霸道高沉",
+        "taste": "浓酽厚重，苦尽甘来迅猛悠长",
+        "infusedLeaf": "肥壮柔韧厚实，毫毛明显"
+      },
+      "brew": {
+        "dosage": "主泡器的1/5~1/4（约7~8g）",
+        "tempText": "95℃",
+        "tempC": 95,
+        "firstSteepText": "第一泡10~15秒",
+        "vesselHint": "ZISHA"
+      },
+      "guide": {
+        "identify": "芽叶粗壮、叶梗宽厚、茸毛显。",
+        "brew": "紫砂壶或盖碗95~100℃冲泡，洗茶后前数泡快出。",
+        "taste": "茶气足、回甘生津猛烈，两颊生风。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    },
+    {
+      "id": "codex_builtin_puer_shucha",
+      "name": "云南普洱熟茶（勐海味）",
+      "group": "普洱茶",
+      "subCategory": "普洱熟茶",
+      "teaCategory": "DARK",
+      "origin": "云南省临沧、西双版纳勐海等地",
+      "intro": "以云南大叶种晒青毛茶渥堆发酵而成，汤色红浓明亮，温润养胃。",
+      "sensory": {
+        "shape": "饼面或条索紧结匀整，金毫显",
+        "color": "红褐或猪肝色油润",
+        "liquorColor": "红浓明亮，宝石红",
+        "aroma": "陈香、枣香或木质荷香纯正",
+        "taste": "醇厚滑润，甜稠细腻无堆味",
+        "infusedLeaf": "红褐柔软有弹性"
+      },
+      "brew": {
+        "dosage": "主泡器的1/5~1/4（约7~8g）",
+        "tempText": "100℃",
+        "tempC": 100,
+        "firstSteepText": "温润洗茶2次后约10秒出汤",
+        "vesselHint": "ZISHA"
+      },
+      "guide": {
+        "identify": "优质熟茶无酸馊水腥堆味，叶底棕褐不碳化。",
+        "brew": "100℃沸水紫砂壶或盖碗闷润洗茶后快出，陈茶耐泡十余道。",
+        "taste": "米汤般顺滑甘甜，温润暖胃。"
+      },
+      "loreTitle": "",
+      "loreText": "",
+      "imageAsset": ""
+    }
+  ],
+  "guides": [
+    {
+      "id": "guide_builtin_tea_categories",
+      "section": "中国茶基本知识",
+      "subSection": "茶的分类",
+      "title": "六大茶类工艺速览（GB/T 30766）",
+      "summary": "依据加工工艺与发酵程度，中国茶叶可分为绿、白、黄、青（乌龙）、红、黑六大基本茶类。",
+      "paragraphs": [
+        "绿茶为不发酵茶（杀青→揉捻→干燥），保留鲜叶绿素与鲜爽茶多酚。",
+        "白茶为微发酵茶（萎凋→干燥），不炒不揉，满披白毫，滋味清甜。",
+        "黄茶为轻发酵茶，在杀青干燥间增加“闷黄”工序，汤黄叶黄。",
+        "乌龙茶（青茶）为半发酵茶（做青摇青→炒青揉捻烘焙），形成“绿叶红镶边”与馥郁花果香。",
+        "红茶为全发酵茶（萎凋→揉捻→发酵→干燥），茶多酚氧化为茶黄素与茶红素，红汤红叶。",
+        "黑茶与普洱熟茶为后发酵茶，经微生物渥堆转化，越陈越香醇。"
+      ]
+    }
+  ]
+}

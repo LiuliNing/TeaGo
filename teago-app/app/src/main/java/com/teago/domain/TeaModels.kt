@@ -124,7 +124,11 @@ data class GbCategoryWeights(
 data class TeaCostSummary(
     val pricePerGram: Double,
     val pricePerBrew: Double,
-)
+) {
+    /** 折算 500g（一斤）参考价。 */
+    val pricePerJin: Double
+        get() = pricePerGram * 500.0
+}
 
 /** 茶品主卡领域模型，主键 teaId 跨端不可变。 */
 data class TeaItem(
@@ -143,6 +147,17 @@ data class TeaItem(
     val coverDryRef: String? = null,
     val coverLiquorRef: String? = null,
     val coverLeafRef: String? = null,
+    val packagingPhotoRefs: List<String> = emptyList(),
+    val ingredients: String = "",
+    val productionLicense: String = "",
+    val manufacturer: String = "",
+    val manufacturerAddress: String = "",
+    val rawMaterialDate: String = "",
+    val productionDate: String = "",
+    val shelfLife: String = "",
+    val storageCondition: String = "",
+    val codexEntryId: String = "",
+    val codexEntryName: String = "",
     val latestGbScore: Double? = null,
     val latestPersonalScore: Int? = null,
     val repurchaseIntent: RepurchaseIntent = RepurchaseIntent.UNDECIDED,
@@ -150,7 +165,20 @@ data class TeaItem(
     val createdAt: String,
     val updatedAt: String,
     val isDeleted: Boolean = false,
-)
+) {
+    /** 是否包含任意一项包装详细标签字段。 */
+    val hasPackagingDetails: Boolean
+        get() = listOf(
+            ingredients,
+            productionLicense,
+            manufacturer,
+            manufacturerAddress,
+            rawMaterialDate,
+            productionDate,
+            shelfLife,
+            storageCondition,
+        ).any { it.isNotBlank() }
+}
 
 /** 单次品饮评测记录领域模型（支持一茶多评）。 */
 data class TastingSession(
@@ -174,4 +202,5 @@ data class TastingSession(
     val liquorPhotoRef: String?,
     val leafPhotoRef: String?,
     val updatedAt: String,
+    val gbEvalProfile: GbEvalProfile? = null,
 )

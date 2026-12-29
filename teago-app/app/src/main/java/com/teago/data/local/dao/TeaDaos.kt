@@ -4,12 +4,18 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import com.teago.data.local.entity.MediaAssetEntity
 import com.teago.data.local.entity.TastingSessionEntity
 import com.teago.data.local.entity.TeaItemEntity
 import kotlinx.coroutines.flow.Flow
 
-/** 茶品主表 DAO。 */
+/**
+ * 茶品主表 DAO。
+ * 严格使用 `@Upsert`（生成 INSERT ... ON CONFLICT DO UPDATE），
+ * 严禁在带外键 `ON DELETE CASCADE` 子表的父表上使用 `OnConflictStrategy.REPLACE`，
+ * 否则 SQLite 先删后插会触发级联清空已保存的品饮评测记录。
+ */
 @Dao
 interface TeaItemDao {
     @Query("SELECT * FROM tea_items WHERE is_deleted = 0 ORDER BY updated_at DESC")
@@ -24,17 +30,20 @@ interface TeaItemDao {
     @Query("SELECT * FROM tea_items ORDER BY updated_at DESC")
     suspend fun getAllForSync(): List<TeaItemEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(item: TeaItemEntity)
 
     @Query("UPDATE tea_items SET status = :status, updated_at = :updatedAt WHERE tea_id = :teaId")
     suspend fun updateStatus(teaId: String, status: String, updatedAt: String)
 
+    @Query("UPDATE tea_items SET repurchase_intent = :intent, updated_at = :updatedAt WHERE tea_id = :teaId")
+    suspend fun updateRepurchaseIntent(teaId: String, intent: String, updatedAt: String)
+
     @Query("UPDATE tea_items SET is_deleted = 1, updated_at = :updatedAt WHERE tea_id = :teaId")
     suspend fun softDelete(teaId: String, updatedAt: String)
 }
 
-/** 品饮评测记录 DAO。 */
+/** 品饮评测记录 DAO（使用 `@Upsert` 原地更新或插入）。 */
 @Dao
 interface TastingSessionDao {
     @Query("SELECT * FROM tasting_sessions WHERE tea_id = :teaId ORDER BY tasted_at DESC")
@@ -49,7 +58,7 @@ interface TastingSessionDao {
     @Query("SELECT * FROM tasting_sessions WHERE session_id = :sessionId LIMIT 1")
     suspend fun getById(sessionId: String): TastingSessionEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsert(session: TastingSessionEntity)
 
     @Query("DELETE FROM tasting_sessions WHERE session_id = :sessionId")
