@@ -8,18 +8,18 @@
 |---|---|---|
 | 应用入口 / DI 容器 | `MainActivity.kt` / `TeaGoApplication.kt` / `di/AppContainer.kt` | `MainActivity`, `TeaGoApplication`, `AppContainer` |
 | 主题与设计令牌 | `ui/theme/TeaGoTheme.kt` / `ui/theme/TeaGoTokens.kt` | `TeaGoTheme`, `TeaGoColors`, `TeaGoCategoryPalette` |
-| 图标与通用组件 | `ui/components/TeaGoIcons.kt`, `TeaCommonComponents.kt`, `TeaAiSettingsDialog.kt`, `TeaGoCircleSlider.kt` | `TeaGoIcons`, `TeaAiSettingsDialog`, `TeaGoCircleSlider`, `TeaMediaImage` |
+| 图标与通用组件 | `ui/components/TeaGoIcons.kt`, `TeaCommonComponents.kt`, `TeaAiSettingsDialog.kt`, `TeaGoCircleSlider.kt`, `TeaImageLightboxDialog.kt`, `TeaQuadPhotoCollage.kt`, `TeaFlavorComponents.kt` | `TeaGoIcons`, `TeaAiSettingsDialog`, `TeaGoCircleSlider`, `TeaMediaImage`, `TeaImageLightboxDialog`, `TeaQuadPhotoCollage`, `InteractiveFlavorWheelCanvas`, `FlavorWheelExplorerSheet` |
 | 主导航壳 / 三栏底栏 | `ui/navigation/TeaGoNavHost.kt` | `TeaGoNavHost`, `TeaGoBottomTab`, `TeaGoRoute` |
 | 01 茶柜首页 | `ui/cabinet/TeaCabinetViewModel.kt`, `TeaCabinetScreen.kt`, `TeaCabinetCards.kt` | `TeaCabinetRoute`, `TeaCabinetViewModel`, `TeaCabinetListCard`, `TeaCabinetGridCard` |
-| 02 茶品详情页 | `ui/detail/TeaDetailViewModel.kt`, `TeaDetailScreen.kt`, `TeaDetailComponents.kt` | `TeaDetailRoute`, `TeaDetailViewModel`, `TeaDetailHeroCarousel` |
+| 02 茶品详情页 | `ui/detail/TeaDetailViewModel.kt`, `TeaDetailScreen.kt`, `TeaDetailComponents.kt`, `TeaDetailAiComponents.kt` | `TeaDetailRoute`, `TeaDetailViewModel`, `TeaDetailHeroCarousel`, `TeaAiQuickCardSection`, `TeaAiChatBottomSheet` |
 | 03 国标与主观评茶页 | `ui/tasting/TastingEvalViewModel.kt`, `TastingEvalScreen.kt`, `TastingEvalSections.kt`, `TastingEvalSubjectiveCard.kt` | `TastingEvalRoute`, `TastingEvalViewModel`, `GbFactorsCard`, `PersonalSubjectiveCard`, `FlavorWheelCard` |
 | 04 新建/编辑茶卡页 | `ui/form/TeaCardFormViewModel.kt`, `TeaCardFormScreen.kt`, `TeaCardFormComponents.kt` | `TeaCardFormRoute`, `TeaCardFormViewModel`, `TeaCardFormScreen` |
-| 底栏 Tab 2 & 3 | `ui/journal/QuickTastingTabScreen.kt`, `ui/codex/TeaCodexScreen.kt` | `QuickTastingTabScreen`, `TeaCodexScreen` |
+| 底栏 Tab 2 & 3 | `ui/journal/QuickTastingTabScreen.kt`, `ui/codex/TeaCodexScreen.kt`, `TeaCodexSections.kt`, `TeaCodexDetailScreen.kt`, `CodexPickerDialog.kt` | `QuickTastingTabScreen`, `TeaCodexScreen`, `CodexGbStandardsTabContent`, `TeaCodexDetailScreen`, `CodexPickerDialog` |
 | 05 微信风格扫码与同步 | `ui/sync/TeaGoQrScannerScreen.kt`, `TeaGoSyncSheet.kt`, `TeaGoSyncViewModel.kt`, `platform/QrCodeAnalyzer.kt` | `TeaGoQrScannerRoute`, `TeaGoSyncSheet`, `TeaGoSyncViewModel`, `QrCodeAnalyzer` |
 | 拍照压缩与媒体管理 | `platform/TeaPhotoEncoder.kt` | `TeaPhotoEncoder` |
-| 领域规则与内置词库 | `domain/TeaModels.kt`, `GbScoringEngine.kt`, `TeaCostCalculator.kt`, `TeaDictionaries.kt` | `GbScoringEngine`, `TeaCostCalculator`, `TeaDictionaries` |
+| 领域规则与内置词库 | `domain/TeaModels.kt`, `GbScoringEngine.kt`, `GbStandardsCatalog.kt`, `TeaCostCalculator.kt`, `TeaDictionaries.kt` | `GbScoringEngine`, `GbEvalProfile`, `GbStandardsCatalog`, `TeaCostCalculator`, `TeaDictionaries` |
 | Room 持久化与仓库 | `data/local/TeaGoDatabase.kt`, `dao/TeaDaos.kt`, `entity/TeaEntities.kt`, `data/repository/TeaRepository.kt` | `TeaGoDatabase`, `TeaRepository`, `TeaItemEntity`, `TastingSessionEntity`, `MediaAssetEntity` |
-| 局域网与 AI 识图服务 | `data/sync/TeaGoLanSyncClient.kt`, `SyncDtos.kt`, `data/ai/TeaAiSettingsStore.kt`, `TeaPackagingVisionService.kt` | `TeaGoLanSyncClient`, `TeaAiSettingsStore`, `TeaPackagingVisionService` |
+| 局域网与 AI 服务 | `data/sync/TeaGoLanSyncClient.kt`, `SyncDtos.kt`, `data/ai/TeaAiSettingsStore.kt`, `TeaPackagingVisionService.kt`, `TeaAiAdvisorService.kt`, `TeaAiKnowledgeStore.kt`, `data/prefs/TeaPreferenceColorsStore.kt`, `TeaCustomFlavorsStore.kt`, `data/codex/*` | `TeaGoLanSyncClient`, `TeaAiSettingsStore`, `TeaPackagingVisionService`, `TeaAiAdvisorService`, `TeaAiKnowledgeStore`, `TeaPreferenceColorsStore`, `TeaCustomFlavorsStore`, `TeaCodexRepository`, `TeaCodexMatcher` |
 
 ## 二、Obsidian 桌面端插件（`teago-ob-plugin/src/`）
 
