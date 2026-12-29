@@ -12,6 +12,7 @@
 
 <p>
   <a href="https://github.com/LiuliNing/TeaGo/releases/latest"><img src="https://img.shields.io/github/v/release/LiuliNing/TeaGo?color=2F664E&label=Release&style=flat-square" alt="Latest Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-134E37?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="https://liulining.github.io/TeaGo/"><img src="https://img.shields.io/badge/Website-Interactive%20Demo-4E9A78?style=flat-square" alt="Website" /></a>
   <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%2B)-2F664E?style=flat-square" alt="Android 10+" />
   <img src="https://img.shields.io/badge/Standard-GB%2FT%2023776--2018-626C65?style=flat-square" alt="GB/T 23776-2018" />
@@ -107,3 +108,7 @@ TeaGo/
 | **Obsidian 插件（可选）** | TypeScript · 按需局域网 HTTP · 分区渲染 | `1.0.0` (`minAppVersion: 1.9.0`) | [teago-ob-plugin/README.md](teago-ob-plugin/README.md) |
 | **同步协议契约** | 双端二维码、9 个 REST 端点与覆盖语义 | `v1` | [v0.1-sync-contract.md](docs/contracts/v0.1-sync-contract.md) |
 | **文档中心 & 路线图** | PRD、架构、UI 规范、待办清单与更新日志 | `1.0.3` | [docs/README.md](docs/README.md) · [CHANGELOG](docs/CHANGELOG.md) · [TODOLIST](docs/TODOLIST.md) |
+
+## 📜 开源协议与安全反馈
+
+本项目基于 [GNU GPL-3.0](LICENSE) 开源；若发现安全漏洞，请勿公开提交 Issue，请按 [SECURITY.md](SECURITY.md) 中的私密通道上报。

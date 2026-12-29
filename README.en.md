@@ -12,6 +12,7 @@
 
 <p>
   <a href="https://github.com/LiuliNing/TeaGo/releases/latest"><img src="https://img.shields.io/github/v/release/LiuliNing/TeaGo?color=2F664E&label=Release&style=flat-square" alt="Latest Release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-134E37?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="https://liulining.github.io/TeaGo/"><img src="https://img.shields.io/badge/Website-Interactive%20Demo-4E9A78?style=flat-square" alt="Website" /></a>
   <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%2B)-2F664E?style=flat-square" alt="Android 10+" />
   <img src="https://img.shields.io/badge/Standard-GB%2FT%2023776--2018-626C65?style=flat-square" alt="GB/T 23776-2018" />
@@ -106,3 +107,7 @@ TeaGo/
 | **Obsidian Plugin (Optional)** | TypeScript · Ephemeral HTTP · Zoned Markdown | `1.0.0` (`minAppVersion: 1.9.0`) | [teago-ob-plugin/README.md](teago-ob-plugin/README.md) |
 | **Sync Contract** | QR payloads, 9 REST endpoints & merge semantics | `v1` | [v0.1-sync-contract.md](docs/contracts/v0.1-sync-contract.md) |
 | **Docs & Roadmap** | PRD, architecture, UI tokens, TODOs & changelog | `1.0.3` | [docs/README.md](docs/README.md) · [CHANGELOG](docs/CHANGELOG.md) · [TODOLIST](docs/TODOLIST.md) |
+
+## 📜 License & Security
+
+TeaGo is licensed under the [GNU GPL-3.0](LICENSE). Please report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
