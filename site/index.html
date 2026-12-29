@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TeaGo — 个人茶叶感官审评与 Obsidian 知识沉淀系统</title>
+  <meta name="description" content="宣纸青瓷离线评茶 App + Obsidian 桌面端零后端局域网扫码同步系统，依据国标 GB/T 23776-2018 审评并沉淀至个人知识库。" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <img src="favicon.svg" alt="TeaGo Logo" />
+        <span>TeaGo</span>
+        <span class="brand-tag mono" id="nav-version-pill">v1.0.2</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features" data-i18n="nav_features">核心特性</a>
+        <a href="#preview" data-i18n="nav_preview">界面预览</a>
+        <a href="#sync" data-i18n="nav_sync">零后端同步</a>
+        <a href="#download" data-i18n="nav_download">下载安装</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="lang-toggle" type="button" aria-label="Switch Language">EN</button>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle Theme">🌙</button>
+        <a class="icon-btn" href="https://github.com/LiuliNing/TeaGo" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span data-i18n="hero_eyebrow">宣纸青瓷美学 · 国标 GB/T 23776-2018 · 零后端同步</span>
+          </div>
+          <h1 data-i18n="hero_title">随手拍茶评茶，<br />扫码沉淀至你的 Obsidian</h1>
+          <p class="hero-lead" data-i18n="hero_lead">
+            无需云服务器与账号绑定。在茶桌前用手机完成 AI 识图建卡、11 类国标手风琴点选打分与风味轮记录，局域网一扫直达个人 Obsidian 茶库永久留存。
+          </p>
+          <div class="hero-cta-row">
+            <a class="btn btn-primary" id="hero-download-btn" href="https://github.com/LiuliNing/TeaGo/releases/latest" target="_blank" rel="noopener noreferrer">
+              <span data-i18n="hero_cta_download">下载 Android APK</span>
+              <span class="release-pill-meta" id="hero-release-badge">latest</span>
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/LiuliNing/TeaGo/releases" target="_blank" rel="noopener noreferrer" data-i18n="hero_cta_releases">全部版本 Releases</a>
+            <a class="btn btn-secondary" href="https://github.com/LiuliNing/TeaGo/blob/main/README.md" target="_blank" rel="noopener noreferrer" data-i18n="hero_cta_docs">项目文档</a>
+          </div>
+          <div class="tea-palette-strip" aria-label="Six Tea Categories">
+            <span class="tea-pill"><span class="tea-dot" style="background:#3B7A57"></span><span data-i18n="tea_green">绿茶</span></span>
+            <span class="tea-pill"><span class="tea-dot" style="background:#6A7B76"></span><span data-i18n="tea_white">白茶</span></span>
+            <span class="tea-pill"><span class="tea-dot" style="background:#B5892A"></span><span data-i18n="tea_yellow">黄茶</span></span>
+            <span class="tea-pill"><span class="tea-dot" style="background:#B85D2A"></span><span data-i18n="tea_oolong">乌龙茶</span></span>
+            <span class="tea-pill"><span class="tea-dot" style="background:#9E342D"></span><span data-i18n="tea_black">红茶</span></span>
+            <span class="tea-pill"><span class="tea-dot" style="background:#5C4338"></span><span data-i18n="tea_dark">黑茶</span></span>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="phone-frame">
+            <div class="phone-screen">
+              <img id="hero-phone-img" src="assets/screenshots/01-cabinet.png" alt="TeaGo Android Preview" />
+            </div>
+            <div class="floating-badge top-right">
+              <span class="badge-label" data-i18n="badge_gb_label">GB/T 23776 客观分</span>
+              <span class="badge-val-celadon mono">89.5 · 甲档</span>
+            </div>
+            <div class="floating-badge bottom-left">
+              <span class="badge-label" data-i18n="badge_sync_label">零后端直连</span>
+              <span class="badge-val-amber" data-i18n="badge_sync_val">Obsidian 分区托管</span>
+            </div>
+          </div>
+          <div class="hero-dots" id="hero-dots">
+            <button class="dot-btn active" type="button" data-idx="0" aria-label="Screen 1"></button>
+            <button class="dot-btn" type="button" data-idx="1" aria-label="Screen 2"></button>
+            <button class="dot-btn" type="button" data-idx="2" aria-label="Screen 3"></button>
+            <button class="dot-btn" type="button" data-idx="3" aria-label="Screen 4"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker" data-i18n="feat_kicker">Capabilities</div>
+          <h2 data-i18n="feat_title">专为品茶人与 Obsidian 知识库打磨的每一处细节</h2>
+          <p data-i18n="feat_sub">将严谨茶叶国标、轻量化 AI 识图与本地优先哲学融合在一套「宣纸青瓷」体验之中。</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card span-2">
+            <div class="bento-icon">🏛️</div>
+            <h3 data-i18n="f1_title">国标 GB/T 23776-2018 全 11 类选项式审评</h3>
+            <p data-i18n="f1_desc">覆盖绿、工夫红、红碎、乌龙、黑散、紧压、白、黄、花、袋泡与粉茶 11 种国标审评形态，内置对应茶水比与分泡倒计时器。五因子采用手风琴 4 档基线 + 特征/缺陷标签点选自动算分，并保留 ±1 分微调与历史旧分零漂移回显。</p>
+            <div class="chip-row">
+              <span class="mini-chip mono">11 Profiles</span>
+              <span class="mini-chip" data-i18n="f1_c2">4 档基线 + 加减分标签</span>
+              <span class="mini-chip" data-i18n="f1_c3">内置审评倒计时</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon amber">⚡</div>
+            <h3 data-i18n="f2_title">桌面长按 · 拍照录入 &amp; 快速识茶</h3>
+            <p data-i18n="f2_desc">长按桌面图标直达相机：「拍照录入」自动识图填 16 项档案；「快速识茶」支持包装/干茶/茶汤通用识图、联动图鉴与多轮追问，阅后即焚或一键收入茶柜。</p>
+            <div class="chip-row">
+              <span class="mini-chip" data-i18n="f2_c1">App Shortcuts</span>
+              <span class="mini-chip" data-i18n="f2_c2">阅后即焚</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">🎡</div>
+            <h3 data-i18n="f3_title">128 词双态风味轮 &amp; 32 份国标库</h3>
+            <p data-i18n="f3_desc">8 大色彩风味家族 128 词，支持 8 扇区交互风味轮与双击直填短评；离线内置 32 份茶叶国标与《中国茶图鉴》自动匹配。</p>
+            <div class="chip-row">
+              <span class="mini-chip mono">GB/T 14487</span>
+              <span class="mini-chip" data-i18n="f3_c2">一茶一键匹配图鉴</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon amber">🎨</div>
+            <h3 data-i18n="f4_title">双轨评分与四宫格茶柜</h3>
+            <p data-i18n="f4_desc">客观国标分与个人三级喜爱色标严格解耦，首页支持 2×2 固定四宫格拼图、克价/斤价核算与自定义喜爱调色板。</p>
+            <div class="chip-row">
+              <span class="mini-chip" data-i18n="f4_c1">克价/斤价实时算</span>
+              <span class="mini-chip" data-i18n="f4_c2">三色喜爱标</span>
+            </div>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-icon">📡</div>
+            <h3 data-i18n="f5_title">微信风局域网零后端同步</h3>
+            <p data-i18n="f5_desc">桌面端按需启停 HTTP 服务，手机 CameraX 扫码并发探测、WebP + SHA-256 去重秒传，还支持扫码将桌面库完整恢复回手机。</p>
+            <div class="chip-row">
+              <span class="mini-chip mono">media:&lt;sha256&gt;</span>
+              <span class="mini-chip" data-i18n="f5_c2">双向可恢复</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-2">
+            <div class="bento-icon amber">🛡️</div>
+            <h3 data-i18n="f6_title">Obsidian 分区所有权保护（Zoned Ownership）</h3>
+            <p data-i18n="f6_desc">以不可变 tea_id 映射每一篇笔记，无论如何重命名或移动文件都不丢失关联。同步时仅更新 Frontmatter 托管字段与 TEAGO:AUTO 区块，你在自动区外写的品茶随笔、[[双链]] 与外部评测剪藏永远原封不动。</p>
+            <div class="chip-row">
+              <span class="mini-chip mono">tea_id</span>
+              <span class="mini-chip mono">TEAGO:AUTO</span>
+              <span class="mini-chip mono">Tea-Cabinet.base</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="preview">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker" data-i18n="prev_kicker">Interface Showcase</div>
+          <h2 data-i18n="prev_title">宣纸与青瓷之间的克制美学</h2>
+          <p data-i18n="prev_sub">高留白、1dp 细线卡片与等宽数字排版，让注意力回到茶叶本身。</p>
+        </div>
+
+        <div class="gallery-wrap">
+          <div class="gallery-tabs" id="gallery-tabs">
+            <button class="gallery-tab active" type="button" data-idx="0">
+              <div class="gallery-tab-title">
+                <span data-i18n="g1_title">01 · 茶柜首页</span>
+                <span class="mono">Cabinet</span>
+              </div>
+              <div class="gallery-tab-desc" data-i18n="g1_desc">2×2 固定四宫格拼图（包装/干茶/汤色/茶底），双层状态与茶类筛选，列表/网格视图切换与三色喜爱标直选。</div>
+            </button>
+            <button class="gallery-tab" type="button" data-idx="1">
+              <div class="gallery-tab-title">
+                <span data-i18n="g2_title">02 · 茶品详情</span>
+                <span class="mono">Detail</span>
+              </div>
+              <div class="gallery-tab-desc" data-i18n="g2_desc">四态图轮播、单克/斤价成本卡、图鉴与 AI 速查卡、多轮 AI 问茶抽屉、五因子评语摘要与完整品饮时间线。</div>
+            </button>
+            <button class="gallery-tab" type="button" data-idx="2">
+              <div class="gallery-tab-title">
+                <span data-i18n="g3_title">03 · 国标与主观评茶</span>
+                <span class="mono">Tasting</span>
+              </div>
+              <div class="gallery-tab-desc" data-i18n="g3_desc">11 类国标审评形态切换、内置泡次倒计时、五因子手风琴选项自动打分、耐泡/回甘口感与 128 词双态风味轮。</div>
+            </button>
+            <button class="gallery-tab" type="button" data-idx="3">
+              <div class="gallery-tab-title">
+                <span data-i18n="g4_title">04 · 新建与拍包装茶卡</span>
+                <span class="mono">Form &amp; OCR</span>
+              </div>
+              <div class="gallery-tab-desc" data-i18n="g4_desc">正反面拍照压缩留档，AI 一次抽取 16 项国标/SC/配料/日期档案并保留手填内容，支持桌面长按直达。</div>
+            </button>
+            <p class="gallery-note" data-i18n="prev_note">提示：当前展示为早期 Stitch 原型参考图，实际 App 已迭代至手风琴选项评分与四宫格拼图；点击左侧标签或使用键盘 ← → 方向键切换预览。</p>
+          </div>
+
+          <div class="hero-visual">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <img id="gallery-phone-img" src="assets/screenshots/01-cabinet.png" alt="TeaGo Screen Showcase" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sync">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker" data-i18n="sync_kicker">Zero-Backend Sync</div>
+          <h2 data-i18n="sync_title">一扫直连 Obsidian，你的笔记永远只属于你</h2>
+          <p data-i18n="sync_sub">桌面端仅在弹窗开启时监听局域网，同步完即关闭；自动区与手写区严格隔离。</p>
+        </div>
+
+        <div class="sync-grid">
+          <div class="sync-steps">
+            <div class="step-card">
+              <span class="step-num">01</span>
+              <div>
+                <h4 data-i18n="s1_title">手机离线记录，WebP 自动压图去重</h4>
+                <p data-i18n="s1_desc">Room 本地落库；照片自动 EXIF 摆正并压缩至长边 ≤1600px WebP，以 SHA-256 哈希命名。</p>
+              </div>
+            </div>
+            <div class="step-card">
+              <span class="step-num">02</span>
+              <div>
+                <h4 data-i18n="s2_title">Obsidian 出码，CameraX 并发探测秒连</h4>
+                <p data-i18n="s2_desc">手机扫码后并发测试局域网 IP 并校验 X-Sync-Token，跳过桌面端已有的图片，仅增量上传缺失资源。</p>
+              </div>
+            </div>
+            <div class="step-card">
+              <span class="step-num">03</span>
+              <div>
+                <h4 data-i18n="s3_title">分区渲染 Markdown + Bases 看板</h4>
+                <p data-i18n="s3_desc">同步更新 YAML 托管属性、自动区块与 Tea-Cabinet.base 视图，并内嵌无损快照供随时扫码恢复。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="md-preview">
+            <div class="md-preview-bar">
+              <span class="mono">28-Tea/teas/武夷山正岩老枞水仙.md</span>
+              <span class="mono">tea_id: tea_1798438800_a3f9</span>
+            </div>
+            <div class="md-zone-auto">
+              <span class="zone-badge auto" data-i18n="zone_auto_badge">TeaGo 自动托管区（同步时仅刷新此处）</span>
+              <div>---<br />tea_id: tea_1798438800_a3f9<br />category: 乌龙茶 | status: 在喝 | gb_score: 89.5<br />---<br />&lt;!-- TEAGO:AUTO:START --&gt;<br />&gt; [!info] 成本 ¥1.65/g · 图鉴关联 [[28-Tea/codex/武夷水仙|武夷水仙]]<br />| 外形 20% | 汤色 5% | 香气 30% | 滋味 35% | 叶底 10% |<br />&lt;!-- TEAGO:AUTO:END --&gt;</div>
+            </div>
+            <div class="md-zone-user">
+              <span class="zone-badge user" data-i18n="zone_user_badge">用户自由随笔区（同步时 100% 原封不动）</span>
+              <div>## 个人随笔与外部评测<br />今天用潮汕朱泥壶试泡二道水，兰花底韵比盖碗更聚香，适合搭配 [[茶具笔记/朱泥水平壶]] 再复评一次……</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker" data-i18n="dl_kicker">Get Started</div>
+          <h2 data-i18n="dl_title">下载最新版本，开始你的茶桌档案</h2>
+          <p data-i18n="dl_sub">自动获取 GitHub 最新正式 Release；无须等待应用商店审核。</p>
+        </div>
+
+        <div class="download-grid">
+          <div class="download-card">
+            <h3 style="margin-top:0" data-i18n="dl_card_title">Android 客户端（签名正式包）</h3>
+            <div class="release-meta-grid">
+              <div class="meta-box">
+                <span data-i18n="dl_meta_ver">最新版本</span>
+                <strong class="mono" id="dl-version">v1.0.2</strong>
+              </div>
+              <div class="meta-box">
+                <span data-i18n="dl_meta_size">安装包大小</span>
+                <strong class="mono" id="dl-size">Releases 获取</strong>
+              </div>
+              <div class="meta-box">
+                <span data-i18n="dl_meta_date">发布日期</span>
+                <strong class="mono" id="dl-date">Latest</strong>
+              </div>
+            </div>
+            <div class="hero-cta-row" style="margin-bottom:8px">
+              <a class="btn btn-primary" id="dl-apk-btn" href="https://github.com/LiuliNing/TeaGo/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="dl_btn_apk">直接下载最新 APK</a>
+              <a class="btn btn-secondary" id="dl-notes-btn" href="https://github.com/LiuliNing/TeaGo/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="dl_btn_notes">查看 Release 说明与 SHA-256</a>
+            </div>
+            <p class="gallery-note" id="dl-asset-name" style="margin:6px 0 0">Asset: TeaGo-release.apk</p>
+          </div>
+
+          <div class="download-card">
+            <h3 style="margin-top:0" data-i18n="guide_title">快速配置提示</h3>
+            <ol class="install-list">
+              <li data-i18n="guide_1">支持 Android 10 及以上机型；覆盖安装即可升级，本地茶柜与评测数据完整保留。</li>
+              <li data-i18n="guide_2">若开启 AI 识包装与快速识茶，可在首页右上角 ⚙️ 设置中填写任一 OpenAI 兼容多模态模型 Key（仅存于本机）。</li>
+              <li data-i18n="guide_3">如需同步至电脑知识库，请按仓库说明构建或安装 Obsidian 插件 teago-ob-plugin，同一 Wi-Fi 下扫码即可。</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>© 2026 TeaGo · Warm Paper &amp; Celadon Tea Journal</div>
+      <div class="footer-links">
+        <a href="https://github.com/LiuliNing/TeaGo" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/LiuliNing/TeaGo/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/LiuliNing/TeaGo/blob/main/docs/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG</a>
+        <a href="https://github.com/LiuliNing/TeaGo/blob/main/docs/contracts/v0.1-sync-contract.md" target="_blank" rel="noopener noreferrer" data-i18n="footer_contract">同步契约</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

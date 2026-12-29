@@ -4,6 +4,18 @@
 
 ---
 
+## [1.0.2] - 2026-12-29（`teago-app` `1.0.2` `versionCode = 7` / `teago-ob-plugin` `1.0.0` 暂未改动）
+**中英双语 GitHub 门面、独立宣纸青瓷官网（GitHub Pages）与自动化精品 Release 发布页**
+- **仓库门面与共享视觉资产（`README` + `site/assets/`）**：
+  - 定制亮/暗双模式矢量 Banner（`teago-banner-light.svg` / `teago-banner-dark.svg`），并在 `site/assets/screenshots/` 建立共享界面图集；
+  - 重写中文 [README.md](../README.md)、新增英文 [README.en.md](../README.en.md)，同步更新 `teago-app` 与 `teago-ob-plugin` 模块说明文档。
+- **GitHub Releases 自动美化发布页（CI）**：
+  - 新增 `scripts/generate-release-notes.py` 与 `.github/release.yml`，升级 `.github/workflows/release-apk.yml`：每次打标发布时自动提取对应版本 `CHANGELOG.md` 亮点，生成含官网入口、Android 安装与 HyperOS 提示、双端兼容矩阵及 SHA-256 校验块的精品发布页正文。
+- **独立 GitHub Pages 宣传官网（`site/` + `deploy-pages.yml`）**：
+  - 上线零构建依赖纯静态宣纸青瓷官网，支持亮/暗双主题、中/英双语切换、手机框 4 屏交互轮播、Obsidian 分区所有权示例及最新 Release APK 直链动态拉取，并接入 `deploy-pages.yml` 自动部署。
+- **规划与工程治理**：
+  - 在 `docs/TODOLIST.md` 新增「设置页增加版本信息与更新说明」P1 待办；同步 `AGENTS.md` 轻量化按需测试规范。
+
 ## [1.0.1] - 2026-12-29（`teago-app` `1.0.1` `versionCode = 6` / `teago-ob-plugin` `1.0.0` 暂未改动）
 **桌面图标长按快捷识茶录入与国标审评选项化升级（Android 端）**
 - **桌面长按静态快捷方式（`teago-app`）**：

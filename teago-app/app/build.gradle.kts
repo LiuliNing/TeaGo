@@ -40,8 +40,8 @@ android {
         applicationId = "com.teago"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.0.1"
+        versionCode = 7
+        versionName = "1.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BUILD_DATE", "\"2026-12-29\"")

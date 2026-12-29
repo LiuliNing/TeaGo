@@ -37,7 +37,7 @@
 ## 测试、构建与发版规范
 
 - **构建与装包分工**：Android Gradle 构建与 `adb` 装包默认交由用户在 IDE 中通过 `Ctrl + Shift + B` 或 `.\scripts\deploy-android.ps1` 手动执行；Obsidian 插件通过 `pnpm --dir teago-ob-plugin build` 执行轻量编译检查。
-- **测试执行偏好**：除核心计分/同步/Markdown 分区解析逻辑变更、明显高风险改动或用户明确要求外，默认不主动新增或运行单元测试；普通改动完成后提供手动验证入口，并明确说明未执行自动化测试。
+- **测试执行偏好（轻量化按需原则）**：默认**不主动运行**全量 `.\gradlew.bat :app:testDebugUnitTest`（更禁止默认附带 `--rerun-tasks` 清缓存全量重跑）。仅在涉及 **Room 数据库迁移**、**核心计分/同步/Markdown 分区解析/复杂 JSON 解析逻辑**、**`MINOR`/`MAJOR` 大版本发版前**或**用户明确要求**时才按需执行，并优先使用增量运行、单类过滤（`--tests <ClassName>`）或轻量编译校验（`:app:compileDebugKotlin`）；普通功能、静态条目与纯 UI 改动完成后直接给出手动验证入口，并明确说明未执行自动化测试。
 - **跨端契约先行**：凡涉及 App ↔ Obsidian 插件同步协议、二维码载荷、字段枚举或 Markdown 托管区契约变更，必须先修订 [docs/contracts/v0.1-sync-contract.md](docs/contracts/v0.1-sync-contract.md)，再同步两端代码。
 - **语义化版本与日志**：遵循 `MAJOR.MINOR.PATCH` 与 Android `versionCode` 严格递增；升级版本时同步更新 `teago-app/app/build.gradle.kts`、`teago-ob-plugin/package.json`（及 `manifest.json`）与 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
 
