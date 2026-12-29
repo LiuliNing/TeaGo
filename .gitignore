@@ -56,3 +56,7 @@ teago-ob-plugin/dist/
 .agents/*
 !.agents/skills/
 !.agents/skills/**
+
+# Local private tea codex assets parsed from user's EPUB (Scheme B)
+teago-app/app/src/main/assets/codex_local.json
+teago-app/app/src/main/assets/codex_images/
