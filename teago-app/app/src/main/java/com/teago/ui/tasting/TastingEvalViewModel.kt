@@ -89,6 +89,9 @@ data class TastingEvalUiState(
     val brewPresetTip: String? = null,
     val currentSteepIndex: Int = 0,
     val timerRemainingSec: Int = 120,
+    val dailySteepNumber: Int = 1,
+    val dailyTargetSec: Int = 8,
+    val dailyRemainingSec: Int = 8,
     val isTimerRunning: Boolean = false,
     val timerFinished: Boolean = false,
     val matchedProductStandard: GbProductStandardSpec? = null,
@@ -180,6 +183,7 @@ class TastingEvalViewModel(
                 val resolvedProfile = sess?.gbEvalProfile ?: inferredProfile
                 val protocol = GbStandardsCatalog.brewProtocolFor(resolvedProfile)
                 val initDuration = protocol.steps.firstOrNull()?.durationSec ?: 120
+                val initDailySec = defaultDailySecFor(tea?.category ?: state.category)
                 var next = if (tea != null) {
                     state.copy(
                         teaName = tea.name,
@@ -191,6 +195,8 @@ class TastingEvalViewModel(
                         bestBrewSession = bestBrew,
                         currentSteepIndex = 0,
                         timerRemainingSec = initDuration,
+                        dailyTargetSec = initDailySec,
+                        dailyRemainingSec = initDailySec,
                     )
                 } else {
                     state.copy(
@@ -198,6 +204,8 @@ class TastingEvalViewModel(
                         bestBrewSession = bestBrew,
                         currentSteepIndex = 0,
                         timerRemainingSec = initDuration,
+                        dailyTargetSec = initDailySec,
+                        dailyRemainingSec = initDailySec,
                     )
                 }
                 if (sess != null) {
@@ -248,9 +256,43 @@ class TastingEvalViewModel(
         }
     }
 
-    /** 切换日常品饮（轻记）与国标审评（GB/T 23776）双模式，保留已填参数不丢失。 */
+    /** 切换日常品饮（轻记）与国标审评（GB/T 23776）双模式，保留已填参数并停止当前倒计时。 */
     fun setEvalMode(mode: TastingEvalMode) {
-        _uiState.update { it.copy(evalMode = mode) }
+        stopTimerJob()
+        _uiState.update {
+            it.copy(
+                evalMode = mode,
+                isTimerRunning = false,
+                timerFinished = false,
+            )
+        }
+    }
+
+    /** 日常功夫泡：选择目标出汤秒数并复位计时器。 */
+    fun selectDailyDurationSec(sec: Int) {
+        stopTimerJob()
+        _uiState.update {
+            it.copy(
+                dailyTargetSec = sec,
+                dailyRemainingSec = sec,
+                isTimerRunning = false,
+                timerFinished = false,
+            )
+        }
+    }
+
+    /** 日常功夫泡：切换下一泡（1~12 泡循环）并复位秒表。 */
+    fun advanceDailySteep() {
+        stopTimerJob()
+        _uiState.update { cur ->
+            val nextSteep = if (cur.dailySteepNumber >= 12) 1 else cur.dailySteepNumber + 1
+            cur.copy(
+                dailySteepNumber = nextSteep,
+                dailyRemainingSec = cur.dailyTargetSec,
+                isTimerRunning = false,
+                timerFinished = false,
+            )
+        }
     }
 
     /** 切换国标审评形态，实时重算五因子权数并重置倒计时至新方案第 1 泡时长。 */
@@ -341,6 +383,40 @@ class TastingEvalViewModel(
             _uiState.update { it.copy(isTimerRunning = false) }
             return
         }
+        if (current.evalMode == TastingEvalMode.DAILY) {
+            val startSec = if (current.dailyRemainingSec <= 0) current.dailyTargetSec else current.dailyRemainingSec
+            _uiState.update {
+                it.copy(
+                    dailyRemainingSec = startSec,
+                    isTimerRunning = true,
+                    timerFinished = false,
+                )
+            }
+            timerJob?.cancel()
+            timerJob = viewModelScope.launch {
+                while (true) {
+                    delay(1_000L)
+                    var reachedZero = false
+                    _uiState.update { st ->
+                        if (!st.isTimerRunning) {
+                            st
+                        } else if (st.dailyRemainingSec <= 1) {
+                            reachedZero = true
+                            st.copy(
+                                dailyRemainingSec = 0,
+                                isTimerRunning = false,
+                                timerFinished = true,
+                            )
+                        } else {
+                            st.copy(dailyRemainingSec = st.dailyRemainingSec - 1)
+                        }
+                    }
+                    if (reachedZero) break
+                }
+            }
+            return
+        }
+
         val startSec = if (current.timerRemainingSec <= 0) {
             val steps = current.brewProtocol.steps
             steps[current.currentSteepIndex.coerceIn(0, steps.lastIndex)].durationSec
@@ -381,14 +457,28 @@ class TastingEvalViewModel(
     fun resetTimer() {
         stopTimerJob()
         _uiState.update { cur ->
-            val steps = cur.brewProtocol.steps
-            val safeIdx = cur.currentSteepIndex.coerceIn(0, steps.lastIndex)
-            cur.copy(
-                timerRemainingSec = steps[safeIdx].durationSec,
-                isTimerRunning = false,
-                timerFinished = false,
-            )
+            if (cur.evalMode == TastingEvalMode.DAILY) {
+                cur.copy(
+                    dailyRemainingSec = cur.dailyTargetSec,
+                    isTimerRunning = false,
+                    timerFinished = false,
+                )
+            } else {
+                val steps = cur.brewProtocol.steps
+                val safeIdx = cur.currentSteepIndex.coerceIn(0, steps.lastIndex)
+                cur.copy(
+                    timerRemainingSec = steps[safeIdx].durationSec,
+                    isTimerRunning = false,
+                    timerFinished = false,
+                )
+            }
         }
+    }
+
+    private fun defaultDailySecFor(category: TeaCategory): Int = when (category) {
+        TeaCategory.OOLONG, TeaCategory.PUERH, TeaCategory.DARK -> 8
+        TeaCategory.WHITE, TeaCategory.BLACK -> 10
+        TeaCategory.GREEN, TeaCategory.YELLOW -> 20
     }
 
     private fun stopTimerJob() {

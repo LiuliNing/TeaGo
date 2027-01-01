@@ -85,11 +85,11 @@ fun QuickTastingTabScreen(
         }
     }
 
-    // 独立茶桌计时器状态
-    val presets = listOf(10, 15, 20, 30, 45, 60)
+    // 独立茶桌计时器状态（与评茶页日常功夫泡秒级计时统一）
+    val presets = listOf(5, 8, 10, 15, 20, 30, 45, 60)
     var steepCount by remember { mutableIntStateOf(1) }
-    var targetSec by remember { mutableIntStateOf(15) }
-    var remainingSec by remember { mutableIntStateOf(15) }
+    var targetSec by remember { mutableIntStateOf(8) }
+    var remainingSec by remember { mutableIntStateOf(8) }
     var isRunning by remember { mutableStateOf(false) }
     var isFinished by remember { mutableStateOf(false) }
     var showPickTeaForTimer by remember { mutableStateOf(false) }

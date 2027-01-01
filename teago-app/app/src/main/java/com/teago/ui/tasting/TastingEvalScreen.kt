@@ -268,6 +268,8 @@ fun TastingEvalRoute(
                     viewModel.clearBrewDiagnosis()
                     showBrewTroubleDialog = true
                 },
+                onSelectDailyDuration = viewModel::selectDailyDurationSec,
+                onAdvanceDailySteep = viewModel::advanceDailySteep,
                 onSelectSteepStep = viewModel::selectSteepStep,
                 onToggleTimer = viewModel::toggleTimer,
                 onResetTimer = viewModel::resetTimer,

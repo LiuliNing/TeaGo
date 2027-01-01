@@ -370,6 +370,8 @@ fun BrewParamsCard(
     onApplyCodexBrew: () -> Unit,
     onApplyGbBrew: () -> Unit,
     onOpenBrewTrouble: () -> Unit,
+    onSelectDailyDuration: (Int) -> Unit,
+    onAdvanceDailySteep: () -> Unit,
     onSelectSteepStep: (Int) -> Unit,
     onToggleTimer: () -> Unit,
     onResetTimer: () -> Unit,
@@ -639,7 +641,7 @@ fun BrewParamsCard(
             }
         }
 
-        // 内置国标审评泡次倒计时条
+        // 计时器：日常模式用秒级功夫泡快出计时（与茶桌统一）；国标模式明确标注实验室强浸提审评法
         Surface(
             color = if (state.timerFinished) TeaGoColors.SecondaryTint else TeaGoColors.SurfaceLow,
             shape = RoundedCornerShape(10.dp),
@@ -649,62 +651,35 @@ fun BrewParamsCard(
             ),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+            if (state.evalMode == TastingEvalMode.DAILY) {
+                val dailyPresets = listOf(5, 8, 10, 15, 20, 30, 45, 60)
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = protocol.methodName,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TeaGoColors.TextPrimary,
-                    )
-                    Text(
-                        text = "${protocol.grams.let { if (it % 1.0 == 0.0) it.toInt() else it }}g · ${protocol.volumeMl}ml · ${protocol.waterTempC}℃",
-                        style = TeaGoTypographyTokens.MonoTabular,
-                        fontSize = 10.sp,
-                        color = TeaGoColors.TextMuted,
-                    )
-                }
-
-                if (steps.size > 1) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        steps.forEachIndexed { idx, step ->
-                            val selected = idx == state.currentSteepIndex
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("功夫泡计时", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = TeaGoColors.TextPrimary)
                             Surface(
-                                color = if (selected) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceCard,
+                                color = TeaGoColors.PrimaryTint,
                                 shape = RoundedCornerShape(50),
-                                border = BorderStroke(1.dp, if (selected) TeaGoColors.PrimaryContainer else TeaGoColors.Border),
-                                modifier = Modifier.clickable { onSelectSteepStep(idx) },
+                                modifier = Modifier.clickable(onClick = onAdvanceDailySteep),
                             ) {
                                 Text(
-                                    text = step.title,
+                                    text = "第 ${state.dailySteepNumber} 泡 ↻",
+                                    style = TeaGoTypographyTokens.MonoTabular,
                                     fontSize = 10.sp,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (selected) TeaGoColors.Primary else TeaGoColors.TextSecondary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    color = TeaGoColors.Primary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                 )
                             }
                         }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = formatTimerMmSs(state.timerRemainingSec),
+                            text = formatTimerMmSs(state.dailyRemainingSec),
                             style = TeaGoTypographyTokens.MonoTabular,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
@@ -714,53 +689,196 @@ fun BrewParamsCard(
                                 else -> TeaGoColors.TextPrimary
                             },
                         )
-                        val midTriggered = activeStep.midAlertSec != null &&
-                            state.timerRemainingSec <= activeStep.midAlertSec &&
-                            state.timerRemainingSec > 0
-                        val hintText = when {
-                            state.timerFinished -> "已到出汤时间 · ${activeStep.focusTip}"
-                            midTriggered -> activeStep.midHint ?: activeStep.focusTip
-                            else -> activeStep.focusTip
-                        }
-                        Text(
-                            text = hintText,
-                            fontSize = 10.sp,
-                            color = if (state.timerFinished || midTriggered) TeaGoColors.Secondary else TeaGoColors.TextSecondary,
-                            lineHeight = 14.sp,
-                        )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            color = if (state.isTimerRunning) TeaGoColors.Secondary else TeaGoColors.PrimaryContainer,
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier.clickable(onClick = onToggleTimer),
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        dailyPresets.forEach { sec ->
+                            val selected = state.dailyTargetSec == sec
+                            Surface(
+                                color = if (selected) TeaGoColors.PrimaryContainer else TeaGoColors.SurfaceCard,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, if (selected) TeaGoColors.PrimaryContainer else TeaGoColors.Border),
+                                modifier = Modifier.clickable { onSelectDailyDuration(sec) },
+                            ) {
+                                Text(
+                                    text = "${sec}s",
+                                    style = TeaGoTypographyTokens.MonoTabular,
+                                    fontSize = 10.sp,
+                                    color = if (selected) Color.White else TeaGoColors.TextSecondary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (state.timerFinished) "已到出汤时间，请沥干茶汤" else "日常功夫泡快出计时（点泡次可顺延）",
+                            fontSize = 10.sp,
+                            color = if (state.timerFinished) TeaGoColors.Secondary else TeaGoColors.TextSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                color = if (state.isTimerRunning) TeaGoColors.Secondary else TeaGoColors.PrimaryContainer,
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.clickable(onClick = onToggleTimer),
+                            ) {
+                                Text(
+                                    text = when {
+                                        state.isTimerRunning -> "暂停"
+                                        state.timerFinished -> "再来一泡"
+                                        state.dailyRemainingSec < state.dailyTargetSec -> "继续"
+                                        else -> "开始计时"
+                                    },
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                )
+                            }
+                            Surface(
+                                color = TeaGoColors.SurfaceCard,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, TeaGoColors.Border),
+                                modifier = Modifier.clickable(onClick = onResetTimer),
+                            ) {
+                                Text(
+                                    text = "重置",
+                                    fontSize = 11.sp,
+                                    color = TeaGoColors.TextSecondary,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "国标审评 · ${protocol.methodName}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TeaGoColors.TextPrimary,
+                        )
+                        Text(
+                            text = "${protocol.grams.let { if (it % 1.0 == 0.0) it.toInt() else it }}g · ${protocol.volumeMl}ml · ${protocol.waterTempC}℃",
+                            style = TeaGoTypographyTokens.MonoTabular,
+                            fontSize = 10.sp,
+                            color = TeaGoColors.TextMuted,
+                        )
+                    }
+                    Text(
+                        text = "GB/T 23776 实验室强浸提审评法（用于暴露优缺点，非日常饮用泡法）",
+                        fontSize = 9.sp,
+                        color = TeaGoColors.TextMuted,
+                    )
+
+                    if (steps.size > 1) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
+                            steps.forEachIndexed { idx, step ->
+                                val selected = idx == state.currentSteepIndex
+                                Surface(
+                                    color = if (selected) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceCard,
+                                    shape = RoundedCornerShape(50),
+                                    border = BorderStroke(1.dp, if (selected) TeaGoColors.PrimaryContainer else TeaGoColors.Border),
+                                    modifier = Modifier.clickable { onSelectSteepStep(idx) },
+                                ) {
+                                    Text(
+                                        text = step.title,
+                                        fontSize = 10.sp,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (selected) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = when {
-                                    state.isTimerRunning -> "暂停"
-                                    state.timerFinished -> "重来"
-                                    state.timerRemainingSec < activeStep.durationSec -> "继续"
-                                    else -> "开始计时"
+                                text = formatTimerMmSs(state.timerRemainingSec),
+                                style = TeaGoTypographyTokens.MonoTabular,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = when {
+                                    state.timerFinished -> TeaGoColors.Secondary
+                                    state.isTimerRunning -> TeaGoColors.Primary
+                                    else -> TeaGoColors.TextPrimary
                                 },
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                            )
+                            val midTriggered = activeStep.midAlertSec != null &&
+                                state.timerRemainingSec <= activeStep.midAlertSec &&
+                                state.timerRemainingSec > 0
+                            val hintText = when {
+                                state.timerFinished -> "已到出汤时间 · ${activeStep.focusTip}"
+                                midTriggered -> activeStep.midHint ?: activeStep.focusTip
+                                else -> activeStep.focusTip
+                            }
+                            Text(
+                                text = hintText,
+                                fontSize = 10.sp,
+                                color = if (state.timerFinished || midTriggered) TeaGoColors.Secondary else TeaGoColors.TextSecondary,
+                                lineHeight = 14.sp,
                             )
                         }
-                        Surface(
-                            color = TeaGoColors.SurfaceCard,
-                            shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, TeaGoColors.Border),
-                            modifier = Modifier.clickable(onClick = onResetTimer),
-                        ) {
-                            Text(
-                                text = "重置",
-                                fontSize = 11.sp,
-                                color = TeaGoColors.TextSecondary,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                color = if (state.isTimerRunning) TeaGoColors.Secondary else TeaGoColors.PrimaryContainer,
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.clickable(onClick = onToggleTimer),
+                            ) {
+                                Text(
+                                    text = when {
+                                        state.isTimerRunning -> "暂停"
+                                        state.timerFinished -> "重来"
+                                        state.timerRemainingSec < activeStep.durationSec -> "继续"
+                                        else -> "开始计时"
+                                    },
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                )
+                            }
+                            Surface(
+                                color = TeaGoColors.SurfaceCard,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, TeaGoColors.Border),
+                                modifier = Modifier.clickable(onClick = onResetTimer),
+                            ) {
+                                Text(
+                                    text = "重置",
+                                    fontSize = 11.sp,
+                                    color = TeaGoColors.TextSecondary,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                )
+                            }
                         }
                     }
                 }
