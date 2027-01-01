@@ -1,8 +1,12 @@
 package com.teago.ui.form
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,13 +31,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.teago.data.ai.TeaPackagingVisionService
 import com.teago.data.codex.CodexTeaEntry
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaDictionaries
@@ -81,6 +90,7 @@ fun TeaCardFormRoute(
     var tempCameraUri by remember { mutableStateOf<Uri?>(null) }
     var previewPhotoIndex by remember { mutableStateOf<Int?>(null) }
     var showCodexPicker by remember { mutableStateOf(false) }
+    var showImportJsonDialog by remember { mutableStateOf(false) }
 
     val cameraLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture(),
@@ -135,6 +145,14 @@ fun TeaCardFormRoute(
         onPreviewPackaging = { idx -> previewPhotoIndex = idx },
         onRemovePackagingRef = viewModel::removePackagingPhoto,
         onRecognizePackaging = viewModel::recognizePackaging,
+        onCopyManualPrompt = {
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(
+                ClipData.newPlainText("TeaGo 包装识图提示词", TeaPackagingVisionService.MANUAL_WEB_AI_PROMPT),
+            )
+            Toast.makeText(context, "已复制识图提示词，请在网页 AI 附包装图发送", Toast.LENGTH_SHORT).show()
+        },
+        onOpenImportJson = { showImportJsonDialog = true },
         onStatusChange = viewModel::setStatus,
         onNameChange = viewModel::setName,
         onCategoryChange = viewModel::setCategory,
@@ -180,6 +198,22 @@ fun TeaCardFormRoute(
         )
     }
 
+    if (showImportJsonDialog) {
+        ImportPackagingJsonDialog(
+            errorMessage = state.aiErrorMessage,
+            onDismiss = { showImportJsonDialog = false },
+            onReadClipboard = {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+            },
+            onImport = { raw ->
+                viewModel.importPackagingJson(raw) {
+                    showImportJsonDialog = false
+                }
+            },
+        )
+    }
+
     previewPhotoIndex?.let { idx ->
         val photos = state.packagingPhotoRefs.mapIndexed { i, ref ->
             LightboxPhotoItem(mediaRef = ref, label = "包装图 ${i + 1}")
@@ -204,6 +238,8 @@ fun TeaCardFormScreen(
     onPreviewPackaging: (Int) -> Unit,
     onRemovePackagingRef: (String) -> Unit,
     onRecognizePackaging: () -> Unit,
+    onCopyManualPrompt: () -> Unit,
+    onOpenImportJson: () -> Unit,
     onStatusChange: (TeaStatus) -> Unit,
     onNameChange: (String) -> Unit,
     onCategoryChange: (TeaCategory) -> Unit,
@@ -299,6 +335,7 @@ fun TeaCardFormScreen(
                 mediaRefs = state.packagingPhotoRefs,
                 isImportingPhoto = state.isImportingPhoto,
                 isRecognizing = state.isRecognizing,
+                isAiConfigured = state.isAiConfigured,
                 statusMessage = state.aiStatusMessage,
                 errorMessage = state.aiErrorMessage,
                 onCaptureCamera = onCapturePackaging,
@@ -306,6 +343,8 @@ fun TeaCardFormScreen(
                 onPreviewPhoto = onPreviewPackaging,
                 onRemoveMediaRef = onRemovePackagingRef,
                 onRecognize = onRecognizePackaging,
+                onCopyManualPrompt = onCopyManualPrompt,
+                onOpenImportJson = onOpenImportJson,
             )
 
             // 4 档纯生命周期状态分段控件
@@ -344,6 +383,58 @@ fun TeaCardFormScreen(
 
             // Card 01: 基础信息
             FormSectionCard(title = "基础信息", number = "01", accent = TeaGoColors.PrimaryContainer) {
+                // 前置《中国茶图鉴》品种快速引用条（已绑定折叠为紧凑单行）
+                val isBoundCodex = state.codexEntryName.isNotBlank()
+                Surface(
+                    color = if (isBoundCodex) TeaGoColors.PrimaryTint.copy(alpha = 0.5f) else TeaGoColors.PrimaryTint.copy(alpha = 0.78f),
+                    shape = RoundedCornerShape(TeaGoRadii.Control),
+                    border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.28f)),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onOpenCodexPicker)
+                            .padding(horizontal = 12.dp, vertical = if (isBoundCodex) 7.dp else 9.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = when {
+                                    isBoundCodex -> "已引用图鉴：${state.codexEntryName}"
+                                    state.suggestedCodex != null -> "推荐引用图鉴：${state.suggestedCodex.name}"
+                                    else -> "从《中国茶图鉴》快速引用品种"
+                                },
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TeaGoColors.Primary,
+                            )
+                            if (!isBoundCodex) {
+                                Text(
+                                    text = "选中自动补全茶名、茶类与产区（不覆盖手填），并联动冲泡参数",
+                                    fontSize = 10.sp,
+                                    color = TeaGoColors.TextSecondary,
+                                )
+                            }
+                        }
+                        if (!isBoundCodex && state.suggestedCodex != null) {
+                            Text(
+                                text = "一键引用",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TeaGoColors.PrimaryContainer,
+                                modifier = Modifier.clickable { onBindCodex(state.suggestedCodex) },
+                            )
+                        } else {
+                            Text(
+                                text = if (isBoundCodex) "更换" else "选择 →",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = TeaGoColors.PrimaryContainer,
+                            )
+                        }
+                    }
+                }
                 FormTextField(
                     label = "茶品名称 *",
                     value = state.name,
@@ -413,54 +504,6 @@ fun TeaCardFormScreen(
                                 fontSize = 11.sp,
                                 color = if (active) TeaGoColors.Primary else TeaGoColors.TextSecondary,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            )
-                        }
-                    }
-                }
-                // 图鉴品种快捷绑定条
-                Surface(
-                    color = TeaGoColors.PrimaryTint.copy(alpha = 0.65f),
-                    shape = RoundedCornerShape(TeaGoRadii.Control),
-                    border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.25f)),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onOpenCodexPicker)
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = when {
-                                    state.codexEntryName.isNotBlank() -> "已关联图鉴：${state.codexEntryName}"
-                                    state.suggestedCodex != null -> "推荐关联图鉴：${state.suggestedCodex.name}"
-                                    else -> "关联《中国茶图鉴》品种（可选）"
-                                },
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = TeaGoColors.Primary,
-                            )
-                            Text(
-                                text = "绑定后详情页自动展示推荐冲泡参数，评茶可对照感官标准",
-                                fontSize = 10.sp,
-                                color = TeaGoColors.TextSecondary,
-                            )
-                        }
-                        if (state.codexEntryName.isBlank() && state.suggestedCodex != null) {
-                            Text(
-                                text = "一键绑定",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = TeaGoColors.PrimaryContainer,
-                                modifier = Modifier.clickable { onBindCodex(state.suggestedCodex) },
-                            )
-                        } else {
-                            Text(
-                                text = if (state.codexEntryName.isNotBlank()) "更换" else "选择 →",
-                                fontSize = 11.sp,
-                                color = TeaGoColors.PrimaryContainer,
                             )
                         }
                     }
@@ -579,4 +622,70 @@ fun TeaCardFormScreen(
             )
         }
     }
+}
+
+@Composable
+private fun ImportPackagingJsonDialog(
+    errorMessage: String?,
+    onDismiss: () -> Unit,
+    onReadClipboard: () -> String,
+    onImport: (String) -> Unit,
+) {
+    var jsonInput by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = TeaGoColors.SurfaceCard,
+        title = { Text("粘贴网页 AI 返回的 JSON", fontSize = 16.sp, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "可直接粘贴包含 ```json 围栏或前后说明文字的整段回复，系统会自动提取 {...} 并仅补齐当前空白字段。",
+                    fontSize = 11.sp,
+                    color = TeaGoColors.TextSecondary,
+                    lineHeight = 15.sp,
+                )
+                OutlinedTextField(
+                    value = jsonInput,
+                    onValueChange = { jsonInput = it },
+                    placeholder = { Text("在此粘贴 {...} 内容", fontSize = 12.sp) },
+                    minLines = 5,
+                    maxLines = 9,
+                    shape = RoundedCornerShape(TeaGoRadii.Control),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = TeaGoColors.PrimaryContainer,
+                        unfocusedBorderColor = TeaGoColors.Border,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (!errorMessage.isNullOrBlank()) {
+                    Text(
+                        text = errorMessage,
+                        fontSize = 11.sp,
+                        color = TeaGoColors.Error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onImport(jsonInput) },
+                enabled = jsonInput.isNotBlank(),
+            ) {
+                Text("解析填表", color = TeaGoColors.Primary, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = {
+                    val clip = onReadClipboard()
+                    if (clip.isNotBlank()) jsonInput = clip
+                }) {
+                    Text("读取剪贴板", color = TeaGoColors.Secondary)
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("取消", color = TeaGoColors.TextSecondary)
+                }
+            }
+        },
+    )
 }

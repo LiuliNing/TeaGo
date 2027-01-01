@@ -229,7 +229,7 @@ fun TeaAiQuickCardSection(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = quickCard.brewTip.ifBlank { "可按 AI 推荐参数快速开评" },
+                        text = quickCard.brewTip.ifBlank { "可按 AI 推荐参数上茶桌开泡" },
                         fontSize = 11.sp,
                         color = TeaGoColors.TextMuted,
                         maxLines = 2,
@@ -245,7 +245,7 @@ fun TeaAiQuickCardSection(
                         modifier = Modifier.clickable(onClick = onBrewWithAiPreset),
                     ) {
                         Text(
-                            text = "按 AI 参数开评",
+                            text = "按 AI 开泡",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White,

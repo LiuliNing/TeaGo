@@ -359,6 +359,15 @@ class TeaPackagingVisionService(
             }
         """.trimIndent()
 
+        /** 供未配置 API Key 用户复制到免费网页版 AI（豆包 / Kimi / ChatGPT / Gemini）使用的识图提示词。 */
+        val MANUAL_WEB_AI_PROMPT: String by lazy {
+            """
+            请仔细查看我上传的 1~2 张茶叶包装正反面照片，并严格按以下规则提取字段：
+
+            $SYSTEM_PROMPT
+            """.trimIndent()
+        }
+
         private fun defaultHttpClient(): OkHttpClient =
             TeaAiNetworkSecurity.buildHttpsOnlyClient(
                 connectTimeoutSec = 12,
@@ -367,13 +376,21 @@ class TeaPackagingVisionService(
                 callTimeoutSec = 75,
             )
 
-        /** 解析模型返回的茶叶包装 JSON（容错剔除 Markdown 包裹与带单位数字）。 */
+        private val KNOWN_EXTRACT_KEYS = setOf(
+            "name", "category", "brand", "origin", "harvestYear", "standardCode",
+            "grade", "craftFeatures", "netWeightG", "ingredients", "productionLicense",
+            "manufacturer", "manufacturerAddress", "rawMaterialDate", "productionDate",
+            "shelfLife", "storageCondition",
+        )
+
+        /** 解析模型返回的茶叶包装 JSON（自动剥离 Markdown 围栏、前后客套话，并容错中文全角引号与尾随逗号）。 */
         fun parsePackagingExtractJson(raw: String): TeaPackagingExtract {
             val trimmed = raw.trim()
             val start = trimmed.indexOf('{')
             val end = trimmed.lastIndexOf('}')
-            require(start >= 0 && end > start) { "AI 未返回可解析的 JSON 结果" }
-            val obj = JSONObject(trimmed.substring(start, end + 1))
+            require(start >= 0 && end > start) { "未找到可解析的 JSON 对象（需包含 { ... }）" }
+            val jsonSlice = trimmed.substring(start, end + 1)
+            val obj = parseJsonObjectLenient(jsonSlice)
 
             fun optCleanString(key: String): String? =
                 if (obj.isNull(key)) null else obj.optString(key).trim().takeIf {
@@ -414,6 +431,28 @@ class TeaPackagingVisionService(
                 shelfLife = optCleanString("shelfLife"),
                 storageCondition = optCleanString("storageCondition"),
             )
+        }
+
+        private fun parseJsonObjectLenient(jsonSlice: String): JSONObject {
+            val direct = runCatching { JSONObject(jsonSlice) }.getOrNull()
+            if (direct != null && KNOWN_EXTRACT_KEYS.any { direct.has(it) }) {
+                return direct
+            }
+            val noTrailingComma = jsonSlice.replace(Regex(""",\s*([}\]])"""), "$1")
+            val retriedComma = runCatching { JSONObject(noTrailingComma) }.getOrNull()
+            if (retriedComma != null && KNOWN_EXTRACT_KEYS.any { retriedComma.has(it) }) {
+                return retriedComma
+            }
+            val normalizedQuotes = noTrailingComma
+                .replace('“', '"')
+                .replace('”', '"')
+                .replace('‘', '\'')
+                .replace('’', '\'')
+            return runCatching {
+                JSONObject(normalizedQuotes)
+            }.getOrElse { parseErr ->
+                throw IllegalArgumentException("JSON 格式有误，请确认完整复制了 AI 返回的 {...} 内容：${parseErr.message}")
+            }
         }
 
         internal fun mapTeaCategory(raw: String?): TeaCategory? {

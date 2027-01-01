@@ -4,6 +4,22 @@
 
 ---
 
+## [1.3.1] - 2027-01-01（`teago-app` `1.3.1` `versionCode = 12` / `teago-ob-plugin` `1.0.0` 保持向后兼容）
+**泡茶台多泡闭环、图鉴模糊引用、无 Key 网页 AI 导入、新手舞台定高修复与在线检查更新**
+- **泡茶台全局防漂移计时与多泡流程闭环（`TeaBrewTimerController` + `TeaBrewPlanBuilder` + `QuickTastingTabScreen`）**：
+  - 将泡茶计时状态升级至 `AppContainer` 应用级单调时钟（`SystemClock.elapsedRealtime()`），切页、切 Tab 或熄屏不重置不漂移；离开「茶桌」时底栏显示实时倒计时 / `出汤` 徽标并在到点时震动 + Toast 提醒；
+  - 支持点击大号计时数字或 `+ 自定义` 弹窗设置任意分秒（内置 `90s / 2分 / 3分(国标) / 5分(国标)` 快选）及 `-5s / +5s` 运行中不中断微调；
+  - 选茶上桌或从茶卡详情页（「★ 最佳泡法 / 图鉴推荐 / AI 速查 / 茶类默认」）点「开泡」直达茶桌，按优先级自动生成「可选润茶 + 第 1~8+ 泡递增秒数」流程，泡完点 `记入茶卡 →` 自动带出汤节奏（`SteepCurveRecord`）与器具水温进评茶页。
+- **新建茶卡前置图鉴引用、模糊搜索优化与无 Key 网页 AI 兜底**：
+  - 将「从《中国茶图鉴》快速引用品种」上移至基础信息卡片顶部，选中后自动补齐空白茶名、茶类与产区（绝不覆盖已有手填内容）；
+  - 优化 `TeaCodexMatcher.searchEntries` 与 `CodexPickerDialog`：移除 40 条截断限制，包含搜索字的所有茶均展示，并按「完全 > 前缀 > 连续包含 > 全字子序列/无序 > 产地子类 > 部分字」严格排序；
+  - 在 `PackagingOcrCard` 底部新增折叠式无 Key 网页 AI 兜底入口，提供「复制识图提示词」与「粘贴 JSON 导入」（自动剥离 Markdown 围栏、前后说明、中文全角引号与尾随逗号）。
+- **新手指南舞台定高修复与应用内在线更新**：
+  - 统一锁定新手指南 `TeaVessel3DStage`、`TeaToolVectorDiagram` 与 `InteractiveTeaTableMap` 舞台高度为 `242.dp`，消除在马克杯、飘逸杯、盖碗与俯视茶席间切换时的高度跳动；
+  - 新增应用内更新检查与 APK 下载安装控制器（`TeaAppUpdateController` + `TeaUpdateDialog` + `scripts/generate-update-manifest.py` + `scripts/publish-cnb-release.py`）。
+
+---
+
 ## [1.3.0] - 2027-01-01（`teago-app` `1.3.0` `versionCode = 11` / `teago-ob-plugin` `1.0.0` 保持向后兼容）
 **「新手泡茶指南」、纯 Compose 3D 器皿交互拆解与茶桌一键开泡**
 - **离线新手科普与实操目录（`TeaBeginnerCatalog`）**：

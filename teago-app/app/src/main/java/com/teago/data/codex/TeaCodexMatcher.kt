@@ -122,6 +122,110 @@ object TeaCodexMatcher {
         return results.sortedByDescending { it.score }.take(limit)
     }
 
+    /**
+     * 通用关键词模糊检索图鉴词条：
+     * 包含搜索字的所有词条均纳入结果（不截断），并按
+     * 「完全匹配 > 前缀匹配 > 连续包含 > 全部字符按序/无序命中 > 产地/子类匹配 > 部分字符命中」优先级排序。
+     */
+    fun searchEntries(query: String, entries: List<CodexTeaEntry>): List<CodexTeaEntry> {
+        val raw = query.trim().lowercase()
+        if (raw.isEmpty() || entries.isEmpty()) return entries
+
+        val compact = raw.replace(Regex("""\s+"""), "")
+        val tokens = raw.split(Regex("""[\s,，、/]+""")).filter { it.isNotBlank() }
+        val chars = compact.toList().distinct()
+        if (chars.isEmpty()) return entries
+
+        val scored = ArrayList<ScoredCodexEntry>()
+        entries.forEachIndexed { originalIndex, entry ->
+            val score = scoreSearchEntry(
+                entry = entry,
+                compact = compact,
+                tokens = tokens,
+                chars = chars,
+            )
+            if (score > 0) {
+                scored.add(ScoredCodexEntry(entry = entry, score = score, originalIndex = originalIndex))
+            }
+        }
+
+        return scored
+            .sortedWith(
+                compareByDescending<ScoredCodexEntry> { it.score }
+                    .thenBy { it.entry.name.length }
+                    .thenBy { it.originalIndex },
+            )
+            .map { it.entry }
+    }
+
+    private fun scoreSearchEntry(
+        entry: CodexTeaEntry,
+        compact: String,
+        tokens: List<String>,
+        chars: List<Char>,
+    ): Int {
+        val name = entry.name.trim().lowercase()
+        val sub = entry.subCategory.trim().lowercase()
+        val origin = entry.origin.trim().lowercase()
+        val group = entry.group.trim().lowercase()
+        val metaAll = "$name $sub $origin $group"
+
+        val baseScore = when {
+            name == compact -> 1000
+            name.startsWith(compact) -> 850
+            name.contains(compact) -> 700
+            tokens.size > 1 && tokens.all { it in name } -> 620
+            isSubsequence(compact, name) -> 540
+            chars.all { it in name } -> 480
+            sub.contains(compact) || origin.contains(compact) || group.contains(compact) -> 380
+            chars.all { it in metaAll } -> 310
+            else -> {
+                val nameHits = chars.count { it in name }
+                val nameSpecificHits = chars.count { it != '茶' && it in name }
+                if (nameHits > 0) {
+                    if (nameSpecificHits == 0 && chars.size > 1) {
+                        25
+                    } else {
+                        120 + nameSpecificHits * 45 + (nameHits * 60 / chars.size)
+                    }
+                } else {
+                    val metaHits = chars.count { it in sub || it in origin || it in group }
+                    val metaSpecificHits = chars.count { it != '茶' && (it in sub || it in origin || it in group) }
+                    if (metaHits > 0) {
+                        if (metaSpecificHits == 0 && chars.size > 1) {
+                            10
+                        } else {
+                            30 + metaSpecificHits * 25 + (metaHits * 20 / chars.size)
+                        }
+                    } else {
+                        0
+                    }
+                }
+            }
+        }
+        if (baseScore <= 0) return 0
+        val subBonus = if (sub.contains(compact) || origin.contains(compact)) 15 else 0
+        return baseScore + subBonus
+    }
+
+    private fun isSubsequence(needle: String, haystack: String): Boolean {
+        if (needle.isEmpty()) return true
+        var i = 0
+        for (ch in haystack) {
+            if (ch == needle[i]) {
+                i++
+                if (i == needle.length) return true
+            }
+        }
+        return false
+    }
+
+    private data class ScoredCodexEntry(
+        val entry: CodexTeaEntry,
+        val score: Int,
+        val originalIndex: Int,
+    )
+
     private fun stripNoise(text: String): String {
         var res = text
         for (noise in NOISE_WORDS) {

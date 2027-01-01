@@ -642,6 +642,9 @@ private data class CurveSegmentPrimitive3D(
     val strokeWidthPx: Float,
 ) : DrawPrimitive3D
 
+/** 新手指南顶部示意图 / 3D / 俯视茶席舞台统一固定高度（防止切器皿或切模式时高度跳动）。 */
+internal val BEGINNER_STAGE_HEIGHT = 242.dp
+
 /**
  * 器皿 3D / 2D 统一交互舞台：
  * - 8 件核心器皿使用纯 Compose 3D 旋转体渲染，支持 360° 拖拽、青瓷/线稿切换与盖碗/飘逸杯拆解；
@@ -692,13 +695,15 @@ fun TeaVessel3DStage(
         color = TeaGoColors.SurfaceLow,
         shape = RoundedCornerShape(TeaGoRadii.Card),
         border = BorderStroke(1.dp, TeaGoColors.Border),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(BEGINNER_STAGE_HEIGHT),
     ) {
-        Column {
+        Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(206.dp)
+                    .weight(1f)
                     .pointerInput(vesselId) {
                         detectDragGestures { change, dragAmount ->
                             change.consume()
@@ -710,7 +715,7 @@ fun TeaVessel3DStage(
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val cx = size.width / 2f
                     val cy = size.height * 0.54f
-                    val scalePx = minOf(size.width, size.height) * 0.46f
+                    val scalePx = minOf(size.width, 206.dp.toPx()) * 0.46f
 
                     // 柔和台面投影椭圆
                     drawOval(
@@ -950,6 +955,7 @@ fun TeaVessel3DStage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(34.dp)
                         .background(TeaGoColors.SurfaceCard)
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1067,13 +1073,11 @@ fun TeaToolVectorDiagram(
         color = TeaGoColors.SurfaceLow,
         shape = RoundedCornerShape(TeaGoRadii.Card),
         border = BorderStroke(1.dp, TeaGoColors.Border),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(BEGINNER_STAGE_HEIGHT),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(206.dp),
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = size.width / 2f
                 val cy = size.height / 2f

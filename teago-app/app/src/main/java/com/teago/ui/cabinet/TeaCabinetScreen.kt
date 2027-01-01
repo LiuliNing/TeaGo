@@ -63,6 +63,7 @@ import com.teago.ui.theme.TeaGoTypographyTokens
 fun TeaCabinetRoute(
     viewModel: TeaCabinetViewModel,
     preferenceColors: TeaPreferenceColors,
+    hasAppUpdate: Boolean = false,
     onOpenTeaDetail: (String) -> Unit,
     onOpenAddTea: () -> Unit,
     onOpenQrSync: () -> Unit,
@@ -73,6 +74,7 @@ fun TeaCabinetRoute(
     TeaCabinetScreen(
         state = state,
         preferenceColors = preferenceColors,
+        hasAppUpdate = hasAppUpdate,
         onSelectStatus = viewModel::selectStatus,
         onSelectCategory = viewModel::selectCategory,
         onSelectPreference = viewModel::selectPreference,
@@ -93,6 +95,7 @@ fun TeaCabinetRoute(
 fun TeaCabinetScreen(
     state: TeaCabinetUiState,
     preferenceColors: TeaPreferenceColors,
+    hasAppUpdate: Boolean = false,
     onSelectStatus: (TeaStatus?) -> Unit,
     onSelectCategory: (TeaCategory?) -> Unit,
     onSelectPreference: (RepurchaseIntent?) -> Unit,
@@ -209,8 +212,20 @@ fun TeaCabinetScreen(
                             )
                         }
                     }
-                    IconButton(onClick = onOpenAiSettings, modifier = Modifier.size(34.dp)) {
-                        Icon(TeaGoIcons.Settings, contentDescription = "设置", tint = TeaGoColors.TextPrimary, modifier = Modifier.size(20.dp))
+                    Box {
+                        IconButton(onClick = onOpenAiSettings, modifier = Modifier.size(34.dp)) {
+                            Icon(TeaGoIcons.Settings, contentDescription = "设置", tint = TeaGoColors.TextPrimary, modifier = Modifier.size(20.dp))
+                        }
+                        if (hasAppUpdate) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 5.dp, end = 5.dp)
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(TeaGoColors.Error),
+                            )
+                        }
                     }
                 }
             }

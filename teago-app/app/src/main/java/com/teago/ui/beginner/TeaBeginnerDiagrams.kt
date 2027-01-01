@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -69,9 +70,16 @@ fun InteractiveTeaTableMap(
         color = TeaGoColors.SurfaceCard,
         shape = RoundedCornerShape(TeaGoRadii.Card),
         border = BorderStroke(1.dp, TeaGoColors.Border),
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(BEGINNER_STAGE_HEIGHT),
     ) {
-        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -117,7 +125,7 @@ fun InteractiveTeaTableMap(
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(196.dp)
+                    .weight(1f)
                     .pointerInput(vessels) {
                         detectTapGestures { offset ->
                             val w = size.width.toFloat().coerceAtLeast(1f)

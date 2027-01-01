@@ -86,17 +86,12 @@ class TeaCodexRepository(private val context: Context) {
         group: String? = null,
         subCategory: String? = null,
     ): List<CodexTeaEntry> {
-        val q = query.trim().lowercase()
-        return allTeas.filter { entry ->
+        val scoped = allTeas.filter { entry ->
             val matchGroup = group == null || entry.group == group
             val matchSub = subCategory == null || entry.subCategory == subCategory
-            val matchQuery = q.isEmpty() ||
-                entry.name.lowercase().contains(q) ||
-                entry.subCategory.lowercase().contains(q) ||
-                entry.origin.lowercase().contains(q) ||
-                entry.group.lowercase().contains(q)
-            matchGroup && matchSub && matchQuery
+            matchGroup && matchSub
         }
+        return TeaCodexMatcher.searchEntries(query, scoped)
     }
 
     fun searchGuides(query: String, category: String? = null): List<CodexArticle> {

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.teago.data.codex.CodexTeaEntry
+import com.teago.data.codex.TeaCodexMatcher
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
@@ -45,18 +46,11 @@ fun CodexPickerDialog(
 ) {
     var query by remember { mutableStateOf(initialQuery) }
     val filtered = remember(query, allTeas) {
-        val q = query.trim().lowercase()
-        val list = if (q.isEmpty()) {
+        if (query.trim().isEmpty()) {
             allTeas
         } else {
-            allTeas.filter {
-                it.name.lowercase().contains(q) ||
-                    it.subCategory.lowercase().contains(q) ||
-                    it.origin.lowercase().contains(q) ||
-                    it.group.lowercase().contains(q)
-            }
+            TeaCodexMatcher.searchEntries(query, allTeas)
         }
-        list.take(40)
     }
 
     AlertDialog(
@@ -83,6 +77,15 @@ fun CodexPickerDialog(
                         unfocusedBorderColor = TeaGoColors.Border,
                     ),
                     modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = if (query.trim().isEmpty()) {
+                        "共 ${filtered.size} 款名茶（输入关键词按匹配度排序）"
+                    } else {
+                        "匹配 ${filtered.size} 款（按匹配优先级排序）"
+                    },
+                    fontSize = 11.sp,
+                    color = TeaGoColors.TextMuted,
                 )
                 LazyColumn(
                     modifier = Modifier

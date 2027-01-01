@@ -27,6 +27,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,13 +47,15 @@ import com.teago.ui.theme.TeaGoTypographyTokens
 
 /**
  * 顶部「包装照片与 AI 识字（1~2 张正反面）」卡片：
- * 零弹窗直达相机/相册，持久化保存包装图，点击缩略图看大图；AI 入口已收敛至首页设置。
+ * 零弹窗直达相机/相册，持久化保存包装图，点击缩略图看大图；
+ * 底部收纳折叠式「免费网页 AI 识图导入」兜底入口（复制提示词 + 粘贴 JSON 导入）。
  */
 @Composable
 fun PackagingOcrCard(
     mediaRefs: List<String>,
     isImportingPhoto: Boolean,
     isRecognizing: Boolean,
+    isAiConfigured: Boolean,
     statusMessage: String?,
     errorMessage: String?,
     onCaptureCamera: () -> Unit,
@@ -57,7 +63,10 @@ fun PackagingOcrCard(
     onPreviewPhoto: (Int) -> Unit,
     onRemoveMediaRef: (String) -> Unit,
     onRecognize: () -> Unit,
+    onCopyManualPrompt: () -> Unit,
+    onOpenImportJson: () -> Unit,
 ) {
+    var manualExpanded by remember { mutableStateOf(false) }
     Surface(
         color = TeaGoColors.SurfaceCard,
         shape = RoundedCornerShape(TeaGoRadii.Card),
@@ -168,6 +177,60 @@ fun PackagingOcrCard(
             errorMessage?.let { err ->
                 Surface(color = TeaGoColors.ErrorContainer, shape = RoundedCornerShape(8.dp)) {
                     Text(err, fontSize = 11.sp, color = TeaGoColors.OnErrorContainer, modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp))
+                }
+            }
+
+            // 折叠式无 Key 网页 AI 兜底入口
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { manualExpanded = !manualExpanded }
+                    .padding(top = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (!isAiConfigured) {
+                        "未配 API Key？用免费网页 AI 识图导入"
+                    } else {
+                        "或用网页 AI 复制提示词 / 粘贴 JSON 导入"
+                    },
+                    fontSize = 11.sp,
+                    fontWeight = if (!isAiConfigured) FontWeight.Medium else FontWeight.Normal,
+                    color = if (!isAiConfigured) TeaGoColors.Primary else TeaGoColors.TextMuted,
+                )
+                Text(
+                    text = if (manualExpanded) "收起 ▴" else "展开 ▾",
+                    fontSize = 11.sp,
+                    color = if (!isAiConfigured) TeaGoColors.Primary else TeaGoColors.TextMuted,
+                )
+            }
+            AnimatedVisibility(visible = manualExpanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "把包装照发给豆包 / Kimi / ChatGPT 等免费网页版，附带以下提示词生成 JSON 后粘贴回来：",
+                        fontSize = 10.sp,
+                        color = TeaGoColors.TextSecondary,
+                        lineHeight = 14.sp,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onCopyManualPrompt,
+                            shape = RoundedCornerShape(TeaGoRadii.Control),
+                            border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.4f)),
+                            modifier = Modifier.weight(1f).height(36.dp),
+                        ) {
+                            Text("复制识图提示词", fontSize = 11.sp, color = TeaGoColors.Primary)
+                        }
+                        OutlinedButton(
+                            onClick = onOpenImportJson,
+                            shape = RoundedCornerShape(TeaGoRadii.Control),
+                            border = BorderStroke(1.dp, TeaGoColors.Border),
+                            modifier = Modifier.weight(1f).height(36.dp),
+                        ) {
+                            Text("粘贴 JSON 导入", fontSize = 11.sp, color = TeaGoColors.TextPrimary)
+                        }
+                    }
                 }
             }
         }

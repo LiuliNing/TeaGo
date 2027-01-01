@@ -38,8 +38,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.teago.data.codex.CodexTeaEntry
+import com.teago.data.codex.TeaBeginnerCatalog
 import com.teago.domain.TastingEvalMode
 import com.teago.domain.TastingSession
+import com.teago.domain.TeaCategory
 import com.teago.domain.TeaItem
 import com.teago.ui.components.TeaGoIcons
 import com.teago.ui.components.TeaMediaImage
@@ -295,9 +297,11 @@ fun PackagingDetailInfoCard(tea: TeaItem) {
     }
 }
 
-/** 详情页《中国茶图鉴》智能冲泡推荐与超链跳转卡（内置 AI 解析茶情与 AI 问茶入口）。 */
+/** 详情页《中国茶图鉴》智能冲泡推荐与超链跳转卡（内置 AI 解析茶情、裸卡默认上桌开泡与 AI 问茶入口）。 */
 @Composable
 fun SmartBrewCodexCard(
+    teaCategory: TeaCategory,
+    showCategoryFallbackBrew: Boolean,
     boundEntry: CodexTeaEntry?,
     suggestedEntry: CodexTeaEntry?,
     hasAiCard: Boolean,
@@ -307,6 +311,7 @@ fun SmartBrewCodexCard(
     onBindSuggestion: (CodexTeaEntry) -> Unit,
     onPickCodex: () -> Unit,
     onBrewWithPreset: () -> Unit,
+    onBrewWithCategoryDefault: () -> Unit,
     onGenerateAiCard: () -> Unit,
     onOpenAiChat: () -> Unit,
 ) {
@@ -330,6 +335,52 @@ fun SmartBrewCodexCard(
                         Text("关联《中国茶图鉴》获取冲泡推荐", fontSize = 12.sp, color = TeaGoColors.TextPrimary, fontWeight = FontWeight.Medium)
                     }
                     Text("选择 →", fontSize = 11.sp, color = TeaGoColors.Primary, fontWeight = FontWeight.SemiBold)
+                }
+                if (showCategoryFallbackBrew) {
+                    val recipe = remember(teaCategory) { TeaBeginnerCatalog.recipeFor(teaCategory) }
+                    Surface(
+                        color = TeaGoColors.SurfaceLow,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, TeaGoColors.Border),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 9.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "${teaCategory.label}参考：${recipe.waterTempC} · 首泡 ${recipe.firstSteepSec}s",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = TeaGoColors.TextPrimary,
+                                )
+                                Text(
+                                    text = recipe.oneLineKey,
+                                    fontSize = 10.sp,
+                                    color = TeaGoColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                color = TeaGoColors.PrimaryContainer,
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.clickable(onClick = onBrewWithCategoryDefault),
+                            ) {
+                                Text(
+                                    text = "按${teaCategory.shortLabel}默认开泡",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    }
                 }
             } else {
                 Row(
@@ -388,35 +439,33 @@ fun SmartBrewCodexCard(
                     BrewSpecChip("首泡", activeEntry.brew.firstSteepText.ifBlank { "即冲即出" }, Modifier.weight(1f))
                 }
 
-                if (activeEntry.guide.brew.isNotBlank()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = activeEntry.guide.brew.ifBlank { "按图鉴推荐参数上茶桌多泡计时" },
+                        fontSize = 11.sp,
+                        color = TeaGoColors.TextSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 15.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        color = TeaGoColors.PrimaryContainer,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.clickable(onClick = onBrewWithPreset),
                     ) {
                         Text(
-                            text = activeEntry.guide.brew,
-                            fontSize = 11.sp,
-                            color = TeaGoColors.TextSecondary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            lineHeight = 15.sp,
-                            modifier = Modifier.weight(1f),
+                            text = "按此开泡",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Surface(
-                            color = TeaGoColors.PrimaryContainer,
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier.clickable(onClick = onBrewWithPreset),
-                        ) {
-                            Text(
-                                text = "按此开评",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                            )
-                        }
                     }
                 }
             }

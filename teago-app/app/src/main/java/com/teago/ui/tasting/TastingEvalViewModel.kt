@@ -15,6 +15,7 @@ import com.teago.data.repository.TeaRepository
 import com.teago.domain.AftertasteLevel
 import com.teago.domain.BrewVessel
 import com.teago.domain.CaffeineLevel
+import com.teago.domain.DeskBrewEvalDraft
 import com.teago.domain.EnduranceLevel
 import com.teago.domain.GbBrewProtocol
 import com.teago.domain.GbCategoryWeights
@@ -132,6 +133,7 @@ class TastingEvalViewModel(
     applyAiPresetOnOpen: Boolean = false,
     applyBestBrewOnOpen: Boolean = false,
     private val aiAdvisorService: TeaAiAdvisorService? = null,
+    deskBrewDraft: DeskBrewEvalDraft? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -239,6 +241,8 @@ class TastingEvalViewModel(
                         liquorPhotoRef = sess.liquorPhotoRef,
                         leafPhotoRef = sess.leafPhotoRef,
                     )
+                } else if (deskBrewDraft != null) {
+                    next = applyDeskBrewDraftToState(next, deskBrewDraft)
                 } else if (applyBestBrewOnOpen && bestBrew != null) {
                     next = applyBestBrewToState(next, bestBrew)
                 } else if (applyAiPresetOnOpen) {
@@ -338,6 +342,19 @@ class TastingEvalViewModel(
             steepCurve = best.steepCurve,
             isSteepCurveExpanded = !best.steepCurve.isBlank || cur.isSteepCurveExpanded,
             brewPresetTip = "已套用「最佳泡法」参数",
+        )
+    }
+
+    private fun applyDeskBrewDraftToState(cur: TastingEvalUiState, draft: DeskBrewEvalDraft): TastingEvalUiState {
+        val countTip = if (draft.completedBrewCount > 0) " · 已记录 ${draft.completedBrewCount} 泡出汤" else ""
+        return cur.copy(
+            vessel = draft.vessel,
+            leafGramsText = draft.leafGrams?.let(::fmtNum) ?: cur.leafGramsText,
+            waterTempText = draft.waterTempC?.toString() ?: cur.waterTempText,
+            volumeMlText = draft.volumeMl?.toString() ?: cur.volumeMlText,
+            steepCurve = if (!draft.steepCurve.isBlank) draft.steepCurve else cur.steepCurve,
+            isSteepCurveExpanded = !draft.steepCurve.isBlank || cur.isSteepCurveExpanded,
+            brewPresetTip = "已带入茶桌本次泡茶参数（${draft.sourceLabel}$countTip）",
         )
     }
 
@@ -851,6 +868,7 @@ class TastingEvalViewModel(
             applyAiPresetOnOpen: Boolean = false,
             applyBestBrewOnOpen: Boolean = false,
             aiAdvisorService: TeaAiAdvisorService? = null,
+            deskBrewDraft: DeskBrewEvalDraft? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
@@ -867,6 +885,7 @@ class TastingEvalViewModel(
                     applyAiPresetOnOpen = applyAiPresetOnOpen,
                     applyBestBrewOnOpen = applyBestBrewOnOpen,
                     aiAdvisorService = aiAdvisorService,
+                    deskBrewDraft = deskBrewDraft,
                 ) as T
         }
     }

@@ -59,6 +59,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.teago.data.codex.CodexTeaEntry
+import com.teago.domain.BrewPlanSource
 import com.teago.domain.GbEvalProfile
 import com.teago.domain.GbFactorKey
 import com.teago.domain.GbScoringEngine
@@ -83,8 +84,7 @@ fun TeaDetailRoute(
     onBack: () -> Unit,
     onEditTea: (String) -> Unit,
     onAddTasting: (String, Boolean) -> Unit,
-    onAddTastingWithAi: (String) -> Unit,
-    onAddTastingWithBestBrew: (String) -> Unit,
+    onBrewOnDesk: (String, BrewPlanSource) -> Unit,
     onEditTasting: (String, String) -> Unit,
     onOpenCodexDetail: (String) -> Unit,
 ) {
@@ -150,8 +150,7 @@ fun TeaDetailRoute(
         onStatusSelect = viewModel::updateStatus,
         onEditTea = { state.tea?.let { onEditTea(it.teaId) } },
         onAddTasting = { applyCodex -> state.tea?.let { onAddTasting(it.teaId, applyCodex) } },
-        onAddTastingWithAi = { state.tea?.let { onAddTastingWithAi(it.teaId) } },
-        onAddTastingWithBestBrew = { state.tea?.let { onAddTastingWithBestBrew(it.teaId) } },
+        onBrewOnDesk = { source -> state.tea?.let { onBrewOnDesk(it.teaId, source) } },
         onEditTasting = { sessId -> state.tea?.let { onEditTasting(it.teaId, sessId) } },
         onDeleteTasting = viewModel::deleteTasting,
         onDeleteTea = { viewModel.deleteTea(onBack) },
@@ -206,8 +205,7 @@ fun TeaDetailScreen(
     onStatusSelect: (TeaStatus) -> Unit,
     onEditTea: () -> Unit,
     onAddTasting: (Boolean) -> Unit,
-    onAddTastingWithAi: () -> Unit,
-    onAddTastingWithBestBrew: () -> Unit,
+    onBrewOnDesk: (BrewPlanSource) -> Unit,
     onEditTasting: (String) -> Unit,
     onDeleteTasting: (String) -> Unit,
     onDeleteTea: () -> Unit,
@@ -588,7 +586,7 @@ fun TeaDetailScreen(
                             Surface(
                                 color = TeaGoColors.Secondary,
                                 shape = RoundedCornerShape(50),
-                                modifier = Modifier.clickable(onClick = onAddTastingWithBestBrew),
+                                modifier = Modifier.clickable { onBrewOnDesk(BrewPlanSource.BEST_BREW) },
                             ) {
                                 Text(
                                     text = "按此开泡",
@@ -602,8 +600,13 @@ fun TeaDetailScreen(
                     }
                 }
 
-                // 《中国茶图鉴》智能冲泡推荐与超链跳转（内嵌 AI 入口）
+                // 《中国茶图鉴》智能冲泡推荐与超链跳转（内嵌 AI 入口与裸卡茶类默认开泡兜底）
                 SmartBrewCodexCard(
+                    teaCategory = tea.category,
+                    showCategoryFallbackBrew = state.bestBrewSession == null &&
+                        state.boundCodex == null &&
+                        state.suggestedCodex == null &&
+                        state.aiQuickCard == null,
                     boundEntry = state.boundCodex,
                     suggestedEntry = state.suggestedCodex,
                     hasAiCard = state.aiQuickCard != null,
@@ -612,7 +615,8 @@ fun TeaDetailScreen(
                     onOpenCodex = onOpenCodex,
                     onBindSuggestion = onBindCodex,
                     onPickCodex = onOpenCodexPicker,
-                    onBrewWithPreset = { onAddTasting(true) },
+                    onBrewWithPreset = { onBrewOnDesk(BrewPlanSource.CODEX) },
+                    onBrewWithCategoryDefault = { onBrewOnDesk(BrewPlanSource.CATEGORY_DEFAULT) },
                     onGenerateAiCard = onGenerateAiCard,
                     onOpenAiChat = onOpenAiChat,
                 )
@@ -625,7 +629,7 @@ fun TeaDetailScreen(
                     messageCount = state.aiMessages.size,
                     onRegenerate = onGenerateAiCard,
                     onOpenChat = onOpenAiChat,
-                    onBrewWithAiPreset = onAddTastingWithAi,
+                    onBrewWithAiPreset = { onBrewOnDesk(BrewPlanSource.AI_CARD) },
                 )
 
                 // Card 2: 国标客观审评与紧凑五因子（已移除个人喜爱选择/评分）

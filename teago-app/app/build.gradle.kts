@@ -28,6 +28,8 @@ val visionModel = readConfig("VISION_MODEL").trim()
 val chatBaseUrl = readConfig("CHAT_BASE_URL").trim()
 val chatApiKey = readConfig("CHAT_API_KEY").trim()
 val chatModel = readConfig("CHAT_MODEL").trim()
+val updateCnbRepoSlug = readConfig("CNB_REPO_SLUG", "TeaGo-2027/TeaGo").trim()
+val updateGithubRepo = readConfig("UPDATE_GITHUB_REPO", "LiuliNing/TeaGo").trim()
 val releaseStoreFile = releaseStoreFilePath.takeIf { it.isNotEmpty() }?.let(::file)
 val hasReleaseSigning = releaseStoreFile != null &&
     releaseStoreFile.exists() &&
@@ -43,11 +45,13 @@ android {
         applicationId = "com.teago"
         minSdk = 29
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.3.0"
+        versionCode = 12
+        versionName = "1.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "BUILD_DATE", "\"2027-01-01\"")
+        buildConfigField("String", "UPDATE_CNB_REPO_SLUG", "\"${updateCnbRepoSlug.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "UPDATE_GITHUB_REPO", "\"${updateGithubRepo.replace("\"", "\\\"")}\"")
     }
 
     signingConfigs {

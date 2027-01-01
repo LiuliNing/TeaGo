@@ -69,6 +69,9 @@ import com.teago.data.ai.TeaAiProviderPreset
 import com.teago.data.ai.TeaAiSettings
 import com.teago.data.prefs.TeaThemeSettings
 import com.teago.data.repository.TeaRepository
+import com.teago.data.update.TeaAppUpdateUiState
+import com.teago.data.update.TeaUpdateDownloadPhase
+import com.teago.data.update.TeaUpdatePolicy
 import com.teago.domain.TeaReleaseNotesCatalog
 import com.teago.ui.components.TeaGoIcons
 import com.teago.ui.theme.TeaGoColors
@@ -81,6 +84,7 @@ import kotlinx.coroutines.withContext
 
 private const val URL_WEBSITE = "https://liulining.github.io/TeaGo/"
 private const val URL_GITHUB = "https://github.com/LiuliNing/TeaGo"
+private const val URL_CNB_RELEASES = TeaUpdatePolicy.DEFAULT_CNB_RELEASES_URL
 private const val URL_RELEASES = "https://github.com/LiuliNing/TeaGo/releases/latest"
 
 /**
@@ -95,9 +99,12 @@ fun TeaSettingsScreen(
     currentSettings: TeaAiSettings,
     themeSettings: TeaThemeSettings,
     teaRepository: TeaRepository,
+    updateState: TeaAppUpdateUiState = TeaAppUpdateUiState(),
     initialSection: Int = 0,
     initialAiChannel: Int = 0,
     onBack: () -> Unit,
+    onCheckAppUpdate: () -> Unit = {},
+    onOpenUpdateDialog: () -> Unit = {},
     onSaveAiSettings: (
         visionBaseUrl: String,
         visionApiKey: String,
@@ -203,12 +210,25 @@ fun TeaSettingsScreen(
                                         .clickable { activeSection = idx },
                                 ) {
                                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 7.dp)) {
-                                        Text(
-                                            text = label,
-                                            fontSize = 12.sp,
-                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                            color = if (selected) Color.White else TeaGoColors.TextSecondary,
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                fontSize = 12.sp,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                color = if (selected) Color.White else TeaGoColors.TextSecondary,
+                                            )
+                                            if (idx == 2 && updateState.hasAvailableUpdate) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(6.dp)
+                                                        .clip(CircleShape)
+                                                        .background(if (selected) Color.White else TeaGoColors.Error),
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -584,6 +604,88 @@ fun TeaSettingsScreen(
                     }
                 }
 
+                // 1.5 应用版本与更新检查
+                SettingsCard(
+                    title = "应用版本与更新",
+                    subtitle = "优先经 CNB 国内高速通道检查，自动回退 GitHub 官方源",
+                ) {
+                    val phase = updateState.downloadPhase
+                    val statusMessage = when {
+                        updateState.isChecking -> "正在连接更新通道检查最新版本…"
+                        phase is TeaUpdateDownloadPhase.Downloading -> {
+                            val pct = if (phase.totalBytes > 0L) {
+                                "（${((phase.downloadedBytes * 100L) / phase.totalBytes).coerceIn(0L, 100L)}%）"
+                            } else {
+                                ""
+                            }
+                            "正在从 ${phase.sourceLabel} 下载安装包$pct"
+                        }
+                        phase is TeaUpdateDownloadPhase.Verifying -> "正在校验安装包 SHA-256 完整性…"
+                        phase is TeaUpdateDownloadPhase.ReadyToInstall -> "新版本安装包已就绪，点击「查看更新」立即安装"
+                        updateState.hasAvailableUpdate -> {
+                            val remote = updateState.availableManifest
+                            "发现新版本 v${remote?.versionName ?: ""}（点击查看详情与安装）"
+                        }
+                        !updateState.lastStatusHint.isNullOrBlank() -> updateState.lastStatusHint
+                        else -> "当前版本 v${BuildConfig.VERSION_NAME} · 每次冷启动自动静默检查"
+                    }
+                    val statusColor = when {
+                        updateState.hasAvailableUpdate -> TeaGoColors.Primary
+                        !updateState.lastStatusHint.isNullOrBlank() && (
+                            updateState.lastStatusHint.startsWith("无法") ||
+                                updateState.lastStatusHint.contains("失败")
+                            ) -> TeaGoColors.Error
+                        else -> TeaGoColors.TextSecondary
+                    }
+                    Text(
+                        text = statusMessage,
+                        fontSize = 12.sp,
+                        color = statusColor,
+                        lineHeight = 17.sp,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (updateState.hasAvailableUpdate) {
+                            Button(
+                                onClick = onOpenUpdateDialog,
+                                shape = RoundedCornerShape(TeaGoRadii.Control),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = TeaGoColors.PrimaryContainer,
+                                    contentColor = Color.White,
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp),
+                            ) {
+                                val btnText = when (phase) {
+                                    is TeaUpdateDownloadPhase.Downloading -> "查看下载进度"
+                                    is TeaUpdateDownloadPhase.Verifying -> "校验中…"
+                                    is TeaUpdateDownloadPhase.ReadyToInstall -> "立即安装"
+                                    else -> "查看更新 v${updateState.availableManifest?.versionName ?: ""}"
+                                }
+                                Text(btnText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        OutlinedButton(
+                            enabled = !updateState.isChecking,
+                            onClick = onCheckAppUpdate,
+                            shape = RoundedCornerShape(TeaGoRadii.Control),
+                            border = BorderStroke(1.dp, TeaGoColors.Border),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(40.dp),
+                        ) {
+                            Text(
+                                text = if (updateState.isChecking) "正在检查…" else "检查更新",
+                                fontSize = 12.sp,
+                                color = TeaGoColors.TextPrimary,
+                            )
+                        }
+                    }
+                }
+
                 // 2. 本地数据概览与缓存清理
                 SettingsCard(title = "本地数据概览", subtitle = "所有茶卡、评测与压缩照片均保存在本机私有存储") {
                     Surface(
@@ -731,7 +833,9 @@ fun TeaSettingsScreen(
                     HorizontalDivider(color = TeaGoColors.Border.copy(alpha = 0.5f))
                     ExternalLinkRow("GitHub 开源仓库", URL_GITHUB) { openExternalUrl(context, URL_GITHUB) }
                     HorizontalDivider(color = TeaGoColors.Border.copy(alpha = 0.5f))
-                    ExternalLinkRow("检查新版本（Releases）", URL_RELEASES) { openExternalUrl(context, URL_RELEASES) }
+                    ExternalLinkRow("CNB 国内下载镜像（高速）", URL_CNB_RELEASES) { openExternalUrl(context, URL_CNB_RELEASES) }
+                    HorizontalDivider(color = TeaGoColors.Border.copy(alpha = 0.5f))
+                    ExternalLinkRow("GitHub Releases（备用）", URL_RELEASES) { openExternalUrl(context, URL_RELEASES) }
                     HorizontalDivider(color = TeaGoColors.Border.copy(alpha = 0.5f))
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 2.dp),

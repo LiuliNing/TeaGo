@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.teago.data.ai.TeaAiSettingsStore
+import com.teago.data.ai.TeaPackagingExtract
 import com.teago.data.ai.TeaPackagingVisionService
 import com.teago.data.codex.CodexTeaEntry
 import com.teago.data.codex.TeaCodexMatcher
@@ -83,6 +84,7 @@ data class TeaCardFormUiState(
     val packagingPhotoRefs: List<String> = emptyList(),
     val isImportingPhoto: Boolean = false,
     val isRecognizing: Boolean = false,
+    val isAiConfigured: Boolean = false,
     val aiStatusMessage: String? = null,
     val aiErrorMessage: String? = null,
     val categoryTouchedByUser: Boolean = false,
@@ -130,6 +132,11 @@ class TeaCardFormViewModel(
     private var autoRecognizeConsumed = false
 
     init {
+        viewModelScope.launch {
+            aiSettingsStore.settings.collect { settings ->
+                _uiState.update { it.copy(isAiConfigured = settings.isConfigured) }
+            }
+        }
         if (teaId != null) {
             viewModelScope.launch {
                 val loaded = repository.getTeaById(teaId)
@@ -245,8 +252,23 @@ class TeaCardFormViewModel(
     }
 
     fun bindCodex(entry: CodexTeaEntry) {
-        _uiState.update {
-            it.copy(codexEntryId = entry.id, codexEntryName = entry.name, suggestedCodex = null)
+        _uiState.update { cur ->
+            val nextName = cur.name.ifBlank { entry.name }
+            val nextCategory = if (!cur.categoryTouchedByUser && cur.editingTeaId == null && entry.teaCategory != null) {
+                entry.teaCategory
+            } else {
+                cur.category
+            }
+            val nextOrigin = cur.origin.ifBlank { entry.origin }
+            cur.copy(
+                name = nextName,
+                nameError = if (nextName.isNotBlank()) null else cur.nameError,
+                category = nextCategory,
+                origin = nextOrigin,
+                codexEntryId = entry.id,
+                codexEntryName = entry.name,
+                suggestedCodex = null,
+            )
         }
     }
 
@@ -352,77 +374,10 @@ class TeaCardFormViewModel(
         viewModelScope.launch {
             visionService.extractFromPackagingFiles(files)
                 .onSuccess { ext ->
-                    var filledCount = 0
-                    var filledDetailCount = 0
-                    fun fillText(curVal: String, extVal: String?, isDetail: Boolean = false): String {
-                        return if (curVal.isBlank() && !extVal.isNullOrBlank()) {
-                            filledCount++
-                            if (isDetail) filledDetailCount++
-                            extVal
-                        } else {
-                            curVal
-                        }
-                    }
-
-                    _uiState.update { cur ->
-                        val nextName = fillText(cur.name, ext.name)
-                        val nextCategory = if (!cur.categoryTouchedByUser && cur.editingTeaId == null && ext.category != null) {
-                            filledCount++
-                            ext.category
-                        } else cur.category
-                        val nextBrand = fillText(cur.brand, ext.brand)
-                        val nextOrigin = fillText(cur.origin, ext.origin)
-                        val nextYear = if (cur.harvestYearText.isBlank() && ext.harvestYear != null) {
-                            filledCount++
-                            ext.harvestYear.toString()
-                        } else cur.harvestYearText
-                        val nextCraft = fillText(cur.craftFeatures, ext.craftFeatures)
-                        val nextStd = fillText(cur.standardCode, ext.standardCode)
-                        val nextGrade = fillText(cur.grade, ext.grade)
-                        val nextWeight = if (cur.netWeightText.isBlank() && ext.netWeightG != null) {
-                            filledCount++
-                            formatNum(ext.netWeightG)
-                        } else cur.netWeightText
-
-                        val nextIngredients = fillText(cur.ingredients, ext.ingredients, isDetail = true)
-                        val nextLicense = fillText(cur.productionLicense, ext.productionLicense, isDetail = true)
-                        val nextManufacturer = fillText(cur.manufacturer, ext.manufacturer, isDetail = true)
-                        val nextAddress = fillText(cur.manufacturerAddress, ext.manufacturerAddress, isDetail = true)
-                        val nextRawDate = fillText(cur.rawMaterialDate, ext.rawMaterialDate, isDetail = true)
-                        val nextProdDate = fillText(cur.productionDate, ext.productionDate, isDetail = true)
-                        val nextShelfLife = fillText(cur.shelfLife, ext.shelfLife, isDetail = true)
-                        val nextStorage = fillText(cur.storageCondition, ext.storageCondition, isDetail = true)
-
-                        val msg = if (filledCount > 0) {
-                            "已识别并自动填入 $filledCount 项（已有手填内容已保留）"
-                        } else {
-                            "未提取到新的可填入字段，可补拍背面标签后重试"
-                        }
-                        cur.copy(
-                            name = nextName,
-                            nameError = if (nextName.isNotBlank()) null else cur.nameError,
-                            category = nextCategory,
-                            brand = nextBrand,
-                            origin = nextOrigin,
-                            harvestYearText = nextYear,
-                            craftFeatures = nextCraft,
-                            standardCode = nextStd,
-                            grade = nextGrade,
-                            netWeightText = nextWeight,
-                            ingredients = nextIngredients,
-                            productionLicense = nextLicense,
-                            manufacturer = nextManufacturer,
-                            manufacturerAddress = nextAddress,
-                            rawMaterialDate = nextRawDate,
-                            productionDate = nextProdDate,
-                            shelfLife = nextShelfLife,
-                            storageCondition = nextStorage,
-                            isDetailExpanded = cur.isDetailExpanded || filledDetailCount > 0,
-                            isRecognizing = false,
-                            aiStatusMessage = msg,
-                        )
-                    }
-                    refreshCodexSuggestion()
+                    applyPackagingExtract(
+                        ext = ext,
+                        emptyHint = "未提取到新的可填入字段，可补拍背面标签后重试",
+                    )
                 }
                 .onFailure { err ->
                     _uiState.update {
@@ -433,6 +388,111 @@ class TeaCardFormViewModel(
                     }
                 }
         }
+    }
+
+    /** 网页版免费 AI 兜底：解析粘贴的 JSON 并仅补齐当前为空的字段，保留已手填内容。 */
+    fun importPackagingJson(rawText: String, onSuccess: () -> Unit = {}) {
+        val result = runCatching {
+            TeaPackagingVisionService.parsePackagingExtractJson(rawText)
+        }
+        result.onSuccess { ext ->
+            applyPackagingExtract(
+                ext = ext,
+                emptyHint = "JSON 已解析，但所有目标字段均已有手填内容或为 null",
+            )
+            onSuccess()
+        }.onFailure { err ->
+            _uiState.update {
+                it.copy(
+                    aiErrorMessage = err.message ?: "JSON 解析失败，请检查粘贴内容",
+                    aiStatusMessage = null,
+                )
+            }
+        }
+    }
+
+    private fun applyPackagingExtract(
+        ext: TeaPackagingExtract,
+        emptyHint: String,
+    ) {
+        var filledCount = 0
+        var filledDetailCount = 0
+        fun fillText(curVal: String, extVal: String?, isDetail: Boolean = false): String {
+            return if (curVal.isBlank() && !extVal.isNullOrBlank()) {
+                filledCount++
+                if (isDetail) filledDetailCount++
+                extVal
+            } else {
+                curVal
+            }
+        }
+
+        _uiState.update { cur ->
+            val nextName = fillText(cur.name, ext.name)
+            val nextCategory = if (!cur.categoryTouchedByUser && cur.editingTeaId == null && ext.category != null) {
+                filledCount++
+                ext.category
+            } else {
+                cur.category
+            }
+            val nextBrand = fillText(cur.brand, ext.brand)
+            val nextOrigin = fillText(cur.origin, ext.origin)
+            val nextYear = if (cur.harvestYearText.isBlank() && ext.harvestYear != null) {
+                filledCount++
+                ext.harvestYear.toString()
+            } else {
+                cur.harvestYearText
+            }
+            val nextCraft = fillText(cur.craftFeatures, ext.craftFeatures)
+            val nextStd = fillText(cur.standardCode, ext.standardCode)
+            val nextGrade = fillText(cur.grade, ext.grade)
+            val nextWeight = if (cur.netWeightText.isBlank() && ext.netWeightG != null) {
+                filledCount++
+                formatNum(ext.netWeightG)
+            } else {
+                cur.netWeightText
+            }
+
+            val nextIngredients = fillText(cur.ingredients, ext.ingredients, isDetail = true)
+            val nextLicense = fillText(cur.productionLicense, ext.productionLicense, isDetail = true)
+            val nextManufacturer = fillText(cur.manufacturer, ext.manufacturer, isDetail = true)
+            val nextAddress = fillText(cur.manufacturerAddress, ext.manufacturerAddress, isDetail = true)
+            val nextRawDate = fillText(cur.rawMaterialDate, ext.rawMaterialDate, isDetail = true)
+            val nextProdDate = fillText(cur.productionDate, ext.productionDate, isDetail = true)
+            val nextShelfLife = fillText(cur.shelfLife, ext.shelfLife, isDetail = true)
+            val nextStorage = fillText(cur.storageCondition, ext.storageCondition, isDetail = true)
+
+            val msg = if (filledCount > 0) {
+                "已识别并自动填入 $filledCount 项（已有手填内容已保留）"
+            } else {
+                emptyHint
+            }
+            cur.copy(
+                name = nextName,
+                nameError = if (nextName.isNotBlank()) null else cur.nameError,
+                category = nextCategory,
+                brand = nextBrand,
+                origin = nextOrigin,
+                harvestYearText = nextYear,
+                craftFeatures = nextCraft,
+                standardCode = nextStd,
+                grade = nextGrade,
+                netWeightText = nextWeight,
+                ingredients = nextIngredients,
+                productionLicense = nextLicense,
+                manufacturer = nextManufacturer,
+                manufacturerAddress = nextAddress,
+                rawMaterialDate = nextRawDate,
+                productionDate = nextProdDate,
+                shelfLife = nextShelfLife,
+                storageCondition = nextStorage,
+                isDetailExpanded = cur.isDetailExpanded || filledDetailCount > 0,
+                isRecognizing = false,
+                aiStatusMessage = msg,
+                aiErrorMessage = null,
+            )
+        }
+        refreshCodexSuggestion()
     }
 
     fun save(onSaved: (String) -> Unit) {

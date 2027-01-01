@@ -14,7 +14,9 @@ import com.teago.data.prefs.TeaCustomFlavorsStore
 import com.teago.data.prefs.TeaThemeStore
 import com.teago.data.repository.TeaRepository
 import com.teago.data.sync.TeaGoLanSyncClient
+import com.teago.data.update.TeaAppUpdateController
 import com.teago.platform.TeaPhotoEncoder
+import com.teago.ui.journal.TeaBrewTimerController
 
 /**
  * TeaGo 轻量手动依赖注入容器。
@@ -38,4 +40,6 @@ class AppContainer(context: Context) {
     val cabinetPrefsStore: TeaCabinetPrefsStore = TeaCabinetPrefsStore(appContext)
     val themeStore: TeaThemeStore = TeaThemeStore(appContext)
     val codexRepository: TeaCodexRepository = TeaCodexRepository(appContext)
+    val appUpdateController: TeaAppUpdateController = TeaAppUpdateController(appContext)
+    val brewTimerController: TeaBrewTimerController = TeaBrewTimerController()
 }
