@@ -60,3 +60,7 @@ teago-ob-plugin/dist/
 # Local private tea codex assets parsed from user's EPUB (Scheme B)
 teago-app/app/src/main/assets/codex_local.json
 teago-app/app/src/main/assets/codex_images/
+
+# Python bytecode
+__pycache__/
+*.py[cod]

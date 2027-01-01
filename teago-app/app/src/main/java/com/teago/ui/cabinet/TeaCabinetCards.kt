@@ -37,6 +37,7 @@ import com.teago.data.prefs.TeaPreferenceColors
 import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TeaCostCalculator
 import com.teago.domain.TeaItem
+import com.teago.domain.isSample
 import com.teago.ui.components.TeaCategoryPill
 import com.teago.ui.components.TeaQuadPhotoCollage
 import com.teago.ui.theme.TeaGoColors
@@ -97,6 +98,9 @@ fun TeaCabinetListCard(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     TeaCategoryPill(category = tea.category)
+                    if (tea.isSample) {
+                        SampleTeaBadge()
+                    }
                 }
                 Text(
                     text = originYearLine,
@@ -174,7 +178,15 @@ fun TeaCabinetGridCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TeaCategoryPill(category = tea.category)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    TeaCategoryPill(category = tea.category)
+                    if (tea.isSample) {
+                        SampleTeaBadge()
+                    }
+                }
                 PreferenceColorBadge(
                     intent = tea.repurchaseIntent,
                     prefColors = prefColors,
@@ -211,6 +223,23 @@ fun TeaCabinetGridCard(
                 GbScorePill(gbScore = tea.latestGbScore)
             }
         }
+    }
+}
+
+@Composable
+private fun SampleTeaBadge() {
+    Surface(
+        color = TeaGoColors.SecondaryTint,
+        shape = RoundedCornerShape(TeaGoRadii.Micro),
+        border = BorderStroke(1.dp, TeaGoColors.Secondary.copy(alpha = 0.25f)),
+    ) {
+        Text(
+            text = "示例",
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Medium,
+            color = TeaGoColors.Secondary,
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+        )
     }
 }
 

@@ -1,5 +1,6 @@
 package com.teago.ui.cabinet
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -44,13 +45,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.teago.data.prefs.TeaPreferenceColors
 import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TeaCategory
+import com.teago.domain.TeaSampleCatalog.TeaSamplePack
 import com.teago.domain.TeaStatus
 import com.teago.ui.components.TeaGoIcons
 import com.teago.ui.theme.TeaGoCategoryPalette
@@ -88,6 +93,10 @@ fun TeaCabinetRoute(
         onOpenQrSync = onOpenQrSync,
         onOpenAiSettings = onOpenAiSettings,
         onOpenBeginnerGuide = onOpenBeginnerGuide,
+        onImportSamplePack = { pack, replace -> viewModel.importSamplePack(pack, replace) },
+        onImportSampleCategories = { cats, replace -> viewModel.importSampleCategories(cats, replace) },
+        onDismissSampleOnboarding = viewModel::dismissSampleOnboarding,
+        onClearAllSamples = viewModel::clearAllSampleTeas,
     )
 }
 
@@ -109,9 +118,15 @@ fun TeaCabinetScreen(
     onOpenQrSync: () -> Unit,
     onOpenAiSettings: () -> Unit,
     onOpenBeginnerGuide: () -> Unit = {},
+    onImportSamplePack: (TeaSamplePack, Boolean) -> Unit = { _, _ -> },
+    onImportSampleCategories: (Set<TeaCategory>, Boolean) -> Unit = { _, _ -> },
+    onDismissSampleOnboarding: () -> Unit = {},
+    onClearAllSamples: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     var showInsightsSheet by remember { mutableStateOf(false) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
+    var showManualSampleSheet by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -428,6 +443,56 @@ fun TeaCabinetScreen(
                 }
             }
 
+            if (state.sampleCount > 0) {
+                Surface(
+                    color = TeaGoColors.PrimaryTint.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(TeaGoRadii.Control),
+                    border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.2f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "含 ${state.sampleCount} 款示例茶 · 不同步",
+                            fontSize = 11.sp,
+                            color = TeaGoColors.Primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "换示例",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TeaGoColors.Primary,
+                                modifier = Modifier.clickable { showManualSampleSheet = true },
+                            )
+                            Text(
+                                text = "一键清空",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TeaGoColors.Secondary,
+                                modifier = Modifier.clickable {
+                                    onClearAllSamples()
+                                    Toast.makeText(context, "已清空全部示例茶", Toast.LENGTH_SHORT).show()
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
             if (state.filteredTeas.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -453,17 +518,43 @@ fun TeaCabinetScreen(
                                 color = TeaGoColors.TextPrimary,
                             )
                             Text(
-                                text = "点击右下角「+ 记一款茶」开始建档，或右上角扫码从电脑 Obsidian 恢复。",
+                                text = if (state.totalCount == 0) {
+                                    "点击右下角「+ 记一款茶」拍照或手动建档，也可以先导入示例茶体验全部功能。"
+                                } else {
+                                    "调整上方状态、茶类或口碑筛选条件即可查看其他茶卡。"
+                                },
                                 fontSize = 12.sp,
                                 color = TeaGoColors.TextMuted,
+                                textAlign = TextAlign.Center,
                             )
                             if (state.totalCount == 0) {
+                                Text(
+                                    text = "已有电脑 Obsidian 存档可点右上角扫码恢复",
+                                    fontSize = 11.sp,
+                                    color = TeaGoColors.TextMuted,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Surface(
+                                    color = TeaGoColors.PrimaryContainer,
+                                    shape = RoundedCornerShape(50),
+                                    modifier = Modifier
+                                        .padding(top = 4.dp)
+                                        .clickable { showManualSampleSheet = true },
+                                ) {
+                                    Text(
+                                        text = "体验示例茶（7 大茶类 / 普洱专场）",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                    )
+                                }
                                 Surface(
                                     color = TeaGoColors.PrimaryTint,
                                     shape = RoundedCornerShape(50),
                                     border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.25f)),
                                     modifier = Modifier
-                                        .padding(top = 4.dp)
+                                        .padding(top = 2.dp)
                                         .clickable(onClick = onOpenBeginnerGuide),
                                 ) {
                                     Text(
@@ -585,6 +676,32 @@ fun TeaCabinetScreen(
             preferenceColors = preferenceColors,
             onOpenTeaDetail = onOpenTeaDetail,
             onDismiss = { showInsightsSheet = false },
+        )
+    }
+
+    if (showManualSampleSheet || state.shouldShowSampleOnboarding) {
+        val isFirstLaunchSheet = state.shouldShowSampleOnboarding && !showManualSampleSheet
+        TeaSampleOnboardingDialog(
+            isFirstLaunch = isFirstLaunchSheet,
+            existingSampleCount = state.sampleCount,
+            onImportPack = { pack ->
+                showManualSampleSheet = false
+                onImportSamplePack(pack, state.sampleCount > 0)
+                Toast.makeText(context, "已导入「${pack.title}」", Toast.LENGTH_SHORT).show()
+            },
+            onImportCategories = { cats ->
+                showManualSampleSheet = false
+                onImportSampleCategories(cats, state.sampleCount > 0)
+                Toast.makeText(context, "已导入 ${cats.size} 款示例茶", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = {
+                if (showManualSampleSheet) {
+                    showManualSampleSheet = false
+                }
+                if (state.shouldShowSampleOnboarding) {
+                    onDismissSampleOnboarding()
+                }
+            },
         )
     }
 }

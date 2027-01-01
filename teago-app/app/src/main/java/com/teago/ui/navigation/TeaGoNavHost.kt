@@ -160,6 +160,7 @@ fun TeaGoNavHost(
     val themeSettings by container.themeStore.settings.collectAsStateWithLifecycle()
     val updateState by container.appUpdateController.uiState.collectAsStateWithLifecycle()
     val timerState by container.brewTimerController.state.collectAsStateWithLifecycle()
+    val brewSoundEnabled by container.brewChimePlayer.soundEnabled.collectAsStateWithLifecycle()
     val prefColors = remember { TeaPreferenceColors() }
     val rootContext = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -172,6 +173,7 @@ fun TeaGoNavHost(
     LaunchedEffect(timerState.finishedEventId) {
         if (timerState.finishedEventId > 0L) {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            container.brewChimePlayer.playBrewFinishedChime()
             val currentRoute = backStack.lastOrNull()
             val onDeskTab = (currentRoute as? TeaGoRoute.Root)?.tab == TeaGoBottomTab.JOURNAL
             if (!onDeskTab) {
@@ -347,6 +349,8 @@ fun TeaGoNavHost(
                                 aiKnowledgeStore = container.teaAiKnowledgeStore,
                                 timerController = container.brewTimerController,
                                 preferenceColors = prefColors,
+                                soundEnabled = brewSoundEnabled,
+                                onToggleSound = { container.brewChimePlayer.toggleSoundEnabled() },
                                 onStartEval = { id, mode, applyBest ->
                                     push(
                                         TeaGoRoute.TastingEval(
@@ -510,6 +514,7 @@ fun TeaGoNavHost(
                         ),
                     )
                 },
+                onBrewTimerFinished = { container.brewChimePlayer.playBrewFinishedChime() },
             )
         }
 

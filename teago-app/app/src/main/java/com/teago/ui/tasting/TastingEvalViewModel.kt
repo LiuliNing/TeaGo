@@ -95,6 +95,7 @@ data class TastingEvalUiState(
     val dailyRemainingSec: Int = 8,
     val isTimerRunning: Boolean = false,
     val timerFinished: Boolean = false,
+    val timerFinishedEventId: Long = 0L,
     val matchedProductStandard: GbProductStandardSpec? = null,
     val isDiagnosingBrew: Boolean = false,
     val brewDiagnosisReply: String? = null,
@@ -423,6 +424,7 @@ class TastingEvalViewModel(
                                 dailyRemainingSec = 0,
                                 isTimerRunning = false,
                                 timerFinished = true,
+                                timerFinishedEventId = st.timerFinishedEventId + 1L,
                             )
                         } else {
                             st.copy(dailyRemainingSec = st.dailyRemainingSec - 1)
@@ -461,6 +463,7 @@ class TastingEvalViewModel(
                             timerRemainingSec = 0,
                             isTimerRunning = false,
                             timerFinished = true,
+                            timerFinishedEventId = st.timerFinishedEventId + 1L,
                         )
                     } else {
                         st.copy(timerRemainingSec = st.timerRemainingSec - 1)

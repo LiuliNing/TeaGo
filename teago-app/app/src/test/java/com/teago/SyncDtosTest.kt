@@ -116,6 +116,7 @@ class SyncDtosTest {
         )
 
         val commitJson = SyncJsonMapper.encodeCommitBody(listOf(tea to listOf(sess)))
+        assertTrue(commitJson.contains("\"repurchaseIntent\":\"MUST_BUY\""))
         val restoreJson = commitJson.dropLast(1) + ",\"mediaRefs\":[]}"
         val (decoded, refs) = SyncJsonMapper.parseRestorePayload(restoreJson)
         assertTrue(refs.isEmpty())
@@ -163,5 +164,49 @@ class SyncDtosTest {
         assertEquals(1, decoded.size)
         assertEquals(TeaStatus.FINISHED, decoded[0].first.status)
         assertEquals(RepurchaseIntent.AVOID, decoded[0].first.repurchaseIntent)
+    }
+
+    @Test
+    fun `preserves PUERH category and UNDECIDED session intent without coercing to NEUTRAL`() {
+        val tea = TeaItem(
+            teaId = "tea_puerh_sync",
+            name = "老班章生普",
+            category = TeaCategory.PUERH,
+            status = TeaStatus.AGING,
+            repurchaseIntent = RepurchaseIntent.DAILY,
+            createdAt = "2027-01-01T00:00:00Z",
+            updatedAt = "2027-01-01T00:00:00Z",
+        )
+        val sess = TastingSession(
+            sessionId = "sess_undecided_1",
+            teaId = tea.teaId,
+            tastedAt = "2027-01-01T10:00:00+08:00",
+            vessel = BrewVessel.GAIWAN,
+            leafGrams = 7.0,
+            waterTempC = 100,
+            volumeMl = 110,
+            factorScores = GbFactorScores(),
+            gbWeightedScore = 85.0,
+            personalScore = 88,
+            endurance = EnduranceLevel.FIVE_PLUS,
+            aftertaste = AftertasteLevel.MEDIUM,
+            caffeineLevel = CaffeineLevel.LOW,
+            repurchaseIntent = RepurchaseIntent.UNDECIDED,
+            flavorTags = emptyList(),
+            notes = "",
+            dryPhotoRef = null,
+            liquorPhotoRef = null,
+            leafPhotoRef = null,
+            updatedAt = "2027-01-01T10:00:00Z",
+            evalMode = TastingEvalMode.DAILY,
+        )
+
+        val commitJson = SyncJsonMapper.encodeCommitBody(listOf(tea to listOf(sess)))
+        val restoreJson = commitJson.dropLast(1) + ",\"mediaRefs\":[]}"
+        val (decoded, _) = SyncJsonMapper.parseRestorePayload(restoreJson)
+        assertEquals(TeaCategory.PUERH, decoded[0].first.category)
+        assertEquals(RepurchaseIntent.DAILY, decoded[0].first.repurchaseIntent)
+        assertEquals(RepurchaseIntent.UNDECIDED, decoded[0].second[0].repurchaseIntent)
+        assertEquals(TastingEvalMode.DAILY, decoded[0].second[0].evalMode)
     }
 }

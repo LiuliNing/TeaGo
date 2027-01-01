@@ -9,7 +9,9 @@ import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaCostCalculator
 import com.teago.domain.TeaItem
+import com.teago.domain.TeaSampleCatalog
 import com.teago.domain.TeaStatus
+import com.teago.domain.isSample
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,11 +59,16 @@ data class TeaCabinetInsights(
     val preferenceCounts: List<Pair<RepurchaseIntent, Int>> = emptyList(),
     val valueTopTeas: List<ValueTeaInsightItem> = emptyList(),
     val topFlavors: List<Pair<String, Int>> = emptyList(),
+    val isSampleOnly: Boolean = false,
+    val excludedSampleCount: Int = 0,
 )
 
 /** 茶柜首页 UI 状态模型。 */
 data class TeaCabinetUiState(
     val totalCount: Int = 0,
+    val sampleCount: Int = 0,
+    val realTeaCount: Int = 0,
+    val shouldShowSampleOnboarding: Boolean = false,
     val statusCounts: Map<TeaStatus, Int> = emptyMap(),
     val categoryTotalCount: Int = 0,
     val categoryCounts: Map<TeaCategory, Int> = emptyMap(),
@@ -99,10 +106,23 @@ class TeaCabinetViewModel(
         ),
     )
 
+    private val onboardingHandled = MutableStateFlow(
+        prefsStore?.hasHandledSampleOnboarding() ?: true,
+    )
+
     val uiState: StateFlow<TeaCabinetUiState> = combine(
         repository.observeActiveTeas(),
         filterState,
-    ) { teas, filter ->
+        onboardingHandled,
+    ) { teas, filter, handled ->
+        if (teas.isNotEmpty() && !handled) {
+            prefsStore?.markSampleOnboardingHandled()
+            onboardingHandled.value = true
+        }
+        val shouldShowOnboarding = teas.isEmpty() && !handled
+        val sampleCount = teas.count { it.isSample }
+        val realTeaCount = teas.size - sampleCount
+
         val counts = TeaStatus.entries.associateWith { status -> teas.count { it.status == status } }
         val query = filter.query.trim().lowercase()
 
@@ -135,6 +155,9 @@ class TeaCabinetViewModel(
 
         TeaCabinetUiState(
             totalCount = teas.size,
+            sampleCount = sampleCount,
+            realTeaCount = realTeaCount,
+            shouldShowSampleOnboarding = shouldShowOnboarding,
             statusCounts = counts,
             categoryTotalCount = preCategoryTeas.size,
             categoryCounts = catCounts,
@@ -198,78 +221,126 @@ class TeaCabinetViewModel(
         }
     }
 
-    private fun computeInsights(teas: List<TeaItem>): TeaCabinetInsights {
-        if (teas.isEmpty()) return TeaCabinetInsights()
-        val totalSpent = teas.mapNotNull { it.purchasePrice?.takeIf { p -> p > 0 } }.sum()
-        val unitPrices = teas.mapNotNull { TeaCostCalculator.calculate(it.purchasePrice, it.netWeightG)?.pricePerGram }
-        val avgUnit = if (unitPrices.isNotEmpty()) unitPrices.average() else null
-        val catCounts = TeaCategory.entries
-            .map { cat -> cat to teas.count { it.category == cat } }
-            .filter { it.second > 0 }
-            .sortedByDescending { it.second }
-        val prefOrder = listOf(
-            RepurchaseIntent.MUST_BUY,
-            RepurchaseIntent.DAILY,
-            RepurchaseIntent.NEUTRAL,
-            RepurchaseIntent.AVOID,
-        )
-        val prefCounts = prefOrder.map { intent -> intent to teas.count { it.repurchaseIntent == intent } }
-            .filter { it.second > 0 }
-        val valueTop = teas.mapNotNull { tea ->
-            val cost = TeaCostCalculator.calculate(tea.purchasePrice, tea.netWeightG) ?: return@mapNotNull null
-            if (tea.repurchaseIntent == RepurchaseIntent.AVOID) return@mapNotNull null
-            if (tea.repurchaseIntent != RepurchaseIntent.MUST_BUY &&
-                tea.repurchaseIntent != RepurchaseIntent.DAILY &&
-                tea.latestGbScore == null
-            ) {
-                return@mapNotNull null
-            }
-            val tierBonus = when (tea.repurchaseIntent) {
-                RepurchaseIntent.MUST_BUY -> 1.35
-                RepurchaseIntent.DAILY -> 1.25
-                else -> 1.0
-            }
-            val baseScore = tea.latestGbScore ?: 84.0
-            val valueIndex = (baseScore * tierBonus) / cost.pricePerGram.coerceAtLeast(0.15)
-            valueIndex to ValueTeaInsightItem(
-                teaId = tea.teaId,
-                name = tea.name,
-                category = tea.category,
-                intent = tea.repurchaseIntent,
-                pricePerGram = cost.pricePerGram,
-                gbScore = tea.latestGbScore,
+    fun importSamplePack(pack: TeaSampleCatalog.TeaSamplePack, replaceExisting: Boolean = false) {
+        markOnboardingHandled()
+        viewModelScope.launch {
+            repository.importSampleBundles(
+                bundles = TeaSampleCatalog.bundlesForPack(pack),
+                replaceExistingSamples = replaceExisting,
             )
-        }.sortedByDescending { it.first }
-            .take(3)
-            .map { it.second }
-
-        val flavorMap = LinkedHashMap<String, Int>()
-        for (tea in teas) {
-            if (tea.repurchaseIntent == RepurchaseIntent.AVOID) continue
-            for (tag in tea.flavorTags) {
-                flavorMap[tag] = (flavorMap[tag] ?: 0) + 1
-            }
         }
-        val topFlavors = flavorMap.entries
-            .sortedByDescending { it.value }
-            .take(6)
-            .map { it.key to it.value }
+    }
 
-        return TeaCabinetInsights(
-            totalCount = teas.size,
-            drinkingCount = teas.count { it.status == TeaStatus.DRINKING },
-            agingCount = teas.count { it.status == TeaStatus.AGING },
-            ratedCount = teas.count { it.latestGbScore != null },
-            totalSpent = totalSpent,
-            avgPricePerGram = avgUnit,
-            categoryCounts = catCounts,
-            preferenceCounts = prefCounts,
-            valueTopTeas = valueTop,
-            topFlavors = topFlavors,
-        )
+    fun importSampleCategories(categories: Set<TeaCategory>, replaceExisting: Boolean = false) {
+        if (categories.isEmpty()) return
+        markOnboardingHandled()
+        viewModelScope.launch {
+            repository.importSampleBundles(
+                bundles = TeaSampleCatalog.bundlesForCategories(categories),
+                replaceExistingSamples = replaceExisting,
+            )
+        }
+    }
+
+    fun dismissSampleOnboarding() {
+        markOnboardingHandled()
+    }
+
+    fun clearAllSampleTeas() {
+        viewModelScope.launch {
+            repository.clearAllSampleTeas()
+        }
+    }
+
+    private fun markOnboardingHandled() {
+        prefsStore?.markSampleOnboardingHandled()
+        onboardingHandled.value = true
     }
 
     companion object {
+        /**
+         * 聚合茶账本洞察指标：
+         * 存在用户自建茶卡时自动剔除示例茶以免干扰真实账本；全为示例茶时正常展示演示统计。
+         */
+        internal fun computeInsights(teas: List<TeaItem>): TeaCabinetInsights {
+            if (teas.isEmpty()) return TeaCabinetInsights()
+            val realTeas = teas.filterNot { it.isSample }
+            val sampleCount = teas.size - realTeas.size
+            val isSampleOnly = realTeas.isEmpty()
+            val targetTeas = if (isSampleOnly) teas else realTeas
+            val excludedSamples = if (isSampleOnly) 0 else sampleCount
+
+            val totalSpent = targetTeas.mapNotNull { it.purchasePrice?.takeIf { p -> p > 0 } }.sum()
+            val unitPrices = targetTeas.mapNotNull { TeaCostCalculator.calculate(it.purchasePrice, it.netWeightG)?.pricePerGram }
+            val avgUnit = if (unitPrices.isNotEmpty()) unitPrices.average() else null
+            val catCounts = TeaCategory.entries
+                .map { cat -> cat to targetTeas.count { it.category == cat } }
+                .filter { it.second > 0 }
+                .sortedByDescending { it.second }
+            val prefOrder = listOf(
+                RepurchaseIntent.MUST_BUY,
+                RepurchaseIntent.DAILY,
+                RepurchaseIntent.NEUTRAL,
+                RepurchaseIntent.AVOID,
+            )
+            val prefCounts = prefOrder.map { intent -> intent to targetTeas.count { it.repurchaseIntent == intent } }
+                .filter { it.second > 0 }
+            val valueTop = targetTeas.mapNotNull { tea ->
+                val cost = TeaCostCalculator.calculate(tea.purchasePrice, tea.netWeightG) ?: return@mapNotNull null
+                if (tea.repurchaseIntent == RepurchaseIntent.AVOID) return@mapNotNull null
+                if (tea.repurchaseIntent != RepurchaseIntent.MUST_BUY &&
+                    tea.repurchaseIntent != RepurchaseIntent.DAILY &&
+                    tea.latestGbScore == null
+                ) {
+                    return@mapNotNull null
+                }
+                val tierBonus = when (tea.repurchaseIntent) {
+                    RepurchaseIntent.MUST_BUY -> 1.35
+                    RepurchaseIntent.DAILY -> 1.25
+                    else -> 1.0
+                }
+                val baseScore = tea.latestGbScore ?: 84.0
+                val valueIndex = (baseScore * tierBonus) / cost.pricePerGram.coerceAtLeast(0.15)
+                valueIndex to ValueTeaInsightItem(
+                    teaId = tea.teaId,
+                    name = tea.name,
+                    category = tea.category,
+                    intent = tea.repurchaseIntent,
+                    pricePerGram = cost.pricePerGram,
+                    gbScore = tea.latestGbScore,
+                )
+            }.sortedByDescending { it.first }
+                .take(3)
+                .map { it.second }
+
+            val flavorMap = LinkedHashMap<String, Int>()
+            for (tea in targetTeas) {
+                if (tea.repurchaseIntent == RepurchaseIntent.AVOID) continue
+                for (tag in tea.flavorTags) {
+                    flavorMap[tag] = (flavorMap[tag] ?: 0) + 1
+                }
+            }
+            val topFlavors = flavorMap.entries
+                .sortedByDescending { it.value }
+                .take(6)
+                .map { it.key to it.value }
+
+            return TeaCabinetInsights(
+                totalCount = targetTeas.size,
+                drinkingCount = targetTeas.count { it.status == TeaStatus.DRINKING },
+                agingCount = targetTeas.count { it.status == TeaStatus.AGING },
+                ratedCount = targetTeas.count { it.latestGbScore != null },
+                totalSpent = totalSpent,
+                avgPricePerGram = avgUnit,
+                categoryCounts = catCounts,
+                preferenceCounts = prefCounts,
+                valueTopTeas = valueTop,
+                topFlavors = topFlavors,
+                isSampleOnly = isSampleOnly,
+                excludedSampleCount = excludedSamples,
+            )
+        }
+
         /** 按指定排序规则对茶卡列表排序（纯 Kotlin 实现，方便单元测试复用）。 */
         fun sortTeas(teas: List<TeaItem>, sort: TeaCabinetSort): List<TeaItem> = when (sort) {
             TeaCabinetSort.SMART -> teas.sortedWith(

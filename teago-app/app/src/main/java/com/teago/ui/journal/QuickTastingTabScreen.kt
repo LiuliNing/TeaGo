@@ -38,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +79,8 @@ fun QuickTastingTabScreen(
     aiKnowledgeStore: TeaAiKnowledgeStore,
     timerController: TeaBrewTimerController,
     preferenceColors: TeaPreferenceColors,
+    soundEnabled: Boolean = true,
+    onToggleSound: () -> Unit = {},
     onStartEval: (teaId: String, evalMode: TastingEvalMode, applyBestBrew: Boolean) -> Unit,
     onStartEvalWithDraft: (DeskBrewEvalDraft) -> Unit,
     onEditSession: (teaId: String, sessionId: String) -> Unit,
@@ -226,7 +230,10 @@ fun QuickTastingTabScreen(
                                         )
                                     }
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
                                     if (teas.isNotEmpty()) {
                                         Text(
                                             text = "换茶",
@@ -241,6 +248,10 @@ fun QuickTastingTabScreen(
                                         fontSize = 11.sp,
                                         color = TeaGoColors.TextMuted,
                                         modifier = Modifier.clickable { timerController.clearPlan() },
+                                    )
+                                    BrewSoundToggleButton(
+                                        enabled = soundEnabled,
+                                        onToggle = onToggleSound,
                                     )
                                 }
                             }
@@ -303,31 +314,60 @@ fun QuickTastingTabScreen(
                         }
                     }
                 } else if (teas.isNotEmpty()) {
-                    Surface(
-                        color = TeaGoColors.SurfaceLow,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, TeaGoColors.Border),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showPickTeaForDesk = true },
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                        Surface(
+                            color = TeaGoColors.SurfaceLow,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, TeaGoColors.Border),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { showPickTeaForDesk = true },
                         ) {
-                            Text(
-                                text = "选择一款茶卡，自动生成多泡流程与参数",
-                                fontSize = 11.sp,
-                                color = TeaGoColors.TextSecondary,
-                            )
-                            Text(
-                                text = "选茶上桌 →",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = TeaGoColors.Primary,
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "选择一款茶卡，自动生成多泡流程与参数",
+                                    fontSize = 11.sp,
+                                    color = TeaGoColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = "选茶上桌 →",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TeaGoColors.Primary,
+                                )
+                            }
                         }
+                        BrewSoundToggleButton(
+                            enabled = soundEnabled,
+                            onToggle = onToggleSound,
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "建卡后可选茶自动生成多泡流程",
+                            fontSize = 11.sp,
+                            color = TeaGoColors.TextMuted,
+                        )
+                        BrewSoundToggleButton(
+                            enabled = soundEnabled,
+                            onToggle = onToggleSound,
+                        )
                     }
                 }
 
@@ -978,6 +1018,37 @@ private fun CustomBrewDurationDialog(
             }
         },
     )
+}
+
+@Composable
+private fun BrewSoundToggleButton(
+    enabled: Boolean,
+    onToggle: () -> Unit,
+) {
+    val haptic = LocalHapticFeedback.current
+    Surface(
+        color = if (enabled) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceLow,
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(
+            1.dp,
+            if (enabled) TeaGoColors.PrimaryContainer.copy(alpha = 0.3f) else TeaGoColors.Border,
+        ),
+        modifier = Modifier
+            .size(28.dp)
+            .clickable {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onToggle()
+            },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = if (enabled) TeaGoIcons.VolumeUp else TeaGoIcons.VolumeOff,
+                contentDescription = if (enabled) "倒计时提示音：已开启（点击静音）" else "倒计时提示音：已静音（点击开启）",
+                tint = if (enabled) TeaGoColors.Primary else TeaGoColors.TextMuted,
+                modifier = Modifier.size(15.dp),
+            )
+        }
+    }
 }
 
 private fun formatTimerDisplay(totalSec: Int): String {

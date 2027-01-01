@@ -1,9 +1,10 @@
 import { TFile, normalizePath, type App } from "obsidian";
-import type {
-  CommitResponse,
-  RestoreManifestDto,
-  RestorePayloadDto,
-  TeaItemSyncDto,
+import {
+  normalizeTeaStatus,
+  type CommitResponse,
+  type RestoreManifestDto,
+  type RestorePayloadDto,
+  type TeaItemSyncDto,
 } from "../types";
 import { ensureTeaBaseStructure } from "./BasesTemplateGenerator";
 import {
@@ -139,7 +140,7 @@ export class TeaVaultStore {
         teaId: t.teaId,
         name: t.name,
         category: t.category,
-        status: t.status,
+        status: normalizeTeaStatus(t.status),
       })),
     };
 

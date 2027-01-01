@@ -4,6 +4,28 @@
 
 ---
 
+## [1.3.3] - 2027-01-01（`teago-app` `1.3.3` `versionCode = 14` / `teago-ob-plugin` `1.1.0` / 同步协议 `v1.1`）
+**Obsidian 同步协议 `v1.1` 全量对齐、泡茶倒计时清磬提示音与新用户示例茶体验包**
+- **双端同步契约升级至 `v1.1`（`docs/contracts/v0.1-sync-contract.md`）**：
+  - 正式对齐 `PUERH` 独立普洱茶、4 档物理状态（历史 `AVOID` 归口为 `FINISHED` + `避坑`）、4 档主观口碑（`必囤/口粮/无感/避坑/未标`）、`THREE_PLUS`/`NONE` 枚举与茶卡/功夫泡扩展字段（`purchaseChannel`、`craftFeatures`、`evalMode`、`gbEvalProfile`、`factorSelections`、`waterType`、`wakingState`、`steepCurve`、`isBestBrew`）；
+  - `GET /api/v1/sync/ping` 新增可选 `protocolVersion: "1.1"` 与 `pluginVersion: "1.1.0"`，新增第 10 个可选端点 `POST /api/v1/sync/restore-bundles/{bundleId}/progress`（App 侧容错上报，保持向后兼容 `1.0.0`）。
+- **`teago-ob-plugin` 升级至 `1.1.0`（`types.ts` + `ZonedTeaNoteRenderer.ts` + `BasesTemplateGenerator.ts` + `LanAddressDetector.ts` + `LanSyncServer.ts` + 弹窗与设置）**：
+  - **渲染与国标对齐**：支持 `GB/T 23776-2018` 表 4 全 11 类权数（修正乌龙茶为 `20/5/30/35/10`、新增紧压茶/花茶/粉茶等），支持 `factorSelections` 分档评语列；`DAILY` 日常品饮严格隔离，不再渲染国标审评表或输出假 `85.0`；新增「`## ★ 最佳泡法`」、购入渠道/工艺特征、前中后段出汤曲线及单次品饮照渲染；Frontmatter 停止生成僵尸 `remaining_g: null`；
+  - **新版 Bases 与国标速查**：`Tea-Cabinet.base` 升级为 `在喝茶柜`、`必囤与口粮榜`、`双轨高分榜`、`存茶陈化仓`、`茶类图鉴卡片`、`种草与避坑池`，国标速查补齐独立普洱茶与表 4 全部 11 类权数；插件设置页新增「更新 Bases 视图与国标速查（自动备份旧版）」手动按钮，默认初始化仍绝不覆盖已有文件；
+  - **抗干扰与弹窗体验**：过滤 Clash/Mihomo/Tailscale/WireGuard/WSL 等代理及虚拟网卡并剔除 `198.18.0.0/15` fake-ip 网段；扫码与恢复弹窗新增过期倒计时、「刷新二维码」按钮与防火墙提示，恢复下载图片自动推流进度并在完成后更新至 100%。
+- **Android 端同步体验与稳定性升级（`TeaGoLanSyncClient` + `SyncDtos` + `TeaGoSyncSheet`）**：
+  - 修复 `SyncJsonMapper.encodeSession` 将 `UNDECIDED` 强转为 `NEUTRAL` 的语义问题；
+  - 重构 `probeFirstAvailableUrl` 为基于 `Channel` 的真并发竞速（并拦截 `198.18.0.0/15` 虚网段），解决首路快速失败退化串行卡顿问题；推送失败时向 OB 弹窗上报失败状态，跳过本地缺失图片并明确计数；
+  - 恢复确认抽屉增加前 6 款茶名预览清单，恢复全流程实时回传拉图/写库/完成/失败进度给 OB 弹窗。
+- **泡茶倒计时「温润清磬/茶铃」声音提示（`TeaBrewChimePlayer` + `QuickTastingTabScreen` + `TastingEvalScreen` + `TeaGoNavHost`）**：
+  - 纯代码 `AudioTrack` 合成双音清磬泛音余韵（`880 Hz → 1318.5 Hz`，零外部音频与权限依赖，尊重系统静音/震动模式）；
+  - 同时覆盖「茶桌 · 泡茶台」全局倒计时与「评茶页」内嵌倒计时（日常/国标模式），茶桌计时卡右上角提供持久化响铃/静音切换图标。
+- **新用户内置示例茶体验包（`TeaSampleCatalog` + `TeaSampleOnboardingDialog` + `TeaCabinetScreen` + `TeaSettingsScreen` + `TeaRepository`）**：
+  - 内置「普洱专场体验（3 款）」与「七大茶类全体验（7 款）」及配套压缩茶照，支持空茶柜弹窗或茶柜/设置页随时导入、单茶类补入与一键无损清空（不影响用户自建茶卡）；
+  - 局域网同步至 Obsidian 时自动排除 `tea_sample_*` 示例茶，茶账本统计在存在自建茶卡时自动剔除示例茶避免污染真实花销与口碑数据。
+
+---
+
 ## [1.3.2] - 2027-01-01（`teago-app` `1.3.2` `versionCode = 13` / `teago-ob-plugin` `1.0.0` 保持向后兼容）
 **新手泡茶流程动画剧场、3D 惯性手感、茶谱顺序调整与《中国茶图鉴》书目致谢**
 - **「新手泡茶指南」全套交互动画升级（`TeaBrewFlowAnimationStage` + `TeaVessel3DCanvas` + `TeaBeginnerDiagrams` + `BeginnerGuideScreen`）**：

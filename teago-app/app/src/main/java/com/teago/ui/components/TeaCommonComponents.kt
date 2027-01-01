@@ -127,7 +127,7 @@ fun DualTrackScoreColumn(
     }
 }
 
-/** 渲染 `media:<sha256>` 本地 WebP 图片；无图片时展示宣纸暖底茶叶占位符。 */
+/** 渲染 `media:<sha256>` 本地 WebP、`asset:` 内置图或 `file://` 图片；无图片时展示宣纸暖底茶叶占位符。 */
 @Composable
 fun TeaMediaImage(
     mediaRef: String?,
@@ -136,13 +136,25 @@ fun TeaMediaImage(
     cornerRadius: Dp = 12.dp,
 ) {
     val context = LocalContext.current
-    val file = remember(mediaRef) {
-        val sha = TeaPhotoEncoder.extractSha256(mediaRef) ?: return@remember null
-        File(File(context.filesDir, "media"), "$sha.webp").takeIf { it.exists() }
+    val imageModel: Any? = remember(mediaRef) {
+        when {
+            mediaRef.isNullOrBlank() -> null
+            mediaRef.startsWith("asset:") -> {
+                val assetPath = mediaRef.removePrefix("asset:").trimStart('/')
+                if (assetPath.isNotEmpty()) "file:///android_asset/$assetPath" else null
+            }
+            mediaRef.startsWith("file://") -> {
+                runCatching { File(java.net.URI(mediaRef)).takeIf { it.exists() } }.getOrNull()
+            }
+            else -> {
+                val sha = TeaPhotoEncoder.extractSha256(mediaRef) ?: return@remember null
+                File(File(context.filesDir, "media"), "$sha.webp").takeIf { it.exists() }
+            }
+        }
     }
-    if (file != null) {
+    if (imageModel != null) {
         AsyncImage(
-            model = file,
+            model = imageModel,
             contentDescription = contentDescription,
             contentScale = ContentScale.Crop,
             modifier = modifier

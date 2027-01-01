@@ -41,6 +41,7 @@ export interface SyncServerState {
   stageMessage: string;
   uploadedMediaCount: number;
   totalMediaCount: number;
+  expiresAtMs: number | null;
   summary: CommitResponse | null;
   errorMessage: string | null;
 }
@@ -59,6 +60,7 @@ interface ActiveRestoreBundle {
   expiresAtMs: number;
   manifest: RestoreManifestDto;
   payload: RestorePayloadDto;
+  downloadedMedia: Set<string>;
 }
 
 /**
@@ -78,6 +80,7 @@ export class LanSyncServer {
     stageMessage: "等待手机 TeaGo 扫码连接…",
     uploadedMediaCount: 0,
     totalMediaCount: 0,
+    expiresAtMs: null,
     summary: null,
     errorMessage: null,
   };
@@ -159,6 +162,7 @@ export class LanSyncServer {
       stageMessage: "等待手机 TeaGo 扫码连接…",
       uploadedMediaCount: 0,
       totalMediaCount: 0,
+      expiresAtMs,
       summary: null,
       errorMessage: null,
     });
@@ -196,6 +200,7 @@ export class LanSyncServer {
       expiresAtMs,
       manifest,
       payload,
+      downloadedMedia: new Set<string>(),
     };
 
     this.updateState({
@@ -207,6 +212,7 @@ export class LanSyncServer {
       stageMessage: `已打包 ${manifest.teaCount} 款茶、${manifest.tastingCount} 条评测，等待手机扫码…`,
       uploadedMediaCount: 0,
       totalMediaCount: manifest.mediaCount,
+      expiresAtMs,
       summary: null,
       errorMessage: null,
     });
@@ -236,6 +242,8 @@ export class LanSyncServer {
           ok: true,
           service: "teago-ob-plugin",
           apiVersion: 1,
+          protocolVersion: "1.1",
+          pluginVersion: "1.1.0",
           vaultName: this.storage.vaultName,
           serverTime: new Date().toISOString(),
         });
@@ -314,6 +322,7 @@ export class LanSyncServer {
             stageMessage: body.stageMessage || "",
             uploadedMediaCount: body.uploadedMediaCount ?? 0,
             totalMediaCount: body.totalMediaCount ?? this.state.totalMediaCount,
+            errorMessage: body.status === "FAILED" ? (body.stageMessage || "手机端同步失败") : null,
           });
           this.sendJson(res, 200, { ok: true });
           return;
@@ -358,6 +367,19 @@ export class LanSyncServer {
           this.sendJson(res, 200, session.payload);
           return;
         }
+        if (method === "POST" && path === `${restorePrefix}/progress`) {
+          const body = await this.readJsonBody<SyncProgressDto>(req);
+          this.updateState({
+            status: body.status,
+            progressPercent: Math.max(0, Math.min(100, body.progressPercent ?? 0)),
+            stageMessage: body.stageMessage || "",
+            uploadedMediaCount: body.uploadedMediaCount ?? 0,
+            totalMediaCount: body.totalMediaCount ?? this.state.totalMediaCount,
+            errorMessage: body.status === "FAILED" ? (body.stageMessage || "手机端恢复失败") : null,
+          });
+          this.sendJson(res, 200, { ok: true });
+          return;
+        }
       }
 
       // 媒体下载端点 GET /api/v1/media/{sha256}
@@ -368,6 +390,19 @@ export class LanSyncServer {
         if (!bytes) {
           this.sendError(res, 404, "MEDIA_NOT_FOUND", "图片不存在");
           return;
+        }
+        if (session.kind === "restore" && this.state.status !== "COMPLETED") {
+          session.downloadedMedia.add(sha);
+          const total = Math.max(1, session.manifest.mediaCount);
+          const downloaded = session.downloadedMedia.size;
+          const pct = Math.min(88, 40 + Math.round((downloaded * 48) / total));
+          this.updateState({
+            status: "UPLOADING",
+            progressPercent: pct,
+            uploadedMediaCount: downloaded,
+            totalMediaCount: session.manifest.mediaCount,
+            stageMessage: `正在向手机传输茶照 ${downloaded} / ${session.manifest.mediaCount}`,
+          });
         }
         res.writeHead(200, {
           "Content-Type": "image/webp",

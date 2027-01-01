@@ -313,6 +313,28 @@ object TeaGoIcons {
         }
     }
 
+    val VolumeUp: ImageVector by lazy {
+        icon("VolumeUp") {
+            strokePath {
+                moveTo(11f, 5f); lineTo(6f, 9f); lineTo(3f, 9f); lineTo(3f, 15f); lineTo(6f, 15f); lineTo(11f, 19f); close()
+                moveTo(15.2f, 8.8f)
+                arcTo(4.6f, 4.6f, 0f, false, true, 15.2f, 15.2f)
+                moveTo(18.1f, 6.0f)
+                arcTo(8.5f, 8.5f, 0f, false, true, 18.1f, 18.0f)
+            }
+        }
+    }
+
+    val VolumeOff: ImageVector by lazy {
+        icon("VolumeOff") {
+            strokePath {
+                moveTo(11f, 5f); lineTo(6f, 9f); lineTo(3f, 9f); lineTo(3f, 15f); lineTo(6f, 15f); lineTo(11f, 19f); close()
+                moveTo(16f, 9f); lineTo(21f, 15f)
+                moveTo(21f, 9f); lineTo(16f, 15f)
+            }
+        }
+    }
+
     private fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,

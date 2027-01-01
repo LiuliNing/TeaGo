@@ -61,8 +61,13 @@ class TeaGoSyncViewModel(
                                 _phase.value = SyncPhase.Syncing(snap)
                             },
                         )
+                        val missingSuffix = if (lastSnapshot.missingLocalMediaCount > 0) {
+                            "，跳过 ${lastSnapshot.missingLocalMediaCount} 张本地缺失图"
+                        } else {
+                            ""
+                        }
                         _phase.value = SyncPhase.Completed(
-                            summaryText = "已同步至 $vaultName：新建 ${result.createdNotes} 篇，更新 ${result.updatedNotes} 篇，评测 ${result.syncedTastingCount} 条",
+                            summaryText = "已同步至 $vaultName：新建 ${result.createdNotes} 篇，更新 ${result.updatedNotes} 篇，评测 ${result.syncedTastingCount} 条$missingSuffix",
                             snapshot = lastSnapshot,
                         )
                     }

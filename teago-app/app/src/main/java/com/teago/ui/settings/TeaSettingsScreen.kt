@@ -73,6 +73,9 @@ import com.teago.data.update.TeaAppUpdateUiState
 import com.teago.data.update.TeaUpdateDownloadPhase
 import com.teago.data.update.TeaUpdatePolicy
 import com.teago.domain.TeaReleaseNotesCatalog
+import com.teago.domain.TeaSampleCatalog
+import com.teago.domain.isSample
+import com.teago.ui.cabinet.TeaSampleOnboardingDialog
 import com.teago.ui.components.TeaGoIcons
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
@@ -146,6 +149,7 @@ fun TeaSettingsScreen(
     var mediaBytes by remember { mutableLongStateOf(0L) }
     var cacheBytes by remember { mutableLongStateOf(0L) }
     var isClearingCache by remember { mutableStateOf(false) }
+    var showSampleSheet by remember { mutableStateOf(false) }
     var expandedVersion by remember {
         mutableStateOf(TeaReleaseNotesCatalog.releases.firstOrNull()?.version)
     }
@@ -730,6 +734,55 @@ fun TeaSettingsScreen(
                             color = TeaGoColors.TextPrimary,
                         )
                     }
+                    HorizontalDivider(color = TeaGoColors.Border.copy(alpha = 0.5f))
+                    val sampleCount = activeTeas.count { it.isSample }
+                    Text(
+                        text = if (sampleCount > 0) {
+                            "示例茶体验管理（当前含 $sampleCount 款示例茶，不同步至电脑）"
+                        } else {
+                            "示例茶体验管理（随时导入七大茶类或普洱专场示范卡）"
+                        },
+                        fontSize = 11.sp,
+                        color = TeaGoColors.TextSecondary,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { showSampleSheet = true },
+                            shape = RoundedCornerShape(TeaGoRadii.Control),
+                            border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.45f)),
+                            modifier = Modifier.weight(1f).height(40.dp),
+                        ) {
+                            Text(
+                                text = if (sampleCount > 0) "切换示例茶包" else "导入示例茶包",
+                                fontSize = 12.sp,
+                                color = TeaGoColors.Primary,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                        if (sampleCount > 0) {
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        teaRepository.clearAllSampleTeas()
+                                        Toast.makeText(context, "已清空全部示例茶", Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                                shape = RoundedCornerShape(TeaGoRadii.Control),
+                                border = BorderStroke(1.dp, TeaGoColors.Secondary.copy(alpha = 0.45f)),
+                                modifier = Modifier.weight(1f).height(40.dp),
+                            ) {
+                                Text(
+                                    text = "清空示例（$sampleCount 款）",
+                                    fontSize = 12.sp,
+                                    color = TeaGoColors.Secondary,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // 3. 版本更新历程
@@ -868,6 +921,31 @@ fun TeaSettingsScreen(
                 }
             }
         }
+    }
+
+    if (showSampleSheet) {
+        val sampleCount = activeTeas.count { it.isSample }
+        TeaSampleOnboardingDialog(
+            isFirstLaunch = false,
+            existingSampleCount = sampleCount,
+            onImportPack = { pack ->
+                showSampleSheet = false
+                val bundles = TeaSampleCatalog.bundlesForPack(pack)
+                scope.launch {
+                    teaRepository.importSampleBundles(bundles, replaceExistingSamples = true)
+                    Toast.makeText(context, "已导入「${pack.title}」（${bundles.size} 款）", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onImportCategories = { cats ->
+                showSampleSheet = false
+                val bundles = TeaSampleCatalog.bundlesForCategories(cats)
+                scope.launch {
+                    teaRepository.importSampleBundles(bundles, replaceExistingSamples = true)
+                    Toast.makeText(context, "已导入 ${bundles.size} 款示例茶", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onDismiss = { showSampleSheet = false },
+        )
     }
 }
 

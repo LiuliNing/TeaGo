@@ -1,5 +1,5 @@
 import { Notice, PluginSettingTab, Setting, type App } from "obsidian";
-import { ensureTeaBaseStructure } from "./markdown/BasesTemplateGenerator";
+import { ensureTeaBaseStructure, upgradeTeaBaseTemplates } from "./markdown/BasesTemplateGenerator";
 import type TeaGoSyncPlugin from "./main";
 
 /** TeaGo Obsidian 插件配置项 */
@@ -89,6 +89,25 @@ export class TeaGoSettingTab extends PluginSettingTab {
                 ? `已初始化：${res.createdFiles.join("、")}`
                 : "目录与基础文件已就绪，未覆盖任何现有文件。",
             );
+          }),
+      );
+
+    new Setting(containerEl)
+      .setName("更新 Bases 视图与国标速查（自动备份旧版）")
+      .setDesc("将 Tea-Cabinet.base 与国标速查更新至 v1.1 模板（同步普洱茶/4 档口碑/11 类权数）；若已有旧版且内容不同，会先同目录生成带时间戳的备份文件。")
+      .addButton((btn) =>
+        btn
+          .setButtonText("更新模板")
+          .onClick(async () => {
+            const res = await upgradeTeaBaseTemplates(this.app, this.plugin.settings.teaRootDir);
+            if (res.updatedFiles.length === 0) {
+              new Notice("Bases 视图与国标速查已是最新版本，无需更新。");
+              return;
+            }
+            const backupHint = res.backupFiles.length > 0
+              ? `；已备份旧版：${res.backupFiles.join("、")}`
+              : "";
+            new Notice(`模板已更新：${res.updatedFiles.join("、")}${backupHint}`);
           }),
       );
   }

@@ -1,9 +1,16 @@
 import crypto from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Readable } from "node:stream";
+import type { App } from "obsidian";
 import { describe, expect, it } from "vitest";
+import {
+  buildStandardsNoteContent,
+  buildTeaCabinetBaseContent,
+  upgradeTeaBaseTemplates,
+} from "../src/markdown/BasesTemplateGenerator";
+import { selectCandidateLanUrls } from "../src/server/LanAddressDetector";
 import { LanSyncServer, type SyncStoragePort } from "../src/server/LanSyncServer";
-import type { CommitResponse, TeaItemSyncDto } from "../src/types";
+import { normalizeTeaStatus, type CommitResponse, type TeaItemSyncDto } from "../src/types";
 
 class InMemoryStorage implements SyncStoragePort {
   vaultName = "TestVault";
@@ -56,7 +63,7 @@ class InMemoryStorage implements SyncStoragePort {
           teaId: t.teaId,
           name: t.name,
           category: t.category,
-          status: t.status,
+          status: normalizeTeaStatus(t.status),
         })),
       },
       payload: { teas, mediaRefs },
@@ -102,16 +109,26 @@ async function invokeServer(
 }
 
 describe("LanSyncServer", () => {
-  it("handles push sync, SHA-256 verification, and restore bundle protocol", async () => {
+  it("handles push sync, SHA-256 verification, and restore bundle with progress callbacks", async () => {
     const storage = new InMemoryStorage();
-    const server = new LanSyncServer(storage);
+    const states: string[] = [];
+    const server = new LanSyncServer(storage, (s) => {
+      states.push(`${s.status}:${s.progressPercent}`);
+    });
 
     // 1. Ping without token
     const pingRes = await invokeServer(server, "GET", "/api/v1/sync/ping");
     expect(pingRes.status).toBe(200);
-    const pingJson = JSON.parse(pingRes.body.toString("utf8")) as { ok: boolean; service: string };
+    const pingJson = JSON.parse(pingRes.body.toString("utf8")) as {
+      ok: boolean;
+      service: string;
+      protocolVersion: string;
+      pluginVersion: string;
+    };
     expect(pingJson.ok).toBe(true);
     expect(pingJson.service).toBe("teago-ob-plugin");
+    expect(pingJson.protocolVersion).toBe("1.1");
+    expect(pingJson.pluginVersion).toBe("1.1.0");
 
     // 2. Push session & token guard
     const pushQr = server.createPushSession(10, true);
@@ -133,7 +150,7 @@ describe("LanSyncServer", () => {
       headers,
       JSON.stringify({
         deviceName: "Redmi K60",
-        appVersion: "0.1.0",
+        appVersion: "1.3.3",
         teaCount: 1,
         sessionCount: 0,
         mediaCount: 1,
@@ -171,7 +188,7 @@ describe("LanSyncServer", () => {
     );
     expect(goodPut.status).toBe(200);
 
-    // 5. Commit tea
+    // 5. Commit tea (PUERH + DAILY)
     const commitRes = await invokeServer(
       server,
       "POST",
@@ -181,24 +198,24 @@ describe("LanSyncServer", () => {
         teas: [
           {
             teaId: "tea_1_abcd",
-            name: "西湖明前龙井",
-            category: "GREEN",
+            name: "冰岛古树生普",
+            category: "PUERH",
             status: "DRINKING",
-            brand: "贡牌",
-            origin: "杭州西湖",
+            brand: "示例茶厂",
+            origin: "云南临沧",
             harvestYear: 2025,
-            standardCode: "GB/T 18650",
-            grade: "特级",
+            standardCode: "GB/T 22111-2008",
+            grade: "一级",
             purchasePrice: 320,
-            netWeightG: 100,
-            remainingWeightG: 50,
+            netWeightG: 357,
+            remainingWeightG: null,
             coverDryRef: `media:${sha}`,
             coverLiquorRef: null,
             coverLeafRef: null,
             latestGbScore: null,
-            latestPersonalScore: null,
-            repurchaseIntent: "UNDECIDED",
-            flavorTags: ["豆香"],
+            latestPersonalScore: 92,
+            repurchaseIntent: "DAILY",
+            flavorTags: ["冰糖甜"],
             createdAt: "2026-12-28T00:00:00Z",
             updatedAt: "2026-12-28T00:00:00Z",
             isDeleted: false,
@@ -216,7 +233,7 @@ describe("LanSyncServer", () => {
       syncedTastingCount: 0,
     });
 
-    // 6. Restore bundle & media GET
+    // 6. Restore bundle, media GET auto-progress, and explicit progress endpoint
     const { qrPayload } = await server.createRestoreBundle(10, true);
     const manRes = await invokeServer(
       server,
@@ -234,5 +251,112 @@ describe("LanSyncServer", () => {
     });
     expect(mediaRes.status).toBe(200);
     expect(mediaRes.body).toEqual(imgBytes);
+    expect(server.currentState.progressPercent).toBe(88);
+    expect(server.currentState.uploadedMediaCount).toBe(1);
+
+    const progRes = await invokeServer(
+      server,
+      "POST",
+      `/api/v1/sync/restore-bundles/${qrPayload.bundleId}/progress`,
+      { "X-Sync-Token": qrPayload.token, "Content-Type": "application/json" },
+      JSON.stringify({
+        status: "COMPLETED",
+        progressPercent: 100,
+        stageMessage: "已恢复 1 款茶卡到本地",
+        uploadedMediaCount: 1,
+        totalMediaCount: 1,
+      }),
+    );
+    expect(progRes.status).toBe(200);
+    expect(server.currentState.status).toBe("COMPLETED");
+    expect(server.currentState.progressPercent).toBe(100);
+    expect(states).toContain("COMPLETED:100");
+  });
+});
+
+describe("LanAddressDetector", () => {
+  it("filters fake-ip 198.18.x.x / link-local and prioritizes physical LAN over proxy/VPN interfaces", () => {
+    const urls = selectCandidateLanUrls(
+      {
+        "Clash": [
+          { family: "IPv4", address: "198.18.0.1", internal: false },
+          { family: "IPv4", address: "172.20.10.5", internal: false },
+        ],
+        "Tailscale": [{ family: "IPv4", address: "100.64.1.2", internal: false }],
+        "vEthernet (WSL)": [{ family: "IPv4", address: "172.25.112.1", internal: false }],
+        "以太网": [{ family: "IPv4", address: "169.254.12.3", internal: false }],
+        "WLAN": [{ family: "IPv4", address: "192.168.1.96", internal: false }],
+        "VPN-Internal": [{ family: "IPv4", address: "10.0.0.8", internal: false }],
+        "Loopback": [{ family: "IPv4", address: "127.0.0.1", internal: true }],
+      },
+      18765,
+    );
+
+    expect(urls).toEqual([
+      "http://192.168.1.96:18765",
+      "http://10.0.0.8:18765",
+      "http://172.20.10.5:18765",
+      "http://172.25.112.1:18765",
+    ]);
+  });
+});
+
+describe("BasesTemplateGenerator", () => {
+  it("generates v1.1 base views & standards and backs up old templates on manual upgrade", async () => {
+    const files = new Map<string, string>();
+    const folders = new Set<string>();
+    const fakeApp = {
+      vault: {
+        getAbstractFileByPath: (p: string) => {
+          if (folders.has(p)) return { path: p, children: [] };
+          if (files.has(p)) return { path: p };
+          return null;
+        },
+        createFolder: async (p: string) => {
+          folders.add(p);
+        },
+        read: async (file: { path: string }) => files.get(file.path) ?? "",
+        create: async (p: string, content: string) => {
+          files.set(p, content);
+          return { path: p };
+        },
+        modify: async (file: { path: string }, content: string) => {
+          files.set(file.path, content);
+        },
+      },
+    } as unknown as App;
+
+    // Seed old files
+    folders.add("28-Tea");
+    folders.add("28-Tea/teas");
+    folders.add("28-Tea/assets");
+    folders.add("28-Tea/standards");
+    files.set("28-Tea/Tea-Cabinet.base", "old-base-content");
+    files.set("28-Tea/standards/GB-T-茶叶国标速查.md", "old-standards-content");
+
+    const res = await upgradeTeaBaseTemplates(fakeApp, "28-Tea", new Date(2027, 0, 1, 12, 30, 0));
+    expect(res.updatedFiles).toEqual([
+      "28-Tea/Tea-Cabinet.base",
+      "28-Tea/standards/GB-T-茶叶国标速查.md",
+    ]);
+    expect(res.backupFiles).toEqual([
+      "28-Tea/Tea-Cabinet.backup-20270101-123000.base",
+      "28-Tea/standards/GB-T-茶叶国标速查.backup-20270101-123000.md",
+    ]);
+    expect(files.get("28-Tea/Tea-Cabinet.backup-20270101-123000.base")).toBe("old-base-content");
+    expect(files.get("28-Tea/Tea-Cabinet.base")).toBe(buildTeaCabinetBaseContent("28-Tea"));
+    expect(files.get("28-Tea/standards/GB-T-茶叶国标速查.md")).toBe(buildStandardsNoteContent());
+    expect(files.get("28-Tea/Tea-Cabinet.base")).toContain("必囤与口粮榜");
+    expect(files.get("28-Tea/Tea-Cabinet.base")).not.toContain("remaining_g");
+    expect(files.get("28-Tea/standards/GB-T-茶叶国标速查.md")).toContain("粉茶（抹茶等）");
+
+    // Re-running upgrade when already latest skips both files
+    const secondRes = await upgradeTeaBaseTemplates(fakeApp, "28-Tea", new Date(2027, 0, 1, 12, 31, 0));
+    expect(secondRes.updatedFiles).toEqual([]);
+    expect(secondRes.backupFiles).toEqual([]);
+    expect(secondRes.skippedFiles).toEqual([
+      "28-Tea/Tea-Cabinet.base",
+      "28-Tea/standards/GB-T-茶叶国标速查.md",
+    ]);
   });
 });

@@ -67,6 +67,27 @@ fun TeaCabinetInsightsSheet(
                 Text("基于本地茶柜实时聚合，服务购茶复盘与口粮选茶", fontSize = 11.sp, color = TeaGoColors.TextMuted)
             }
 
+            if (insights.isSampleOnly || insights.excludedSampleCount > 0) {
+                Surface(
+                    color = TeaGoColors.SecondaryTint,
+                    shape = RoundedCornerShape(TeaGoRadii.Control),
+                    border = BorderStroke(1.dp, TeaGoColors.Secondary.copy(alpha = 0.28f)),
+                ) {
+                    Text(
+                        text = if (insights.isSampleOnly) {
+                            "当前仅含示例茶，以下为体验演示数据"
+                        } else {
+                            "已自动排除 ${insights.excludedSampleCount} 款示例茶，仅统计你的真实茶柜"
+                        },
+                        fontSize = 11.sp,
+                        color = TeaGoColors.Secondary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                    )
+                }
+            }
+
             // 核心指标 4 格
             Surface(
                 color = TeaGoColors.SurfaceLow,

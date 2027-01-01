@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.teago.ui.theme.TeaGoColors
@@ -113,12 +114,50 @@ fun TeaGoSyncSheet(
                     val m = phase.manifest
                     Text("确认从 ${m.vaultName} 恢复到手机", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
                     Surface(color = TeaGoColors.SurfaceLow, shape = RoundedCornerShape(TeaGoRadii.Control)) {
-                        Text(
-                            text = "共 ${m.teaCount} 款茶 · ${m.tastingCount} 条评测 · ${m.mediaCount} 张照片\n按 tea_id 覆盖恢复，不会误删手机上其他茶卡。",
-                            fontSize = 12.sp,
-                            color = TeaGoColors.TextSecondary,
-                            modifier = Modifier.padding(12.dp),
-                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "共 ${m.teaCount} 款茶 · ${m.tastingCount} 条评测 · ${m.mediaCount} 张照片\n按 tea_id 覆盖恢复，不会误删手机上其他茶卡。",
+                                fontSize = 12.sp,
+                                color = TeaGoColors.TextSecondary,
+                            )
+                            if (m.teaPreviews.isNotEmpty()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    m.teaPreviews.take(6).forEach { preview ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = "• ${preview.name}",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = TeaGoColors.TextPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = "${preview.category.shortLabel} · ${preview.status.label}",
+                                                fontSize = 11.sp,
+                                                color = TeaGoColors.TextSecondary,
+                                            )
+                                        }
+                                    }
+                                    if (m.teaPreviews.size > 6) {
+                                        Text(
+                                            text = "…等共 ${m.teaPreviews.size} 款茶",
+                                            fontSize = 11.sp,
+                                            color = TeaGoColors.TextMuted,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(

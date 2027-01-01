@@ -18,6 +18,7 @@ import com.teago.domain.TastingEvalMode
 import com.teago.domain.TastingSession
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaItem
+import com.teago.domain.TeaSampleCatalog
 import com.teago.domain.TeaStatus
 import java.time.Instant
 import java.util.UUID
@@ -52,7 +53,8 @@ class TeaRepository(private val db: TeaGoDatabase) {
         sessionDao.getById(sessionId)?.toDomain()
 
     suspend fun getAllSyncBundle(): List<Pair<TeaItem, List<TastingSession>>> {
-        val teas = teaDao.getAllForSync()
+        // 局域网同步至 Obsidian 时自动排除内置示例茶，防止演示数据污染正式笔记库
+        val teas = teaDao.getAllForSync().filterNot { TeaSampleCatalog.isSampleTeaId(it.teaId) }
         return teas.map { entity ->
             val sessions = sessionDao.getForTea(entity.teaId).map { it.toDomain() }
             entity.toDomain() to sessions
@@ -151,6 +153,35 @@ class TeaRepository(private val db: TeaGoDatabase) {
                     sessionDao.upsert(sess.toEntity())
                 }
             }
+        }
+    }
+
+    /**
+     * 幂等导入内置示例茶包（可选替换已有示例茶，绝不影响用户自建茶卡）。
+     */
+    suspend fun importSampleBundles(
+        bundles: List<TeaSampleCatalog.SampleTeaBundle>,
+        replaceExistingSamples: Boolean = false,
+    ) {
+        db.withTransaction {
+            if (replaceExistingSamples) {
+                teaDao.hardDeleteByIdPrefix(TeaSampleCatalog.SAMPLE_TEA_ID_PREFIX)
+            }
+            for (bundle in bundles) {
+                sessionDao.deleteForTea(bundle.tea.teaId)
+                teaDao.upsert(bundle.tea.toEntity())
+                for (sess in bundle.sessions) {
+                    sessionDao.upsert(sess.toEntity())
+                }
+                refreshTeaAggregatesLocked(bundle.tea.teaId, bundle.tea.updatedAt)
+            }
+        }
+    }
+
+    /** 一键无损清空全部内置示例茶及其评测记录，绝不影响用户自建茶卡。 */
+    suspend fun clearAllSampleTeas() {
+        db.withTransaction {
+            teaDao.hardDeleteByIdPrefix(TeaSampleCatalog.SAMPLE_TEA_ID_PREFIX)
         }
     }
 

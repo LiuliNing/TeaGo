@@ -160,7 +160,7 @@ object SyncJsonMapper {
         .put("endurance", s.endurance.name)
         .put("aftertaste", s.aftertaste.name)
         .put("caffeineLevel", s.caffeineLevel.name)
-        .put("repurchaseIntent", if (s.repurchaseIntent == RepurchaseIntent.UNDECIDED) RepurchaseIntent.NEUTRAL.name else s.repurchaseIntent.name)
+        .put("repurchaseIntent", s.repurchaseIntent.name)
         .put("flavorTags", JSONArray(s.flavorTags))
         .put("notes", s.notes)
         .put("dryPhotoRef", s.dryPhotoRef ?: JSONObject.NULL)

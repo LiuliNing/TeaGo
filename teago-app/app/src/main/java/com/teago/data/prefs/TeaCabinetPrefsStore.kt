@@ -21,10 +21,18 @@ class TeaCabinetPrefsStore(context: Context) {
         prefs.edit().putBoolean(KEY_GRID_VIEW, isGrid).apply()
     }
 
+    fun hasHandledSampleOnboarding(): Boolean =
+        prefs.getBoolean(KEY_SAMPLE_ONBOARDING_HANDLED, false)
+
+    fun markSampleOnboardingHandled() {
+        prefs.edit().putBoolean(KEY_SAMPLE_ONBOARDING_HANDLED, true).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "teago_cabinet_prefs"
         private const val KEY_SORT = "cabinet_sort"
         private const val KEY_GRID_VIEW = "cabinet_grid_view"
+        private const val KEY_SAMPLE_ONBOARDING_HANDLED = "sample_onboarding_handled"
         private const val DEFAULT_SORT = "SMART"
     }
 }

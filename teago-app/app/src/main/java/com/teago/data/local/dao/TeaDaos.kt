@@ -41,6 +41,9 @@ interface TeaItemDao {
 
     @Query("UPDATE tea_items SET is_deleted = 1, updated_at = :updatedAt WHERE tea_id = :teaId")
     suspend fun softDelete(teaId: String, updatedAt: String)
+
+    @Query("DELETE FROM tea_items WHERE tea_id LIKE :prefix || '%'")
+    suspend fun hardDeleteByIdPrefix(prefix: String)
 }
 
 /** 品饮评测记录 DAO（使用 `@Upsert` 原地更新或插入）。 */

@@ -15,6 +15,7 @@ import com.teago.data.prefs.TeaThemeStore
 import com.teago.data.repository.TeaRepository
 import com.teago.data.sync.TeaGoLanSyncClient
 import com.teago.data.update.TeaAppUpdateController
+import com.teago.platform.TeaBrewChimePlayer
 import com.teago.platform.TeaPhotoEncoder
 import com.teago.ui.journal.TeaBrewTimerController
 
@@ -42,4 +43,5 @@ class AppContainer(context: Context) {
     val codexRepository: TeaCodexRepository = TeaCodexRepository(appContext)
     val appUpdateController: TeaAppUpdateController = TeaAppUpdateController(appContext)
     val brewTimerController: TeaBrewTimerController = TeaBrewTimerController()
+    val brewChimePlayer: TeaBrewChimePlayer = TeaBrewChimePlayer(appContext)
 }

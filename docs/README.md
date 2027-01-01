@@ -29,9 +29,9 @@
 
 | 模块 | 位置 / 配置 | 当前版本 | 目标（下一迭代） | 状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Android (`teago-app`)** | `teago-app/app/build.gradle.kts` | `1.3.2`（`versionCode = 13`） | `1.3.x` | 已发布（v1.3.2） |
-| **Obsidian 插件 (`teago-ob-plugin`)** | `teago-ob-plugin/package.json` | `1.0.0`（`minAppVersion: 1.9.0`） | `1.1.x` | 向后兼容，待 App 稳定后对齐契约 |
-| **同步契约 (`sync-protocol`)** | `docs/contracts/v0.1-sync-contract.md` | `v1` | `v1.1` | 保持兼容，待对齐新字段 |
-| **文档与治理 (`docs`)** | `docs/CHANGELOG.md` | `1.3.2` | `1.3.x` | 已同步 |
+| **Android (`teago-app`)** | `teago-app/app/build.gradle.kts` | `1.3.3`（`versionCode = 14`） | `1.3.x` | 已发布（v1.3.3） |
+| **Obsidian 插件 (`teago-ob-plugin`)** | `teago-ob-plugin/package.json` | `1.1.0`（`minAppVersion: 1.9.0`） | `1.1.x` | 已对齐 v1.1 协议 |
+| **同步契约 (`sync-protocol`)** | `docs/contracts/v0.1-sync-contract.md` | `v1.1` | `v1.1` | 已对齐（向后兼容 v1） |
+| **文档与治理 (`docs`)** | `docs/CHANGELOG.md` | `1.3.3` | `1.3.x` | 已同步 |
 
-> **兼容基线**：`TeaGo v1.0` = `teago-app 1.0.x` + `teago-ob-plugin 1.0.x`（均遵循 `sync-protocol v1`）。
+> **兼容基线**：`TeaGo v1.1` = `teago-app 1.3.3` + `teago-ob-plugin 1.1.0`（遵循 `sync-protocol v1.1`，向后兼容 `v1`）。
