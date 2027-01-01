@@ -327,6 +327,16 @@ class TeaRepositoryCascadeTest {
                             )
                             """.trimIndent(),
                         )
+                        db.execSQL(
+                            """
+                            INSERT INTO tea_items VALUES (
+                                'tea_legacy_puerh', '7542 普洱生茶', 'DARK', 'AGING', '大益', '勐海', 2021,
+                                'GB/T 22111', '', 280.0, 357.0, 357.0,
+                                NULL, NULL, NULL, NULL, NULL, 'MUST_BUY', '[]',
+                                '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z', 0
+                            )
+                            """.trimIndent(),
+                        )
                     }
 
                     override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {}
@@ -361,6 +371,10 @@ class TeaRepositoryCascadeTest {
             assertNotNull(avoidTea)
             assertEquals(TeaStatus.FINISHED, avoidTea?.status)
             assertEquals(RepurchaseIntent.AVOID, avoidTea?.repurchaseIntent)
+
+            val puerhTea = runBlocking { repo.getTeaById("tea_legacy_puerh") }
+            assertNotNull(puerhTea)
+            assertEquals(TeaCategory.PUERH, puerhTea?.category)
         } finally {
             migratedDb.close()
             context.deleteDatabase(dbName)

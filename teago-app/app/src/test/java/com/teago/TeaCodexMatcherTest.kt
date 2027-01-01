@@ -33,7 +33,7 @@ class TeaCodexMatcherTest {
 
         val banzhang = TeaCodexMatcher.matchBest(
             teaName = "老班章 古树生茶饼",
-            category = TeaCategory.DARK,
+            category = TeaCategory.PUERH,
             origin = "西双版纳勐海",
             entries = payload.teas,
         )

@@ -71,12 +71,13 @@ abstract class TeaGoDatabase : RoomDatabase() {
             }
         }
 
-        /** v5 -> v6 增量迁移：追加购入渠道/工艺特征、将旧 AVOID 状态迁为 FINISHED+避坑，并追加品饮双模式与功夫茶参数。 */
+        /** v5 -> v6 增量迁移：追加购入渠道/工艺特征、将旧 AVOID 状态迁为 FINISHED+避坑、将历史普洱茶拆出黑茶为 PUERH，并追加品饮双模式与功夫茶参数。 */
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE tea_items ADD COLUMN purchase_channel TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE tea_items ADD COLUMN craft_features TEXT NOT NULL DEFAULT ''")
                 db.execSQL("UPDATE tea_items SET status = 'FINISHED', repurchase_intent = 'AVOID' WHERE status = 'AVOID'")
+                db.execSQL("UPDATE tea_items SET category = 'PUERH' WHERE category = 'DARK' AND (name LIKE '%普洱%' OR standard_code LIKE '%22111%' OR codex_entry_name LIKE '%普洱%')")
                 db.execSQL("ALTER TABLE tasting_sessions ADD COLUMN eval_mode TEXT NOT NULL DEFAULT 'GB_STANDARD'")
                 db.execSQL("ALTER TABLE tasting_sessions ADD COLUMN water_type TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE tasting_sessions ADD COLUMN waking_state TEXT NOT NULL DEFAULT ''")

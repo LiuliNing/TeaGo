@@ -10,7 +10,6 @@ import com.teago.data.ai.TeaQuickIdentifyService
 import com.teago.data.codex.TeaCodexRepository
 import com.teago.data.local.TeaGoDatabase
 import com.teago.data.prefs.TeaCustomFlavorsStore
-import com.teago.data.prefs.TeaPreferenceColorsStore
 import com.teago.data.repository.TeaRepository
 import com.teago.data.sync.TeaGoLanSyncClient
 import com.teago.platform.TeaPhotoEncoder
@@ -33,7 +32,6 @@ class AppContainer(context: Context) {
     val globalChatStore: TeaGlobalChatStore = TeaGlobalChatStore(appContext)
     val teaAiAdvisorService: TeaAiAdvisorService =
         TeaAiAdvisorService(appContext, aiSettingsStore)
-    val preferenceColorsStore: TeaPreferenceColorsStore = TeaPreferenceColorsStore(appContext)
     val customFlavorsStore: TeaCustomFlavorsStore = TeaCustomFlavorsStore(appContext)
     val codexRepository: TeaCodexRepository = TeaCodexRepository(appContext)
 }

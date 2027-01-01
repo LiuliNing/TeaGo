@@ -63,6 +63,11 @@ class PackagingExtractAndFlavorTest {
         """.trimIndent()
         val parsed = TeaPackagingVisionService.parsePackagingExtractJson(raw)
         assertEquals(TeaCategory.DARK, parsed.category)
+
+        val puerhParsed = TeaPackagingVisionService.parsePackagingExtractJson(
+            """{"name":"老班章","category":"普洱茶","harvestYear":2021}""",
+        )
+        assertEquals(TeaCategory.PUERH, puerhParsed.category)
         assertEquals(2018, parsed.harvestYear)
         assertEquals(357.0, parsed.netWeightG!!, 0.001)
         assertEquals("云南大叶种晒青毛茶", parsed.ingredients)

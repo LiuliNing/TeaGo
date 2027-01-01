@@ -172,7 +172,7 @@ class TeaQuickIdentifyService(
             4. 干茶/茶汤推测原则：无文字时可根据条索色泽、发酵特征或汤色合理判断最可能的 teaName（如 "疑似浓香型铁观音" 或 "疑似滇红工夫茶"）、category 与 origin，并将 confidence 标注为 "中" 或 "低"。
             5. subjectType 只能取以下之一："茶叶包装" / "干茶外形" / "茶汤叶底" / "茶饼棉纸" / "其他"。
             6. confidence 只能取 "高" / "中" / "低" 之一。
-            7. category 必须是 GREEN / WHITE / YELLOW / OOLONG / BLACK / DARK / null 之一。
+            7. category 必须是 GREEN / WHITE / YELLOW / OOLONG / BLACK / DARK / PUERH / null 之一（普洱茶归 PUERH，安化黑茶/六堡茶等归 DARK）。
             8. vessel 必须是 EVAL_CUP / GAIWAN / ZISHA / MUG 之一。
             JSON 结构：
             {
@@ -180,7 +180,7 @@ class TeaQuickIdentifyService(
               "subjectType": "茶叶包装"|"干茶外形"|"茶汤叶底"|"茶饼棉纸"|"其他",
               "confidence": "高"|"中"|"低",
               "teaName": "字符串（尽量简明准确）",
-              "category": "GREEN"|"WHITE"|"YELLOW"|"OOLONG"|"BLACK"|"DARK"|null,
+              "category": "GREEN"|"WHITE"|"YELLOW"|"OOLONG"|"BLACK"|"DARK"|"PUERH"|null,
               "origin": string|null,
               "brand": string|null,
               "harvestYear": number|null,

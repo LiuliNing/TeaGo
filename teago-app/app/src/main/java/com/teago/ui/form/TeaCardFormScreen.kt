@@ -352,7 +352,7 @@ fun TeaCardFormScreen(
                     isError = state.nameError != null,
                     supportingText = state.nameError,
                 )
-                Text("六大茶类", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextSecondary)
+                Text("茶品分类", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TeaGoColors.TextSecondary)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TeaCategory.entries.chunked(3).forEach { rowCats ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -385,6 +385,9 @@ fun TeaCardFormScreen(
                                         )
                                     }
                                 }
+                            }
+                            repeat(3 - rowCats.size) {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }

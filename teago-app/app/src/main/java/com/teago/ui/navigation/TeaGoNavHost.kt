@@ -21,9 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,13 +34,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.teago.TeaGoShortcutAction
 import com.teago.TeaGoShortcutEvent
+import com.teago.data.prefs.TeaPreferenceColors
 import com.teago.di.AppContainer
 import com.teago.domain.TastingEvalMode
 import com.teago.ui.cabinet.TeaCabinetRoute
 import com.teago.ui.cabinet.TeaCabinetViewModel
 import com.teago.ui.codex.TeaCodexDetailScreen
 import com.teago.ui.codex.TeaCodexScreen
-import com.teago.ui.components.TeaAiSettingsDialog
 import com.teago.ui.components.TeaGoIcons
 import com.teago.ui.detail.TeaDetailRoute
 import com.teago.ui.detail.TeaDetailViewModel
@@ -52,6 +50,7 @@ import com.teago.ui.form.TeaFormPrefillDraft
 import com.teago.ui.identify.QuickIdentifyRoute
 import com.teago.ui.identify.QuickIdentifyViewModel
 import com.teago.ui.journal.QuickTastingTabScreen
+import com.teago.ui.settings.TeaSettingsScreen
 import com.teago.ui.sync.TeaGoQrScannerRoute
 import com.teago.ui.sync.TeaGoSyncViewModel
 import com.teago.ui.tasting.TastingEvalRoute
@@ -92,6 +91,11 @@ sealed interface TeaGoRoute {
     ) : TeaGoRoute
     data class CodexDetail(val entryId: String) : TeaGoRoute
     data class QrScanner(val instanceId: Long = System.nanoTime()) : TeaGoRoute
+    data class Settings(
+        val initialSection: Int = 0,
+        val initialAiChannel: Int = 0,
+        val instanceId: Long = System.nanoTime(),
+    ) : TeaGoRoute
 }
 
 @Composable
@@ -103,13 +107,10 @@ fun TeaGoNavHost(
     val backStack = remember { mutableStateListOf<TeaGoRoute>(TeaGoRoute.Root()) }
     val current = backStack.last()
     val aiSettings by container.aiSettingsStore.settings.collectAsStateWithLifecycle()
-    val prefColors by container.preferenceColorsStore.colors.collectAsStateWithLifecycle()
-    var showSettingsDialog by remember { mutableStateOf(false) }
-    var settingsInitialTab by remember { mutableStateOf(0) }
+    val prefColors = remember { TeaPreferenceColors() }
 
     LaunchedEffect(pendingShortcut?.id) {
         val shortcut = pendingShortcut ?: return@LaunchedEffect
-        showSettingsDialog = false
         val targetRoute = when (shortcut.action) {
             TeaGoShortcutAction.CAPTURE_NEW_TEA -> TeaGoRoute.TeaForm(
                 autoLaunchCamera = true,
@@ -205,10 +206,7 @@ fun TeaGoNavHost(
                                 onOpenTeaDetail = { id -> push(TeaGoRoute.TeaDetail(id)) },
                                 onOpenAddTea = { push(TeaGoRoute.TeaForm(null)) },
                                 onOpenQrSync = { push(TeaGoRoute.QrScanner()) },
-                                onOpenAiSettings = {
-                                    settingsInitialTab = 0
-                                    showSettingsDialog = true
-                                },
+                                onOpenAiSettings = { push(TeaGoRoute.Settings(initialSection = 0, initialAiChannel = 0)) },
                             )
                         }
                         TeaGoBottomTab.JOURNAL -> {
@@ -238,10 +236,7 @@ fun TeaGoNavHost(
                             aiSettings = aiSettings,
                             aiAdvisorService = container.teaAiAdvisorService,
                             globalChatStore = container.globalChatStore,
-                            onOpenAiSettings = {
-                                settingsInitialTab = 2
-                                showSettingsDialog = true
-                            },
+                            onOpenAiSettings = { push(TeaGoRoute.Settings(initialSection = 0, initialAiChannel = 1)) },
                             onOpenCodexDetail = { entryId -> push(TeaGoRoute.CodexDetail(entryId)) },
                         )
                     }
@@ -351,10 +346,7 @@ fun TeaGoNavHost(
                     pop()
                     push(TeaGoRoute.TeaForm(prefillDraft = draft))
                 },
-                onOpenAiSettings = {
-                    settingsInitialTab = 1
-                    showSettingsDialog = true
-                },
+                onOpenAiSettings = { push(TeaGoRoute.Settings(initialSection = 0, initialAiChannel = 0)) },
             )
         }
 
@@ -404,27 +396,26 @@ fun TeaGoNavHost(
             )
             TeaGoQrScannerRoute(viewModel = vm, onBack = ::pop)
         }
-    }
 
-    if (showSettingsDialog) {
-        TeaAiSettingsDialog(
-            currentSettings = aiSettings,
-            currentPrefColors = prefColors,
-            initialTab = settingsInitialTab,
-            onDismiss = { showSettingsDialog = false },
-            onSave = { visionUrl, visionKey, visionModel, chatUrl, chatKey, chatModel, chatPrompt, mustBuyArgb, dailyArgb, neutralArgb, avoidArgb ->
-                container.aiSettingsStore.saveAll(
-                    visionBaseUrl = visionUrl,
-                    visionApiKey = visionKey,
-                    visionModel = visionModel,
-                    chatBaseUrl = chatUrl,
-                    chatApiKey = chatKey,
-                    chatModel = chatModel,
-                    chatSystemPrompt = chatPrompt,
-                )
-                container.preferenceColorsStore.save(mustBuyArgb, dailyArgb, neutralArgb, avoidArgb)
-                showSettingsDialog = false
-            },
-        )
+        is TeaGoRoute.Settings -> {
+            TeaSettingsScreen(
+                currentSettings = aiSettings,
+                teaRepository = container.teaRepository,
+                initialSection = current.initialSection,
+                initialAiChannel = current.initialAiChannel,
+                onBack = ::pop,
+                onSaveAiSettings = { visionUrl, visionKey, visionModel, chatUrl, chatKey, chatModel, chatPrompt ->
+                    container.aiSettingsStore.saveAll(
+                        visionBaseUrl = visionUrl,
+                        visionApiKey = visionKey,
+                        visionModel = visionModel,
+                        chatBaseUrl = chatUrl,
+                        chatApiKey = chatKey,
+                        chatModel = chatModel,
+                        chatSystemPrompt = chatPrompt,
+                    )
+                },
+            )
+        }
     }
 }

@@ -92,7 +92,7 @@ object TeaDictionaries {
         StandardPreset("GB/T 13738.2", "GB/T 13738.2 工夫红茶", TeaCategory.BLACK),
         StandardPreset("GB/T 13738.3", "GB/T 13738.3 小种红茶", TeaCategory.BLACK),
         StandardPreset("GB/T 13738.1", "GB/T 13738.1 红碎茶", TeaCategory.BLACK),
-        StandardPreset("GB/T 22111", "GB/T 22111 普洱", TeaCategory.DARK),
+        StandardPreset("GB/T 22111", "GB/T 22111 普洱", TeaCategory.PUERH),
         StandardPreset("GB/T 32719.4", "GB/T 32719.4 六堡茶", TeaCategory.DARK),
         StandardPreset("GB/T 32719.5", "GB/T 32719.5 茯茶", TeaCategory.DARK),
         StandardPreset("GB/T 9833.1", "GB/T 9833.1 紧压茶", TeaCategory.DARK),
@@ -206,6 +206,10 @@ object TeaDictionaries {
             "陈香", "枣香", "木质香", "药香", "樟香", "糯米香", "菌花香",
             "槟榔香", "醇厚", "顺滑", "稠厚米汤感", "茶气足", "堆味", "仓霉味",
         )
+        TeaCategory.PUERH -> listOf(
+            "蜜香", "兰花香", "陈香", "枣香", "樟香", "糯米香", "木质香",
+            "冰糖甜", "山场气韵", "茶气足", "回甘生津", "稠厚米汤感", "堆味", "仓霉味",
+        )
     }
 
     val categoryCodexEntries: List<CategoryCodexEntry> = listOf(
@@ -242,8 +246,14 @@ object TeaDictionaries {
         CategoryCodexEntry(
             category = TeaCategory.DARK,
             processSummary = "渥堆（后发酵）：微生物参与转化，越陈越香、汤色红浓。",
-            representatives = "云南普洱熟茶、安化千两茶、广西六堡茶",
+            representatives = "安化黑茶、千两茶、茯砖茶、广西六堡茶",
             brewTip = "100℃ 沸水润茶醒茶 1 次，盖碗或紫砂壶闷泡更显醇滑。",
+        ),
+        CategoryCodexEntry(
+            category = TeaCategory.PUERH,
+            processSummary = "云南大叶种晒青毛茶为原料，分自然陈化生茶与渥堆发酵熟茶（GB/T 22111）。",
+            representatives = "老班章、冰岛、易武、昔归（生茶）及 7572 等熟茶",
+            brewTip = "95~100℃ 沸水温润泡 1 次；生茶前段快出防苦涩，熟茶可适度闷泡显甜稠。",
         ),
     )
 

@@ -8,6 +8,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * 轻量自绘矢量图标库（避免引入庞大的 material-icons-extended 依赖）。
@@ -181,12 +184,34 @@ object TeaGoIcons {
     val Settings: ImageVector by lazy {
         icon("Settings") {
             strokePath {
-                moveTo(4f, 6f); lineTo(20f, 6f)
-                moveTo(4f, 12f); lineTo(20f, 12f)
-                moveTo(4f, 18f); lineTo(20f, 18f)
-                moveTo(9f, 4f); lineTo(9f, 8f)
-                moveTo(15f, 10f); lineTo(15f, 14f)
-                moveTo(11f, 16f); lineTo(11f, 20f)
+                // 中心轴承圆孔
+                moveTo(12f, 8.9f)
+                arcTo(3.1f, 3.1f, 0f, true, true, 11.99f, 8.9f)
+                // 8 齿外轮廓
+                val teeth = 8
+                val rInner = 7.1f
+                val rOuter = 9.7f
+                val step = (2.0 * PI) / teeth
+                for (i in 0 until teeth) {
+                    val base = i * step - PI / 2.0
+                    val a1 = base - step * 0.30
+                    val a2 = base - step * 0.14
+                    val a3 = base + step * 0.14
+                    val a4 = base + step * 0.30
+                    val p1x = 12f + rInner * cos(a1).toFloat()
+                    val p1y = 12f + rInner * sin(a1).toFloat()
+                    val p2x = 12f + rOuter * cos(a2).toFloat()
+                    val p2y = 12f + rOuter * sin(a2).toFloat()
+                    val p3x = 12f + rOuter * cos(a3).toFloat()
+                    val p3y = 12f + rOuter * sin(a3).toFloat()
+                    val p4x = 12f + rInner * cos(a4).toFloat()
+                    val p4y = 12f + rInner * sin(a4).toFloat()
+                    if (i == 0) moveTo(p1x, p1y) else lineTo(p1x, p1y)
+                    lineTo(p2x, p2y)
+                    lineTo(p3x, p3y)
+                    lineTo(p4x, p4y)
+                }
+                close()
             }
         }
     }

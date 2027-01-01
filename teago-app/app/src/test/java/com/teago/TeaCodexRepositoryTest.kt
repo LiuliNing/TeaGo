@@ -40,7 +40,9 @@ class TeaCodexRepositoryTest {
         assertEquals("闽北乌龙", byId["4"]?.subCategory)
         assertEquals("闽南乌龙", byId["5"]?.subCategory)
         assertEquals("普洱生茶", byId["6"]?.subCategory)
+        assertEquals(TeaCategory.PUERH, byId["6"]?.teaCategory)
         assertEquals("普洱生茶", byId["7"]?.subCategory)
+        assertEquals(TeaCategory.PUERH, byId["7"]?.teaCategory)
         assertEquals("日本绿茶", byId["8"]?.subCategory)
         assertEquals(TeaCategory.GREEN, byId["8"]?.teaCategory)
 

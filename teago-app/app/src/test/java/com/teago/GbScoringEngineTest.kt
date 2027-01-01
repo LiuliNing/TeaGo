@@ -32,10 +32,11 @@ class GbScoringEngineTest {
     }
 
     @Test
-    fun `dark loose tea uses 20 15 25 30 10 weights`() {
+    fun `dark loose and puerh loose teas use 20 15 25 30 10 weights`() {
         val scores = GbFactorScores(shape = 80, liquorColor = 90, aroma = 84, taste = 88, infusedLeaf = 86)
         // 80*0.2 + 90*0.15 + 84*0.25 + 88*0.3 + 86*0.1 = 16.0 + 13.5 + 21.0 + 26.4 + 8.6 = 85.5
         assertEquals(85.5, GbScoringEngine.calculateWeightedScore(TeaCategory.DARK, scores), 0.001)
+        assertEquals(85.5, GbScoringEngine.calculateWeightedScore(TeaCategory.PUERH, scores), 0.001)
         assertEquals(85.5, GbScoringEngine.calculateWeightedScore(GbEvalProfile.DARK_LOOSE, scores), 0.001)
     }
 
@@ -56,7 +57,7 @@ class GbScoringEngineTest {
     fun `inferProfile maps compressed scented teabag powder and loose teas accurately`() {
         assertEquals(
             GbEvalProfile.COMPRESSED,
-            GbScoringEngine.inferProfile(TeaCategory.DARK, "勐海茶厂7542熟饼", "普洱茶", "普洱熟茶"),
+            GbScoringEngine.inferProfile(TeaCategory.PUERH, "勐海茶厂7542熟饼", "普洱茶", "普洱熟茶"),
         )
         assertEquals(
             GbEvalProfile.SCENTED,

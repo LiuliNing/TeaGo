@@ -327,7 +327,7 @@ class TeaPackagingVisionService(
             你是严谨的茶叶包装标签文字抽取助手。仅输出严格合法的 RFC 8259 纯 JSON 对象，禁止 Markdown 代码块或任何多余文字。
             提取规则：
             - 只提取包装上明确印刷的文字信息；包装未出现或模糊不清的字段一律填 null，严禁猜测。
-            - category 必须是 GREEN / WHITE / YELLOW / OOLONG / BLACK / DARK / null 之一（依据产品名称、配料或国标判定，如岩茶/铁观音/单丛/水仙归 OOLONG，滇红/正山小种归 BLACK，普洱/紧压茶归 DARK，龙井/毛峰归 GREEN，白牡丹/寿眉归 WHITE）。
+            - category 必须是 GREEN / WHITE / YELLOW / OOLONG / BLACK / DARK / PUERH / null 之一（依据产品名称、配料或国标判定：岩茶/铁观音/单丛/水仙归 OOLONG，滇红/正山小种归 BLACK，普洱茶/生茶/熟茶或执行标准 GB/T 22111 归 PUERH，安化黑茶/六堡茶/茯砖等其余黑茶归 DARK，龙井/毛峰归 GREEN，白牡丹/寿眉归 WHITE）。
             - brand 优先提取独立商标/品牌名；若无独立品牌可填 null 或厂家简称，完整企业全称填入 manufacturer。
             - origin 对应食品产地/原料产地原文（如“云南省临沧市”或“福建武夷山”）。
             - standardCode 规范写为产品标准号/国标或企标编号（如 "GB/T 22111" 或 "GB/T 18745-2006"）。
@@ -340,7 +340,7 @@ class TeaPackagingVisionService(
             JSON 结构：
             {
               "name": string|null,
-              "category": "GREEN"|"WHITE"|"YELLOW"|"OOLONG"|"BLACK"|"DARK"|null,
+              "category": "GREEN"|"WHITE"|"YELLOW"|"OOLONG"|"BLACK"|"DARK"|"PUERH"|null,
               "brand": string|null,
               "origin": string|null,
               "harvestYear": number|null,
@@ -424,7 +424,8 @@ class TeaPackagingVisionService(
                 v == "YELLOW" || v.contains("黄茶") -> TeaCategory.YELLOW
                 v == "OOLONG" || v.contains("乌龙") || v.contains("青茶") -> TeaCategory.OOLONG
                 v == "BLACK" || v.contains("红茶") -> TeaCategory.BLACK
-                v == "DARK" || v.contains("黑茶") || v.contains("普洱") -> TeaCategory.DARK
+                v == "PUERH" || v.contains("普洱") -> TeaCategory.PUERH
+                v == "DARK" || v.contains("黑茶") -> TeaCategory.DARK
                 else -> null
             }
         }

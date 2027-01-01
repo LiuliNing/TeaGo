@@ -1,7 +1,7 @@
 package com.teago.domain
 
 /**
- * GB/T 30766-2014 六大基本茶类枚举。
+ * 茶叶主分类枚举：含 GB/T 30766-2014 六大基本茶类及独立地理标志茶类「普洱茶」（GB/T 22111）。
  */
 enum class TeaCategory(val label: String, val shortLabel: String) {
     GREEN("绿茶", "绿茶"),
@@ -9,7 +9,8 @@ enum class TeaCategory(val label: String, val shortLabel: String) {
     YELLOW("黄茶", "黄茶"),
     OOLONG("乌龙茶", "乌龙"),
     BLACK("红茶", "红茶"),
-    DARK("黑茶", "黑茶");
+    DARK("黑茶", "黑茶"),
+    PUERH("普洱茶", "普洱");
 
     companion object {
         fun fromCode(code: String?): TeaCategory =

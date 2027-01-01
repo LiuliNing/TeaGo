@@ -188,7 +188,9 @@ class TeaCodexRepository(private val context: Context) {
                         guideBrew = guideBrew,
                     )
 
-                    if (group == "世界名茶" && name.contains("玄米")) {
+                    if (group == "普洱茶" || resolvedSub.contains("普洱")) {
+                        cat = TeaCategory.PUERH
+                    } else if (group == "世界名茶" && name.contains("玄米")) {
                         cat = TeaCategory.GREEN
                     } else if (cat == null && group == "世界名茶") {
                         cat = when (resolvedSub) {

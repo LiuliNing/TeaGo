@@ -45,7 +45,7 @@ object TeaGoColors {
     val OnErrorContainer = Color(0xFF93000A)
 }
 
-/** 六大茶类专属语义色标（文字色 + 胶囊浅底色）。 */
+/** 茶叶主分类专属语义色标（文字色 + 胶囊浅底色）。 */
 data class CategoryPillColors(val text: Color, val background: Color)
 
 object TeaGoCategoryPalette {
@@ -56,6 +56,7 @@ object TeaGoCategoryPalette {
         TeaCategory.OOLONG -> CategoryPillColors(Color(0xFFB85D2A), Color(0xFFFAECE4))
         TeaCategory.BLACK -> CategoryPillColors(Color(0xFF9E342D), Color(0xFFF8E8E6))
         TeaCategory.DARK -> CategoryPillColors(Color(0xFF5C4338), Color(0xFFF1EBE8))
+        TeaCategory.PUERH -> CategoryPillColors(Color(0xFF7B3F2A), Color(0xFFF6EBE6))
     }
 }
 

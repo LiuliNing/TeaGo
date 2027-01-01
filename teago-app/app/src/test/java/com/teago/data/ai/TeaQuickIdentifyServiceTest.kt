@@ -19,7 +19,7 @@ class TeaQuickIdentifyServiceTest {
               "subjectType": "茶叶包装",
               "confidence": "高",
               "teaName": "7542 普洱生茶",
-              "category": "DARK",
+              "category": "PUERH",
               "origin": "云南省西双版纳州勐海县",
               "brand": "大益",
               "harvestYear": "2022年",
@@ -51,7 +51,7 @@ class TeaQuickIdentifyServiceTest {
         assertEquals("茶叶包装", result.subjectType)
         assertEquals("高", result.confidence)
         assertEquals("7542 普洱生茶", result.teaName)
-        assertEquals(TeaCategory.DARK, result.category)
+        assertEquals(TeaCategory.PUERH, result.category)
         assertEquals("云南省西双版纳州勐海县", result.origin)
         assertEquals("大益", result.brand)
         assertEquals(2022, result.harvestYear)

@@ -34,7 +34,7 @@ enum class GbEvalProfile(
         fun fromCode(code: String?): GbEvalProfile? =
             if (code.isNullOrBlank()) null else entries.firstOrNull { it.name == code }
 
-        /** 获取六大基本茶类对应的默认国标审评形态。 */
+        /** 获取各茶叶主分类对应的默认国标审评形态（紧压普洱将由 inferProfile 进一步识别为紧压茶）。 */
         fun defaultFor(category: TeaCategory): GbEvalProfile = when (category) {
             TeaCategory.GREEN -> GREEN
             TeaCategory.WHITE -> WHITE
@@ -42,6 +42,7 @@ enum class GbEvalProfile(
             TeaCategory.OOLONG -> OOLONG
             TeaCategory.BLACK -> BLACK_CONGOU
             TeaCategory.DARK -> DARK_LOOSE
+            TeaCategory.PUERH -> DARK_LOOSE
         }
     }
 }
