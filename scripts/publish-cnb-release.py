@@ -45,6 +45,14 @@ def _run_git(args: list[str], secret: str) -> tuple[int, str]:
 
 def sync_git_tag_to_cnb(repo: str, tag: str, token: str) -> None:
     """将当前提交与目标 Tag 推送到 CNB 仓库，确保 Release 绑定在真实提交上。"""
+    code_shallow, out_shallow = _run_git(["rev-parse", "--is-shallow-repository"], secret=token)
+    if code_shallow == 0 and out_shallow.strip().lower() == "true":
+        code_unshallow, out_unshallow = _run_git(["fetch", "--unshallow", "origin"], secret=token)
+        if code_unshallow == 0:
+            print("Unshallowed repository history before CNB push.")
+        else:
+            print(f"Note: failed to unshallow repository ({out_unshallow})")
+
     encoded_token = urllib.parse.quote(token, safe="")
     auth_remote = f"https://cnb:{encoded_token}@cnb.cool/{repo}.git"
 
