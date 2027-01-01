@@ -71,6 +71,7 @@ fun TeaCodexScreen(
     globalChatStore: TeaGlobalChatStore,
     onOpenAiSettings: () -> Unit,
     onOpenCodexDetail: (String) -> Unit,
+    onOpenBeginnerGuide: () -> Unit = {},
 ) {
     var modeTab by remember { mutableIntStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
@@ -391,6 +392,7 @@ fun TeaCodexScreen(
                         onSelectCategory = { selectedGuideCategory = it },
                         onGuideQueryChange = { guideQuery = it },
                         onToggleArticle = { id -> expandedArticleId = if (expandedArticleId == id) null else id },
+                        onOpenBeginnerGuide = onOpenBeginnerGuide,
                     )
                 } else {
                     CodexMythsTabContent()

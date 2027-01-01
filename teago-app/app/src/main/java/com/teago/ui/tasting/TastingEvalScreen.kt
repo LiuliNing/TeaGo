@@ -58,6 +58,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.teago.data.prefs.TeaPreferenceColors
+import com.teago.domain.BrewVessel
 import com.teago.domain.TastingEvalMode
 import com.teago.domain.TeaDictionaries
 import com.teago.ui.components.FlavorWheelExplorerSheet
@@ -74,6 +75,7 @@ fun TastingEvalRoute(
     viewModel: TastingEvalViewModel,
     preferenceColors: TeaPreferenceColors,
     onBack: () -> Unit,
+    onOpenVesselGuide: (BrewVessel) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -252,6 +254,7 @@ fun TastingEvalRoute(
                 state = state,
                 onSelectProfile = viewModel::selectGbEvalProfile,
                 onSelectVessel = viewModel::selectVessel,
+                onOpenVesselGuide = { onOpenVesselGuide(state.vessel) },
                 onLeafGramsChange = viewModel::setLeafGrams,
                 onWaterTempChange = viewModel::setWaterTemp,
                 onVolumeChange = viewModel::setVolumeMl,

@@ -298,6 +298,21 @@ object TeaGoIcons {
         }
     }
 
+    val Help: ImageVector by lazy {
+        icon("Help") {
+            strokePath {
+                moveTo(12f, 3f)
+                arcTo(9f, 9f, 0f, true, true, 11.99f, 3f)
+                moveTo(9.4f, 9.2f)
+                curveTo(9.7f, 7.8f, 10.8f, 7.1f, 12.1f, 7.1f)
+                curveTo(13.6f, 7.1f, 14.6f, 8.0f, 14.6f, 9.3f)
+                curveTo(14.6f, 10.5f, 13.7f, 11.1f, 12.7f, 11.6f)
+                curveTo(12.2f, 11.9f, 12f, 12.3f, 12f, 13.1f)
+                moveTo(12f, 16.4f); lineTo(12f, 16.7f)
+            }
+        }
+    }
+
     private fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,

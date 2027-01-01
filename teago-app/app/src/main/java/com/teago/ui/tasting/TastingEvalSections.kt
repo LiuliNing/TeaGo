@@ -357,6 +357,7 @@ fun BrewParamsCard(
     state: TastingEvalUiState,
     onSelectProfile: (GbEvalProfile) -> Unit,
     onSelectVessel: (BrewVessel) -> Unit,
+    onOpenVesselGuide: () -> Unit = {},
     onLeafGramsChange: (String) -> Unit,
     onWaterTempChange: (String) -> Unit,
     onVolumeChange: (String) -> Unit,
@@ -509,25 +510,48 @@ fun BrewParamsCard(
         }
 
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            BrewVessel.entries.forEach { vessel ->
-                val active = state.vessel == vessel
-                Surface(
-                    color = if (active) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceContainer,
-                    shape = RoundedCornerShape(50),
-                    border = if (active) BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.35f)) else null,
-                    modifier = Modifier.clickable { onSelectVessel(vessel) },
-                ) {
-                    Text(
-                        text = vessel.label,
-                        fontSize = 11.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (active) TeaGoColors.Primary else TeaGoColors.TextSecondary,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                BrewVessel.entries.forEach { vessel ->
+                    val active = state.vessel == vessel
+                    Surface(
+                        color = if (active) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceContainer,
+                        shape = RoundedCornerShape(50),
+                        border = if (active) BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.35f)) else null,
+                        modifier = Modifier.clickable { onSelectVessel(vessel) },
+                    ) {
+                        Text(
+                            text = vessel.label,
+                            fontSize = 11.sp,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (active) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+            }
+            Surface(
+                color = TeaGoColors.SurfaceLow,
+                shape = CircleShape,
+                border = BorderStroke(1.dp, TeaGoColors.Border),
+                modifier = Modifier
+                    .size(26.dp)
+                    .clickable(onClick = onOpenVesselGuide),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = TeaGoIcons.Help,
+                        contentDescription = "查看器具图解",
+                        tint = TeaGoColors.TextSecondary,
+                        modifier = Modifier.size(14.dp),
                     )
                 }
             }

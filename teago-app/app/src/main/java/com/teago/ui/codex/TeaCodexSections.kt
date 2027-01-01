@@ -71,6 +71,7 @@ fun CodexGuidesTabContent(
     onSelectCategory: (String?) -> Unit,
     onGuideQueryChange: (String) -> Unit,
     onToggleArticle: (String) -> Unit,
+    onOpenBeginnerGuide: () -> Unit = {},
 ) {
     val q = guideQuery.trim().lowercase()
     val filteredGuides = remember(allGuides, selectedCategory, q) {
@@ -137,6 +138,57 @@ fun CodexGuidesTabContent(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            if (q.isEmpty()) {
+                item(key = "beginner_guide_entry_card") {
+                    Surface(
+                        color = TeaGoColors.SecondaryTint,
+                        shape = RoundedCornerShape(TeaGoRadii.Card),
+                        border = BorderStroke(1.dp, TeaGoColors.Secondary.copy(alpha = 0.28f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onOpenBeginnerGuide),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Text(
+                                    text = "新手泡茶指南 · 3D 认器皿与步骤图解",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TeaGoColors.Secondary,
+                                )
+                                Text(
+                                    text = "不认识盖碗/公道杯/茶针？点进来看交互茶席、懒人/功夫双路径与防烫避坑。",
+                                    fontSize = 11.sp,
+                                    color = TeaGoColors.TextSecondary,
+                                    lineHeight = 15.sp,
+                                )
+                            }
+                            Surface(
+                                color = TeaGoColors.SurfaceCard,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, TeaGoColors.Secondary.copy(alpha = 0.35f)),
+                                modifier = Modifier.padding(start = 8.dp),
+                            ) {
+                                Text(
+                                    text = "去看看 →",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TeaGoColors.Secondary,
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             if (q.isEmpty() && (selectedCategory == null || selectedCategory == "茶学深读")) {
                 item(key = "tea_science_lab_card") {
                     TeaScienceLabCard()

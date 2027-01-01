@@ -21,7 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,9 +36,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.teago.TeaGoShortcutAction
 import com.teago.TeaGoShortcutEvent
+import com.teago.data.codex.TeaBeginnerCatalog
 import com.teago.data.prefs.TeaPreferenceColors
 import com.teago.di.AppContainer
 import com.teago.domain.TastingEvalMode
+import com.teago.ui.beginner.BeginnerGuideScreen
 import com.teago.ui.cabinet.TeaCabinetRoute
 import com.teago.ui.cabinet.TeaCabinetViewModel
 import com.teago.ui.codex.TeaCodexDetailScreen
@@ -63,6 +67,17 @@ enum class TeaGoBottomTab(val label: String, val icon: ImageVector) {
     JOURNAL("茶桌", TeaGoIcons.Journal),
     CODEX("茶谱", TeaGoIcons.Codex),
 }
+
+/** 从新手泡茶指南带回茶桌功夫泡计时器的参数快照。 */
+data class BeginnerDeskBrewPreset(
+    val categoryLabel: String,
+    val pathLabel: String,
+    val targetSec: Int,
+    val waterTempText: String,
+    val dosageText: String,
+    val rinseSummary: String,
+    val instanceId: Long = System.nanoTime(),
+)
 
 /** 页面路由栈节点。 */
 sealed interface TeaGoRoute {
@@ -96,6 +111,11 @@ sealed interface TeaGoRoute {
         val initialAiChannel: Int = 0,
         val instanceId: Long = System.nanoTime(),
     ) : TeaGoRoute
+    data class BeginnerGuide(
+        val initialTab: Int = 0,
+        val initialVesselId: String? = null,
+        val instanceId: Long = System.nanoTime(),
+    ) : TeaGoRoute
 }
 
 @Composable
@@ -105,6 +125,7 @@ fun TeaGoNavHost(
     onConsumeShortcut: () -> Unit = {},
 ) {
     val backStack = remember { mutableStateListOf<TeaGoRoute>(TeaGoRoute.Root()) }
+    var pendingDeskPreset by remember { mutableStateOf<BeginnerDeskBrewPreset?>(null) }
     val current = backStack.last()
     val aiSettings by container.aiSettingsStore.settings.collectAsStateWithLifecycle()
     val themeSettings by container.themeStore.settings.collectAsStateWithLifecycle()
@@ -211,12 +232,15 @@ fun TeaGoNavHost(
                                 onOpenAddTea = { push(TeaGoRoute.TeaForm(null)) },
                                 onOpenQrSync = { push(TeaGoRoute.QrScanner()) },
                                 onOpenAiSettings = { push(TeaGoRoute.Settings(initialSection = 0, initialAiChannel = 0)) },
+                                onOpenBeginnerGuide = { push(TeaGoRoute.BeginnerGuide(initialTab = 0)) },
                             )
                         }
                         TeaGoBottomTab.JOURNAL -> {
                             QuickTastingTabScreen(
                                 repository = container.teaRepository,
                                 preferenceColors = prefColors,
+                                incomingPreset = pendingDeskPreset,
+                                onConsumePreset = { pendingDeskPreset = null },
                                 onStartEval = { id, mode, applyBest ->
                                     push(
                                         TeaGoRoute.TastingEval(
@@ -232,6 +256,7 @@ fun TeaGoNavHost(
                                 },
                                 onOpenTeaDetail = { id -> push(TeaGoRoute.TeaDetail(id)) },
                                 onAddTea = { push(TeaGoRoute.TeaForm(null)) },
+                                onOpenBeginnerGuide = { push(TeaGoRoute.BeginnerGuide(initialTab = 0)) },
                             )
                         }
                         TeaGoBottomTab.CODEX -> TeaCodexScreen(
@@ -242,6 +267,7 @@ fun TeaGoNavHost(
                             globalChatStore = container.globalChatStore,
                             onOpenAiSettings = { push(TeaGoRoute.Settings(initialSection = 0, initialAiChannel = 1)) },
                             onOpenCodexDetail = { entryId -> push(TeaGoRoute.CodexDetail(entryId)) },
+                            onOpenBeginnerGuide = { push(TeaGoRoute.BeginnerGuide(initialTab = 0)) },
                         )
                     }
                 }
@@ -376,6 +402,14 @@ fun TeaGoNavHost(
                 viewModel = vm,
                 preferenceColors = prefColors,
                 onBack = ::pop,
+                onOpenVesselGuide = { vessel ->
+                    push(
+                        TeaGoRoute.BeginnerGuide(
+                            initialTab = 0,
+                            initialVesselId = TeaBeginnerCatalog.findVesselIdForBrewVessel(vessel),
+                        ),
+                    )
+                },
             )
         }
 
@@ -425,6 +459,19 @@ fun TeaGoNavHost(
                 },
                 onResetThemeDefaults = {
                     container.themeStore.resetDefaults()
+                },
+            )
+        }
+
+        is TeaGoRoute.BeginnerGuide -> {
+            BeginnerGuideScreen(
+                initialTab = current.initialTab,
+                initialVesselId = current.initialVesselId,
+                onBack = ::pop,
+                onStartBrewOnDesk = { preset ->
+                    pendingDeskPreset = preset
+                    backStack.clear()
+                    backStack.add(TeaGoRoute.Root(TeaGoBottomTab.JOURNAL))
                 },
             )
         }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +49,8 @@ import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TastingEvalMode
 import com.teago.domain.TeaStatus
 import com.teago.ui.components.TeaCategoryPill
+import com.teago.ui.components.TeaGoIcons
+import com.teago.ui.navigation.BeginnerDeskBrewPreset
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
@@ -63,10 +66,13 @@ import kotlinx.coroutines.delay
 fun QuickTastingTabScreen(
     repository: TeaRepository,
     preferenceColors: TeaPreferenceColors,
+    incomingPreset: BeginnerDeskBrewPreset? = null,
+    onConsumePreset: () -> Unit = {},
     onStartEval: (teaId: String, evalMode: TastingEvalMode, applyBestBrew: Boolean) -> Unit,
     onEditSession: (teaId: String, sessionId: String) -> Unit,
     onOpenTeaDetail: (String) -> Unit,
     onAddTea: () -> Unit,
+    onOpenBeginnerGuide: () -> Unit = {},
 ) {
     val teas by repository.observeActiveTeas().collectAsStateWithLifecycle(initialValue = emptyList())
     val tastings by repository.observeAllTastings().collectAsStateWithLifecycle(initialValue = emptyList())
@@ -93,7 +99,19 @@ fun QuickTastingTabScreen(
     var isRunning by remember { mutableStateOf(false) }
     var isFinished by remember { mutableStateOf(false) }
     var showPickTeaForTimer by remember { mutableStateOf(false) }
+    var activePresetBanner by remember { mutableStateOf<String?>(null) }
     val haptic = LocalHapticFeedback.current
+
+    LaunchedEffect(incomingPreset?.instanceId) {
+        val preset = incomingPreset ?: return@LaunchedEffect
+        steepCount = 1
+        targetSec = preset.targetSec.coerceAtLeast(3)
+        remainingSec = targetSec
+        isRunning = false
+        isFinished = false
+        activePresetBanner = "新手预设 · ${preset.categoryLabel} · ${preset.waterTempText} · ${preset.dosageText} · ${preset.rinseSummary}"
+        onConsumePreset()
+    }
 
     LaunchedEffect(isRunning) {
         if (!isRunning) return@LaunchedEffect
@@ -116,9 +134,42 @@ fun QuickTastingTabScreen(
             .fillMaxSize()
             .background(TeaGoColors.Background),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text("茶桌 · 泡茶台", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.Primary)
-            Text("即时功夫泡计时、轻记 / 国标双模开评与品饮日记", fontSize = 12.sp, color = TeaGoColors.TextMuted)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("茶桌 · 泡茶台", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.Primary)
+                Text("即时功夫泡计时、轻记 / 国标双模开评与品饮日记", fontSize = 12.sp, color = TeaGoColors.TextMuted)
+            }
+            Surface(
+                color = TeaGoColors.PrimaryTint,
+                shape = RoundedCornerShape(50),
+                border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.25f)),
+                modifier = Modifier.clickable(onClick = onOpenBeginnerGuide),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = TeaGoIcons.Help,
+                        contentDescription = null,
+                        tint = TeaGoColors.Primary,
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Text(
+                        text = "新手指南",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TeaGoColors.Primary,
+                    )
+                }
+            }
         }
 
         // 1. 内置功夫茶分泡计时卡
@@ -171,11 +222,45 @@ fun QuickTastingTabScreen(
                     )
                 }
 
+                activePresetBanner?.let { banner ->
+                    Surface(
+                        color = TeaGoColors.PrimaryTint,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = banner,
+                                fontSize = 10.sp,
+                                color = TeaGoColors.Primary,
+                                modifier = Modifier.weight(1f),
+                                lineHeight = 14.sp,
+                            )
+                            Text(
+                                text = "收起",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TeaGoColors.Primary,
+                                modifier = Modifier
+                                    .padding(start = 8.dp)
+                                    .clickable { activePresetBanner = null },
+                            )
+                        }
+                    }
+                }
+
+                val displayPresets = remember(targetSec) {
+                    if (targetSec in presets) presets else (listOf(targetSec) + presets).sorted()
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    presets.forEach { sec ->
+                    displayPresets.forEach { sec ->
                         val active = targetSec == sec
                         Surface(
                             color = if (active) TeaGoColors.PrimaryContainer else TeaGoColors.SurfaceLow,

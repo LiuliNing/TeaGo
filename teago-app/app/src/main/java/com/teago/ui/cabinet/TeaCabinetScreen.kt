@@ -67,6 +67,7 @@ fun TeaCabinetRoute(
     onOpenAddTea: () -> Unit,
     onOpenQrSync: () -> Unit,
     onOpenAiSettings: () -> Unit,
+    onOpenBeginnerGuide: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     TeaCabinetScreen(
@@ -84,6 +85,7 @@ fun TeaCabinetRoute(
         onOpenAddTea = onOpenAddTea,
         onOpenQrSync = onOpenQrSync,
         onOpenAiSettings = onOpenAiSettings,
+        onOpenBeginnerGuide = onOpenBeginnerGuide,
     )
 }
 
@@ -103,6 +105,7 @@ fun TeaCabinetScreen(
     onOpenAddTea: () -> Unit,
     onOpenQrSync: () -> Unit,
     onOpenAiSettings: () -> Unit,
+    onOpenBeginnerGuide: () -> Unit = {},
 ) {
     var showInsightsSheet by remember { mutableStateOf(false) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
@@ -439,6 +442,24 @@ fun TeaCabinetScreen(
                                 fontSize = 12.sp,
                                 color = TeaGoColors.TextMuted,
                             )
+                            if (state.totalCount == 0) {
+                                Surface(
+                                    color = TeaGoColors.PrimaryTint,
+                                    shape = RoundedCornerShape(50),
+                                    border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.25f)),
+                                    modifier = Modifier
+                                        .padding(top = 4.dp)
+                                        .clickable(onClick = onOpenBeginnerGuide),
+                                ) {
+                                    Text(
+                                        text = "还不熟泡茶器皿与步骤？先看新手指南 →",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = TeaGoColors.Primary,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
                         }
                     }
                 }

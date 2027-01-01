@@ -17,7 +17,8 @@
 | 04 新建/编辑茶卡页 | `ui/form/TeaCardFormViewModel.kt`, `TeaCardFormScreen.kt`, `TeaCardFormComponents.kt` | `TeaCardFormRoute`, `TeaCardFormViewModel`, `TeaCardFormScreen`, `TeaFormPrefillDraft` |
 | 快速识茶（桌面快捷） | `ui/identify/QuickIdentifyViewModel.kt`, `QuickIdentifyScreen.kt` | `QuickIdentifyRoute`, `QuickIdentifyViewModel`, `QuickIdentifyScreen` |
 | 底栏 Tab 2 & 3 | `ui/journal/QuickTastingTabScreen.kt`, `ui/codex/TeaCodexScreen.kt`, `CodexAiChatTab.kt`, `TeaCodexSections.kt`, `TeaCodexDetailScreen.kt`, `CodexPickerDialog.kt` | `QuickTastingTabScreen` (茶桌), `TeaCodexScreen` (4段), `CodexAiChatTab`, `CodexGuidesTabContent`, `CodexMythsTabContent`, `CodexGbStandardsTabContent` |
-| 茶谱离线知识库 | `data/codex/TeaCodexRepository.kt`, `TeaCodexModels.kt`, `TeaCodexMatcher.kt`, `TeaCultureCatalog.kt` | `TeaCodexRepository`, `TeaCodexMatcher`, `TeaCultureCatalog` (7篇深读/16祛魅/氧化光谱/酚氨比) |
+| 新手泡茶指南（3D） | `ui/beginner/BeginnerGuideScreen.kt`, `TeaVessel3DCanvas.kt`, `TeaBeginnerDiagrams.kt` | `BeginnerGuideScreen`, `TeaVessel3DStage`, `InteractiveTeaTableMap`, `GaiwanGripDiagram` |
+| 茶谱与新手离线库 | `data/codex/TeaCodexRepository.kt`, `TeaCodexModels.kt`, `TeaCodexMatcher.kt`, `TeaCultureCatalog.kt`, `TeaBeginnerCatalog.kt` | `TeaCodexRepository`, `TeaCodexMatcher`, `TeaCultureCatalog`, `TeaBeginnerCatalog` (12器皿/双路径/7类配方) |
 | 05 微信风格扫码与同步 | `ui/sync/TeaGoQrScannerScreen.kt`, `TeaGoSyncSheet.kt`, `TeaGoSyncViewModel.kt`, `platform/QrCodeAnalyzer.kt` | `TeaGoQrScannerRoute`, `TeaGoSyncSheet`, `TeaGoSyncViewModel`, `QrCodeAnalyzer` |
 | 拍照压缩与媒体管理 | `platform/TeaPhotoEncoder.kt` | `TeaPhotoEncoder` |
 | 领域规则与内置词库 | `domain/TeaModels.kt`, `GbScoringEngine.kt`, `GbStandardsCatalog.kt`, `GbFactorReviewCatalog.kt`, `TeaCostCalculator.kt`, `TeaDictionaries.kt`, `TeaReleaseNotesCatalog.kt` | `TeaCategory` (含 PUERH), `GbScoringEngine`, `GbEvalProfile`, `GbStandardsCatalog`, `GbFactorReviewCatalog`, `TeaCostCalculator`, `TeaDictionaries`, `TeaReleaseNotesCatalog` |
