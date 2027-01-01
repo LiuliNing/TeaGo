@@ -3,6 +3,7 @@ package com.teago.ui.cabinet
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.teago.data.prefs.TeaCabinetPrefsStore
 import com.teago.data.repository.TeaRepository
 import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TeaCategory
@@ -17,14 +18,21 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** 茶柜排序模式枚举。 */
+/** 茶柜排序模式枚举（默认智能排序：在喝 > 存茶 > 种草 > 已喝完）。 */
 enum class TeaCabinetSort(val label: String) {
+    SMART("智能默认"),
+    CATEGORY("按茶类归类"),
     RECENT("最近更新"),
     PREFERENCE("口碑优先"),
     GB_SCORE("国标高分"),
     PRICE_ASC("克价低→高"),
     PRICE_DESC("克价高→低"),
-    YEAR_DESC("年份新→旧"),
+    YEAR_DESC("年份新→旧");
+
+    companion object {
+        fun fromCode(code: String?): TeaCabinetSort =
+            entries.firstOrNull { it.name == code } ?: SMART
+    }
 }
 
 /** 性价比口粮推荐条目。 */
@@ -55,10 +63,12 @@ data class TeaCabinetInsights(
 data class TeaCabinetUiState(
     val totalCount: Int = 0,
     val statusCounts: Map<TeaStatus, Int> = emptyMap(),
+    val categoryTotalCount: Int = 0,
+    val categoryCounts: Map<TeaCategory, Int> = emptyMap(),
     val selectedStatus: TeaStatus? = null,
     val selectedCategory: TeaCategory? = null,
     val selectedPreference: RepurchaseIntent? = null,
-    val sort: TeaCabinetSort = TeaCabinetSort.RECENT,
+    val sort: TeaCabinetSort = TeaCabinetSort.SMART,
     val searchQuery: String = "",
     val isSearchVisible: Boolean = false,
     val isGridView: Boolean = false,
@@ -66,20 +76,28 @@ data class TeaCabinetUiState(
     val insights: TeaCabinetInsights = TeaCabinetInsights(),
 )
 
-/** 茶柜首页 ViewModel：维护状态/茶类/口碑筛选、排序、关键词搜索、视图切换与茶账本洞察。 */
-class TeaCabinetViewModel(private val repository: TeaRepository) : ViewModel() {
+/** 茶柜首页 ViewModel：维护状态/茶类/口碑筛选、排序（带持久化）、关键词搜索、视图切换与茶账本洞察。 */
+class TeaCabinetViewModel(
+    private val repository: TeaRepository,
+    private val prefsStore: TeaCabinetPrefsStore? = null,
+) : ViewModel() {
 
     private data class FilterState(
         val status: TeaStatus? = null,
         val category: TeaCategory? = null,
         val preference: RepurchaseIntent? = null,
-        val sort: TeaCabinetSort = TeaCabinetSort.RECENT,
+        val sort: TeaCabinetSort = TeaCabinetSort.SMART,
         val query: String = "",
         val searchVisible: Boolean = false,
         val gridView: Boolean = false,
     )
 
-    private val filterState = MutableStateFlow(FilterState())
+    private val filterState = MutableStateFlow(
+        FilterState(
+            sort = TeaCabinetSort.fromCode(prefsStore?.loadSortName()),
+            gridView = prefsStore?.loadIsGridView() ?: false,
+        ),
+    )
 
     val uiState: StateFlow<TeaCabinetUiState> = combine(
         repository.observeActiveTeas(),
@@ -87,9 +105,10 @@ class TeaCabinetViewModel(private val repository: TeaRepository) : ViewModel() {
     ) { teas, filter ->
         val counts = TeaStatus.entries.associateWith { status -> teas.count { it.status == status } }
         val query = filter.query.trim().lowercase()
-        val filtered = teas.filter { tea ->
+
+        // 先按状态 / 口碑 / 关键词过滤，用于统计 2×4 茶类矩阵各格实数
+        val preCategoryTeas = teas.filter { tea ->
             val matchStatus = filter.status == null || tea.status == filter.status
-            val matchCat = filter.category == null || tea.category == filter.category
             val matchPref = filter.preference == null || tea.repurchaseIntent == filter.preference
             val matchQuery = query.isEmpty() ||
                 tea.name.lowercase().contains(query) ||
@@ -102,12 +121,23 @@ class TeaCabinetViewModel(private val repository: TeaRepository) : ViewModel() {
                 tea.ingredients.lowercase().contains(query) ||
                 tea.productionLicense.lowercase().contains(query) ||
                 tea.flavorTags.any { it.lowercase().contains(query) }
-            matchStatus && matchCat && matchPref && matchQuery
+            matchStatus && matchPref && matchQuery
         }
-        val sorted = sortTeas(filtered, filter.sort)
+
+        val catCounts = TeaCategory.entries.associateWith { cat ->
+            preCategoryTeas.count { it.category == cat }
+        }
+        val filtered = if (filter.category == null) {
+            preCategoryTeas
+        } else {
+            preCategoryTeas.filter { it.category == filter.category }
+        }
+
         TeaCabinetUiState(
             totalCount = teas.size,
             statusCounts = counts,
+            categoryTotalCount = preCategoryTeas.size,
+            categoryCounts = catCounts,
             selectedStatus = filter.status,
             selectedCategory = filter.category,
             selectedPreference = filter.preference,
@@ -115,13 +145,16 @@ class TeaCabinetViewModel(private val repository: TeaRepository) : ViewModel() {
             searchQuery = filter.query,
             isSearchVisible = filter.searchVisible,
             isGridView = filter.gridView,
-            filteredTeas = sorted,
+            filteredTeas = sortTeas(filtered, filter.sort),
             insights = computeInsights(teas),
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = TeaCabinetUiState(),
+        initialValue = TeaCabinetUiState(
+            sort = filterState.value.sort,
+            isGridView = filterState.value.gridView,
+        ),
     )
 
     fun selectStatus(status: TeaStatus?) {
@@ -137,6 +170,7 @@ class TeaCabinetViewModel(private val repository: TeaRepository) : ViewModel() {
     }
 
     fun selectSort(sort: TeaCabinetSort) {
+        prefsStore?.saveSortName(sort.name)
         filterState.update { it.copy(sort = sort) }
     }
 
@@ -151,48 +185,17 @@ class TeaCabinetViewModel(private val repository: TeaRepository) : ViewModel() {
     }
 
     fun toggleViewMode() {
-        filterState.update { it.copy(gridView = !it.gridView) }
+        filterState.update {
+            val next = !it.gridView
+            prefsStore?.saveIsGridView(next)
+            it.copy(gridView = next)
+        }
     }
 
     fun updatePreferenceTier(teaId: String, intent: RepurchaseIntent) {
         viewModelScope.launch {
             repository.updateRepurchaseIntent(teaId, intent)
         }
-    }
-
-    private fun sortTeas(teas: List<TeaItem>, sort: TeaCabinetSort): List<TeaItem> = when (sort) {
-        TeaCabinetSort.RECENT -> teas
-        TeaCabinetSort.PREFERENCE -> teas.sortedWith(
-            compareBy<TeaItem> { prefRank(it.repurchaseIntent) }
-                .thenByDescending { it.latestGbScore ?: -1.0 }
-                .thenByDescending { it.updatedAt },
-        )
-        TeaCabinetSort.GB_SCORE -> teas.sortedWith(
-            compareByDescending<TeaItem> { it.latestGbScore ?: -1.0 }
-                .thenByDescending { it.updatedAt },
-        )
-        TeaCabinetSort.PRICE_ASC -> teas.sortedWith(
-            compareBy<TeaItem> {
-                TeaCostCalculator.calculate(it.purchasePrice, it.netWeightG)?.pricePerGram ?: Double.MAX_VALUE
-            }.thenByDescending { it.updatedAt },
-        )
-        TeaCabinetSort.PRICE_DESC -> teas.sortedWith(
-            compareByDescending<TeaItem> {
-                TeaCostCalculator.calculate(it.purchasePrice, it.netWeightG)?.pricePerGram ?: -1.0
-            }.thenByDescending { it.updatedAt },
-        )
-        TeaCabinetSort.YEAR_DESC -> teas.sortedWith(
-            compareByDescending<TeaItem> { it.harvestYear ?: -1 }
-                .thenByDescending { it.updatedAt },
-        )
-    }
-
-    private fun prefRank(intent: RepurchaseIntent): Int = when (intent) {
-        RepurchaseIntent.MUST_BUY -> 0
-        RepurchaseIntent.DAILY -> 1
-        RepurchaseIntent.NEUTRAL -> 2
-        RepurchaseIntent.UNDECIDED -> 3
-        RepurchaseIntent.AVOID -> 4
     }
 
     private fun computeInsights(teas: List<TeaItem>): TeaCabinetInsights {
@@ -267,11 +270,67 @@ class TeaCabinetViewModel(private val repository: TeaRepository) : ViewModel() {
     }
 
     companion object {
-        fun factory(repository: TeaRepository): ViewModelProvider.Factory =
+        /** 按指定排序规则对茶卡列表排序（纯 Kotlin 实现，方便单元测试复用）。 */
+        fun sortTeas(teas: List<TeaItem>, sort: TeaCabinetSort): List<TeaItem> = when (sort) {
+            TeaCabinetSort.SMART -> teas.sortedWith(
+                compareBy<TeaItem> { statusRank(it.status) }
+                    .thenByDescending { it.updatedAt },
+            )
+            TeaCabinetSort.CATEGORY -> teas.sortedWith(
+                compareBy<TeaItem> { it.category.ordinal }
+                    .thenBy { prefRank(it.repurchaseIntent) }
+                    .thenByDescending { it.latestGbScore ?: -1.0 }
+                    .thenByDescending { it.updatedAt },
+            )
+            TeaCabinetSort.RECENT -> teas.sortedByDescending { it.updatedAt }
+            TeaCabinetSort.PREFERENCE -> teas.sortedWith(
+                compareBy<TeaItem> { prefRank(it.repurchaseIntent) }
+                    .thenByDescending { it.latestGbScore ?: -1.0 }
+                    .thenByDescending { it.updatedAt },
+            )
+            TeaCabinetSort.GB_SCORE -> teas.sortedWith(
+                compareByDescending<TeaItem> { it.latestGbScore ?: -1.0 }
+                    .thenByDescending { it.updatedAt },
+            )
+            TeaCabinetSort.PRICE_ASC -> teas.sortedWith(
+                compareBy<TeaItem> {
+                    TeaCostCalculator.calculate(it.purchasePrice, it.netWeightG)?.pricePerGram ?: Double.MAX_VALUE
+                }.thenByDescending { it.updatedAt },
+            )
+            TeaCabinetSort.PRICE_DESC -> teas.sortedWith(
+                compareByDescending<TeaItem> {
+                    TeaCostCalculator.calculate(it.purchasePrice, it.netWeightG)?.pricePerGram ?: -1.0
+                }.thenByDescending { it.updatedAt },
+            )
+            TeaCabinetSort.YEAR_DESC -> teas.sortedWith(
+                compareByDescending<TeaItem> { it.harvestYear ?: -1 }
+                    .thenByDescending { it.updatedAt },
+            )
+        }
+
+        private fun statusRank(status: TeaStatus): Int = when (status) {
+            TeaStatus.DRINKING -> 0
+            TeaStatus.AGING -> 1
+            TeaStatus.WISHLIST -> 2
+            TeaStatus.FINISHED -> 3
+        }
+
+        private fun prefRank(intent: RepurchaseIntent): Int = when (intent) {
+            RepurchaseIntent.MUST_BUY -> 0
+            RepurchaseIntent.DAILY -> 1
+            RepurchaseIntent.NEUTRAL -> 2
+            RepurchaseIntent.UNDECIDED -> 3
+            RepurchaseIntent.AVOID -> 4
+        }
+
+        fun factory(
+            repository: TeaRepository,
+            prefsStore: TeaCabinetPrefsStore? = null,
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    TeaCabinetViewModel(repository) as T
+                    TeaCabinetViewModel(repository, prefsStore) as T
             }
     }
 }

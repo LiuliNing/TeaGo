@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -52,8 +53,10 @@ import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaStatus
 import com.teago.ui.components.TeaGoIcons
+import com.teago.ui.theme.TeaGoCategoryPalette
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
+import com.teago.ui.theme.TeaGoStatusPalette
 import com.teago.ui.theme.TeaGoTypographyTokens
 
 @Composable
@@ -146,34 +149,65 @@ fun TeaCabinetScreen(
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconButton(onClick = { showInsightsSheet = true }, modifier = Modifier.size(36.dp)) {
-                        Icon(TeaGoIcons.Chart, contentDescription = "茶账本洞察", tint = TeaGoColors.TextSecondary, modifier = Modifier.size(20.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        color = TeaGoColors.SecondaryTint,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, TeaGoColors.Secondary.copy(alpha = 0.25f)),
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clickable { showInsightsSheet = true },
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(TeaGoIcons.Chart, contentDescription = "茶账本洞察", tint = TeaGoColors.Secondary, modifier = Modifier.size(18.dp))
+                        }
                     }
-                    IconButton(onClick = onToggleSearch, modifier = Modifier.size(36.dp)) {
-                        Icon(TeaGoIcons.Search, contentDescription = "搜索", tint = TeaGoColors.TextSecondary, modifier = Modifier.size(20.dp))
+                    Surface(
+                        color = if (state.isSearchVisible) TeaGoColors.PrimaryTint else Color.Transparent,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clickable(onClick = onToggleSearch),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                TeaGoIcons.Search,
+                                contentDescription = "搜索",
+                                tint = if (state.isSearchVisible) TeaGoColors.Primary else TeaGoColors.TextPrimary,
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
                     }
                     Surface(
                         color = TeaGoColors.PrimaryTint,
                         shape = CircleShape,
+                        border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.25f)),
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(34.dp)
                             .clickable(onClick = onOpenQrSync),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(TeaGoIcons.QrScan, contentDescription = "扫码同步", tint = TeaGoColors.Primary, modifier = Modifier.size(20.dp))
+                            Icon(TeaGoIcons.QrScan, contentDescription = "扫码同步", tint = TeaGoColors.Primary, modifier = Modifier.size(18.dp))
                         }
                     }
-                    IconButton(onClick = onToggleViewMode, modifier = Modifier.size(36.dp)) {
-                        Icon(
-                            imageVector = if (state.isGridView) TeaGoIcons.ListView else TeaGoIcons.GridView,
-                            contentDescription = "切换视图",
-                            tint = TeaGoColors.TextSecondary,
-                            modifier = Modifier.size(20.dp),
-                        )
+                    Surface(
+                        color = if (state.isGridView) TeaGoColors.PrimaryTint else Color.Transparent,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clickable(onClick = onToggleViewMode),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (state.isGridView) TeaGoIcons.ListView else TeaGoIcons.GridView,
+                                contentDescription = "切换视图",
+                                tint = if (state.isGridView) TeaGoColors.Primary else TeaGoColors.TextPrimary,
+                                modifier = Modifier.size(19.dp),
+                            )
+                        }
                     }
-                    IconButton(onClick = onOpenAiSettings, modifier = Modifier.size(36.dp)) {
-                        Icon(TeaGoIcons.Settings, contentDescription = "TeaGo 设置", tint = TeaGoColors.TextSecondary, modifier = Modifier.size(20.dp))
+                    IconButton(onClick = onOpenAiSettings, modifier = Modifier.size(34.dp)) {
+                        Icon(TeaGoIcons.Settings, contentDescription = "设置", tint = TeaGoColors.TextPrimary, modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -205,53 +239,70 @@ fun TeaCabinetScreen(
                 )
             }
 
-            // 第一行：状态胶囊
+            // 第一行：4 档状态胶囊（每档独立语义配色）
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                FilterPill(
+                StatusFilterPill(
                     label = "全部",
                     selected = state.selectedStatus == null,
-                    isPrimaryDark = true,
+                    accent = TeaGoColors.TextPrimary,
+                    softBg = TeaGoColors.SurfaceContainer,
                     onClick = { onSelectStatus(null) },
                 )
                 TeaStatus.entries.forEach { status ->
                     val count = state.statusCounts[status] ?: 0
                     val text = if (count > 0) "${status.label} $count" else status.label
-                    FilterPill(
+                    val palette = TeaGoStatusPalette.colorsFor(status)
+                    StatusFilterPill(
                         label = text,
                         selected = state.selectedStatus == status,
-                        isPrimaryDark = true,
+                        accent = palette.accent,
+                        softBg = palette.softBackground,
                         onClick = { onSelectStatus(if (state.selectedStatus == status) null else status) },
                     )
                 }
             }
 
-            // 第二行：六大茶类筛选胶囊
-            Row(
+            // 第二行：紧凑 2×4 无拖动茶类色卡矩阵（全部 + 7 大茶类 = 8 项，高区分全色环着色）
+            val categoryCells: List<TeaCategory?> = remember {
+                listOf<TeaCategory?>(null) + TeaCategory.entries
+            }
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                FilterPill(
-                    label = "全部茶类",
-                    selected = state.selectedCategory == null,
-                    isPrimaryDark = false,
-                    onClick = { onSelectCategory(null) },
-                )
-                TeaCategory.entries.forEach { cat ->
-                    FilterPill(
-                        label = cat.shortLabel,
-                        selected = state.selectedCategory == cat,
-                        isPrimaryDark = false,
-                        onClick = { onSelectCategory(if (state.selectedCategory == cat) null else cat) },
-                    )
+                categoryCells.chunked(4).forEach { rowCells ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        rowCells.forEach { cat ->
+                            val selected = state.selectedCategory == cat
+                            val count = if (cat == null) state.categoryTotalCount else (state.categoryCounts[cat] ?: 0)
+                            CategoryMatrixCell(
+                                category = cat,
+                                count = count,
+                                selected = selected,
+                                onClick = {
+                                    onSelectCategory(
+                                        when {
+                                            cat == null -> null
+                                            state.selectedCategory == cat -> null
+                                            else -> cat
+                                        },
+                                    )
+                                },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -306,12 +357,13 @@ fun TeaCabinetScreen(
                     }
                 }
                 Box(modifier = Modifier.padding(start = 8.dp)) {
+                    val sortActive = state.sort != TeaCabinetSort.SMART
                     Surface(
-                        color = if (state.sort != TeaCabinetSort.RECENT) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceLow,
+                        color = if (sortActive) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceLow,
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(
                             1.dp,
-                            if (state.sort != TeaCabinetSort.RECENT) TeaGoColors.PrimaryContainer else TeaGoColors.Border,
+                            if (sortActive) TeaGoColors.PrimaryContainer else TeaGoColors.Border,
                         ),
                         modifier = Modifier.clickable { sortMenuExpanded = true },
                     ) {
@@ -323,14 +375,14 @@ fun TeaCabinetScreen(
                             Icon(
                                 imageVector = TeaGoIcons.Sort,
                                 contentDescription = "排序",
-                                tint = if (state.sort != TeaCabinetSort.RECENT) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+                                tint = if (sortActive) TeaGoColors.Primary else TeaGoColors.TextPrimary,
                                 modifier = Modifier.size(13.dp),
                             )
                             Text(
                                 text = state.sort.label,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = if (state.sort != TeaCabinetSort.RECENT) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+                                color = if (sortActive) TeaGoColors.Primary else TeaGoColors.TextPrimary,
                             )
                         }
                     }
@@ -391,6 +443,13 @@ fun TeaCabinetScreen(
                     }
                 }
             } else if (state.isGridView) {
+                val groupedByCategory = remember(state.filteredTeas, state.sort) {
+                    if (state.sort == TeaCabinetSort.CATEGORY) {
+                        state.filteredTeas.groupBy { it.category }
+                    } else {
+                        null
+                    }
+                }
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),
@@ -398,28 +457,67 @@ fun TeaCabinetScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(state.filteredTeas, key = { it.teaId }) { tea ->
-                        TeaCabinetGridCard(
-                            tea = tea,
-                            prefColors = preferenceColors,
-                            onSelectPreference = { tier -> onUpdatePreference(tea.teaId, tier) },
-                            onClick = { onOpenTeaDetail(tea.teaId) },
-                        )
+                    if (groupedByCategory != null) {
+                        groupedByCategory.forEach { (cat, groupTeas) ->
+                            item(key = "grid_hdr_${cat.name}", span = { GridItemSpan(2) }) {
+                                CategoryGroupHeader(category = cat, count = groupTeas.size)
+                            }
+                            items(groupTeas, key = { it.teaId }) { tea ->
+                                TeaCabinetGridCard(
+                                    tea = tea,
+                                    prefColors = preferenceColors,
+                                    onSelectPreference = { tier -> onUpdatePreference(tea.teaId, tier) },
+                                    onClick = { onOpenTeaDetail(tea.teaId) },
+                                )
+                            }
+                        }
+                    } else {
+                        items(state.filteredTeas, key = { it.teaId }) { tea ->
+                            TeaCabinetGridCard(
+                                tea = tea,
+                                prefColors = preferenceColors,
+                                onSelectPreference = { tier -> onUpdatePreference(tea.teaId, tier) },
+                                onClick = { onOpenTeaDetail(tea.teaId) },
+                            )
+                        }
                     }
                 }
             } else {
+                val groupedByCategory = remember(state.filteredTeas, state.sort) {
+                    if (state.sort == TeaCabinetSort.CATEGORY) {
+                        state.filteredTeas.groupBy { it.category }
+                    } else {
+                        null
+                    }
+                }
                 LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 92.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(state.filteredTeas, key = { it.teaId }) { tea ->
-                        TeaCabinetListCard(
-                            tea = tea,
-                            prefColors = preferenceColors,
-                            onSelectPreference = { tier -> onUpdatePreference(tea.teaId, tier) },
-                            onClick = { onOpenTeaDetail(tea.teaId) },
-                        )
+                    if (groupedByCategory != null) {
+                        groupedByCategory.forEach { (cat, groupTeas) ->
+                            item(key = "list_hdr_${cat.name}") {
+                                CategoryGroupHeader(category = cat, count = groupTeas.size)
+                            }
+                            items(groupTeas, key = { it.teaId }) { tea ->
+                                TeaCabinetListCard(
+                                    tea = tea,
+                                    prefColors = preferenceColors,
+                                    onSelectPreference = { tier -> onUpdatePreference(tea.teaId, tier) },
+                                    onClick = { onOpenTeaDetail(tea.teaId) },
+                                )
+                            }
+                        }
+                    } else {
+                        items(state.filteredTeas, key = { it.teaId }) { tea ->
+                            TeaCabinetListCard(
+                                tea = tea,
+                                prefColors = preferenceColors,
+                                onSelectPreference = { tier -> onUpdatePreference(tea.teaId, tier) },
+                                onClick = { onOpenTeaDetail(tea.teaId) },
+                            )
+                        }
                     }
                 }
             }
@@ -456,37 +554,137 @@ fun TeaCabinetScreen(
 }
 
 @Composable
-private fun FilterPill(
+private fun StatusFilterPill(
     label: String,
     selected: Boolean,
-    isPrimaryDark: Boolean,
+    accent: Color,
+    softBg: Color,
     onClick: () -> Unit,
 ) {
-    val bg = when {
-        selected && isPrimaryDark -> TeaGoColors.PrimaryContainer
-        selected && !isPrimaryDark -> TeaGoColors.PrimaryFixed
-        isPrimaryDark -> TeaGoColors.SurfaceContainer
-        else -> TeaGoColors.SurfaceLow
-    }
-    val fg = when {
-        selected && isPrimaryDark -> Color.White
-        selected && !isPrimaryDark -> TeaGoColors.Primary
-        else -> TeaGoColors.TextSecondary
-    }
-    val border = if (!selected && !isPrimaryDark) BorderStroke(1.dp, TeaGoColors.Border) else null
-
     Surface(
-        color = bg,
+        color = if (selected) accent else softBg,
         shape = RoundedCornerShape(50),
-        border = border,
+        border = if (selected) null else BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
         modifier = Modifier.clickable(onClick = onClick),
     ) {
         Text(
             text = label,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = fg,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            color = if (selected) Color.White else accent,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
         )
+    }
+}
+
+@Composable
+private fun CategoryMatrixCell(
+    category: TeaCategory?,
+    count: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = category?.let(TeaGoCategoryPalette::colorsFor)
+    val dotColor = palette?.text ?: TeaGoColors.PrimaryContainer
+    val bgColor = when {
+        selected && palette != null -> palette.background
+        selected -> TeaGoColors.PrimaryTint
+        else -> TeaGoColors.SurfaceCard
+    }
+    val borderColor = when {
+        selected && palette != null -> palette.text
+        selected -> TeaGoColors.PrimaryContainer
+        else -> TeaGoColors.Border
+    }
+    val textColor = when {
+        selected && palette != null -> palette.text
+        selected -> TeaGoColors.Primary
+        else -> TeaGoColors.TextPrimary
+    }
+    val title = category?.shortLabel ?: "全部"
+
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(TeaGoRadii.Control),
+        border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor),
+        modifier = modifier.clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(dotColor),
+            )
+            Spacer(modifier = Modifier.size(4.dp))
+            Text(
+                text = title,
+                fontSize = 11.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = textColor,
+                maxLines = 1,
+                softWrap = false,
+            )
+            if (count > 0) {
+                Spacer(modifier = Modifier.size(3.dp))
+                Text(
+                    text = count.toString(),
+                    style = TeaGoTypographyTokens.MonoTabular,
+                    fontSize = 10.sp,
+                    color = if (selected) textColor else TeaGoColors.TextMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryGroupHeader(category: TeaCategory, count: Int) {
+    val palette = TeaGoCategoryPalette.colorsFor(category)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 4.dp, height = 14.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(palette.text),
+            )
+            Text(
+                text = category.label,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.text,
+            )
+        }
+        Surface(
+            color = palette.background,
+            shape = RoundedCornerShape(50),
+        ) {
+            Text(
+                text = "$count 款",
+                style = TeaGoTypographyTokens.MonoTabular,
+                fontSize = 10.sp,
+                color = palette.text,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
     }
 }

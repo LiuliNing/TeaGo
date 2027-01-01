@@ -198,7 +198,10 @@ fun TeaGoNavHost(
                     when (current.tab) {
                         TeaGoBottomTab.CABINET -> {
                             val vm: TeaCabinetViewModel = viewModel(
-                                factory = TeaCabinetViewModel.factory(container.teaRepository),
+                                factory = TeaCabinetViewModel.factory(
+                                    repository = container.teaRepository,
+                                    prefsStore = container.cabinetPrefsStore,
+                                ),
                             )
                             TeaCabinetRoute(
                                 viewModel = vm,

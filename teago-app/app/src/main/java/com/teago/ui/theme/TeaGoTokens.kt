@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.teago.domain.TeaCategory
+import com.teago.domain.TeaStatus
 
 /**
  * TeaGo「宣纸青瓷 (Warm Paper & Celadon)」Design Tokens，严格对齐 Stitch 原型与 UI 设计规范。
@@ -45,18 +46,30 @@ object TeaGoColors {
     val OnErrorContainer = Color(0xFF93000A)
 }
 
-/** 茶叶主分类专属语义色标（文字色 + 胶囊浅底色）。 */
+/** 茶叶主分类专属语义色标（全色环高区分矿物色：文字色 + 胶囊浅底色）。 */
 data class CategoryPillColors(val text: Color, val background: Color)
 
 object TeaGoCategoryPalette {
     fun colorsFor(category: TeaCategory): CategoryPillColors = when (category) {
-        TeaCategory.GREEN -> CategoryPillColors(Color(0xFF3B7A57), Color(0xFFE8F4ED))
-        TeaCategory.WHITE -> CategoryPillColors(Color(0xFF6A7B76), Color(0xFFEDF2F0))
-        TeaCategory.YELLOW -> CategoryPillColors(Color(0xFFB5892A), Color(0xFFFAF3E0))
-        TeaCategory.OOLONG -> CategoryPillColors(Color(0xFFB85D2A), Color(0xFFFAECE4))
-        TeaCategory.BLACK -> CategoryPillColors(Color(0xFF9E342D), Color(0xFFF8E8E6))
-        TeaCategory.DARK -> CategoryPillColors(Color(0xFF5C4338), Color(0xFFF1EBE8))
-        TeaCategory.PUERH -> CategoryPillColors(Color(0xFF7B3F2A), Color(0xFFF6EBE6))
+        TeaCategory.GREEN -> CategoryPillColors(Color(0xFF1F8A4C), Color(0xFFE3F5EA))
+        TeaCategory.WHITE -> CategoryPillColors(Color(0xFF4F7B9A), Color(0xFFE8F1F7))
+        TeaCategory.YELLOW -> CategoryPillColors(Color(0xFFC78A00), Color(0xFFFDF3D7))
+        TeaCategory.OOLONG -> CategoryPillColors(Color(0xFFD9621F), Color(0xFFFCECE1))
+        TeaCategory.BLACK -> CategoryPillColors(Color(0xFFC6283B), Color(0xFFFDE8EB))
+        TeaCategory.DARK -> CategoryPillColors(Color(0xFF374151), Color(0xFFECEFF3))
+        TeaCategory.PUERH -> CategoryPillColors(Color(0xFF7E3554), Color(0xFFF6E9EF))
+    }
+}
+
+/** 4 档茶叶状态专属语义色标（在喝青瓷绿 / 存茶琥珀金 / 种草松蓝 / 已喝完暖墨灰）。 */
+data class StatusPillColors(val accent: Color, val softBackground: Color)
+
+object TeaGoStatusPalette {
+    fun colorsFor(status: TeaStatus): StatusPillColors = when (status) {
+        TeaStatus.DRINKING -> StatusPillColors(Color(0xFF134E37), Color(0xFFE6F1EC))
+        TeaStatus.AGING -> StatusPillColors(Color(0xFF9A6300), Color(0xFFFBF2E1))
+        TeaStatus.WISHLIST -> StatusPillColors(Color(0xFF2B6CB0), Color(0xFFEBF4FF))
+        TeaStatus.FINISHED -> StatusPillColors(Color(0xFF6B7280), Color(0xFFF3F4F6))
     }
 }
 

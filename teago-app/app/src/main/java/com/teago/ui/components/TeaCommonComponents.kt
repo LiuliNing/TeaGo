@@ -30,6 +30,7 @@ import com.teago.platform.TeaPhotoEncoder
 import com.teago.ui.theme.TeaGoCategoryPalette
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
+import com.teago.ui.theme.TeaGoStatusPalette
 import com.teago.ui.theme.TeaGoTypographyTokens
 import java.io.File
 
@@ -165,24 +166,19 @@ fun TeaMediaImage(
     }
 }
 
-/** 茶品状态显性标签。 */
+/** 茶品状态显性标签（共享 4 档语义色板）。 */
 @Composable
 fun TeaStatusChip(status: TeaStatus, modifier: Modifier = Modifier) {
-    val (bg, fg) = when (status) {
-        TeaStatus.DRINKING -> TeaGoColors.PrimaryTint to TeaGoColors.Primary
-        TeaStatus.WISHLIST -> TeaGoColors.SecondaryTint to TeaGoColors.Secondary
-        TeaStatus.AGING -> TeaGoColors.SurfaceContainer to TeaGoColors.TextSecondary
-        TeaStatus.FINISHED -> TeaGoColors.SurfaceLow to TeaGoColors.TextMuted
-    }
+    val palette = TeaGoStatusPalette.colorsFor(status)
     Surface(
         modifier = modifier,
-        color = bg,
+        color = palette.softBackground,
         shape = RoundedCornerShape(50),
-        border = BorderStroke(1.dp, fg.copy(alpha = 0.16f)),
+        border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.22f)),
     ) {
         Text(
             text = status.label,
-            color = fg,
+            color = palette.accent,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,

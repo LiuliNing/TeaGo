@@ -7,7 +7,7 @@
 | 页面 / 模块 | 核心文件 | 关键符号 |
 |---|---|---|
 | 应用入口 / DI 容器 | `MainActivity.kt` / `TeaGoApplication.kt` / `di/AppContainer.kt` / `res/xml/shortcuts.xml` | `MainActivity`, `TeaGoApplication`, `AppContainer`, `TeaGoShortcutAction` |
-| 主题与设计令牌 | `ui/theme/TeaGoTheme.kt` / `ui/theme/TeaGoTokens.kt` | `TeaGoTheme`, `TeaGoColors`, `TeaGoCategoryPalette` |
+| 主题与设计令牌 | `ui/theme/TeaGoTheme.kt` / `ui/theme/TeaGoTokens.kt` | `TeaGoTheme`, `TeaGoColors`, `TeaGoCategoryPalette`, `TeaGoStatusPalette` |
 | 图标与通用组件 | `ui/components/TeaGoIcons.kt`, `TeaCommonComponents.kt`, `TeaGoCircleSlider.kt`, `TeaImageLightboxDialog.kt`, `TeaQuadPhotoCollage.kt`, `TeaFlavorComponents.kt` | `TeaGoIcons`, `TeaGoCircleSlider`, `TeaMediaImage`, `TeaImageLightboxDialog`, `TeaQuadPhotoCollage`, `InteractiveFlavorWheelCanvas`, `FlavorWheelExplorerSheet` |
 | 全屏设置与关于中心 | `ui/settings/TeaSettingsScreen.kt` | `TeaSettingsScreen` |
 | 主导航壳 / 三栏底栏 | `ui/navigation/TeaGoNavHost.kt` | `TeaGoNavHost`, `TeaGoBottomTab`, `TeaGoRoute` |
@@ -22,7 +22,7 @@
 | 拍照压缩与媒体管理 | `platform/TeaPhotoEncoder.kt` | `TeaPhotoEncoder` |
 | 领域规则与内置词库 | `domain/TeaModels.kt`, `GbScoringEngine.kt`, `GbStandardsCatalog.kt`, `GbFactorReviewCatalog.kt`, `TeaCostCalculator.kt`, `TeaDictionaries.kt`, `TeaReleaseNotesCatalog.kt` | `TeaCategory` (含 PUERH), `GbScoringEngine`, `GbEvalProfile`, `GbStandardsCatalog`, `GbFactorReviewCatalog`, `TeaCostCalculator`, `TeaDictionaries`, `TeaReleaseNotesCatalog` |
 | Room 持久化与仓库 | `data/local/TeaGoDatabase.kt`, `dao/TeaDaos.kt`, `entity/TeaEntities.kt`, `data/repository/TeaRepository.kt` | `TeaGoDatabase` (v6), `TeaRepository`, `TeaItemEntity`, `TastingSessionEntity`, `MediaAssetEntity` |
-| 局域网与 AI 服务 | `data/sync/TeaGoLanSyncClient.kt`, `SyncDtos.kt`, `data/ai/TeaAiSettingsStore.kt`, `TeaSecretCipher.kt`, `TeaAiNetworkSecurity.kt`, `TeaPackagingVisionService.kt`, `TeaQuickIdentifyService.kt`, `TeaAiAdvisorService.kt`, `TeaAiKnowledgeStore.kt`, `TeaGlobalChatStore.kt`, `data/prefs/TeaPreferenceColorsStore.kt`, `TeaCustomFlavorsStore.kt`, `data/codex/*` | `TeaGoLanSyncClient`, `TeaAiSettingsStore`, `AndroidKeystoreSecretCipher`, `TeaAiNetworkSecurity`, `TeaPackagingVisionService`, `TeaQuickIdentifyService`, `TeaAiAdvisorService`, `TeaAiKnowledgeStore`, `TeaGlobalChatStore`, `TeaPreferenceColorsStore`, `TeaCustomFlavorsStore`, `TeaCodexRepository`, `TeaCodexMatcher` |
+| 局域网与 AI 服务 | `data/sync/TeaGoLanSyncClient.kt`, `SyncDtos.kt`, `data/ai/TeaAiSettingsStore.kt`, `TeaSecretCipher.kt`, `TeaAiNetworkSecurity.kt`, `TeaPackagingVisionService.kt`, `TeaQuickIdentifyService.kt`, `TeaAiAdvisorService.kt`, `TeaAiKnowledgeStore.kt`, `TeaGlobalChatStore.kt`, `data/prefs/TeaCabinetPrefsStore.kt`, `TeaPreferenceColorsStore.kt`, `TeaCustomFlavorsStore.kt`, `data/codex/*` | `TeaGoLanSyncClient`, `TeaAiSettingsStore`, `AndroidKeystoreSecretCipher`, `TeaAiNetworkSecurity`, `TeaPackagingVisionService`, `TeaQuickIdentifyService`, `TeaAiAdvisorService`, `TeaAiKnowledgeStore`, `TeaGlobalChatStore`, `TeaCabinetPrefsStore`, `TeaPreferenceColorsStore`, `TeaCustomFlavorsStore`, `TeaCodexRepository`, `TeaCodexMatcher` |
 
 ## 二、Obsidian 桌面端插件（`teago-ob-plugin/src/`）
 
