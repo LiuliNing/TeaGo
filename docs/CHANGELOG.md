@@ -4,6 +4,20 @@
 
 ---
 
+## [1.2.0] - 2027-01-01（`teago-app` `1.2.0` `versionCode = 10` / `teago-ob-plugin` `1.0.0` 保持向后兼容）
+**多配色方案主题体系、「墨松茶室」深色模式与设置页自定义主色**
+- **外观配色持久化与动态色盘引擎（`TeaThemeStore` + `TeaGoTokens` + `TeaGoTheme`）**：
+  - 新增 `TeaThemeStore`（SharedPreferences），支持拖动 HSV 滑块零磁盘 I/O 实时预览并在松手时落盘；
+  - 重构 `TeaGoColors` 为基于 `LocalTeaGoPalette` 的动态 `@Composable @ReadOnlyComposable` 令牌读取，全应用页面零破坏响应配色与深浅切换，`MainActivity` 联动系统状态栏与导航栏亮/暗图标；
+  - 落地「墨松茶室（`#161A18` + `#6AD0A2`）」深色模式与 `TeaGoCategoryPalette` / `TeaGoStatusPalette` / `InteractiveFlavorWheelCanvas` / `FlavorTagChip` 深色对比度自适应；
+  - 内置 6 套东方茶席预设（宣纸青瓷 / 琥珀岩韵 / 祁红朱砂 / 青花靛蓝 / 紫砂古韵 / 松烟极简）与自定义主色派生（自动压低过亮主容器亮度保证白字可读，「琥珀岩韵」副轨自动切为互补青瓷绿）；
+  - 支持 3 档页面底色风格（`宣纸暖白` / `素雅纯净` / `主色微染`）。
+- **全屏设置「外观配色」交互（`TeaThemeSettingsSection` + `TeaSettingsScreen`）**：
+  - 设置页顶部升级为 `AI 配置 | 外观配色 | 关于 TeaGo` 三段切换；
+  - 「外观配色」内置实时迷你茶卡预览、显示模式切换（浅色/深色/跟随系统）、2 列 3 色圆点预设网格、自定义主色调节器（8 茶席快捷色点 + HSV 三轴滑块 + `#RRGGBB` HEX 应用）、底色风格切换与一键恢复默认宣纸青瓷。
+
+---
+
 ## [1.1.0] - 2027-01-01（`teago-app` `1.1.0` `versionCode = 9` / `teago-ob-plugin` `1.0.0` 保持向后兼容）
 **产品全景重构：茶柜瘦身与茶账本洞察、茶桌双模式功夫泡评茶、双通道 DeepSeek「AI 问茶」**
 - **茶柜与建卡重构（Phase 1）**：

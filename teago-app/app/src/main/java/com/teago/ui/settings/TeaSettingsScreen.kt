@@ -67,6 +67,7 @@ import com.teago.data.ai.TeaAiChatProviderPreset
 import com.teago.data.ai.TeaAiNetworkSecurity
 import com.teago.data.ai.TeaAiProviderPreset
 import com.teago.data.ai.TeaAiSettings
+import com.teago.data.prefs.TeaThemeSettings
 import com.teago.data.repository.TeaRepository
 import com.teago.domain.TeaReleaseNotesCatalog
 import com.teago.ui.components.TeaGoIcons
@@ -85,12 +86,14 @@ private const val URL_RELEASES = "https://github.com/LiuliNing/TeaGo/releases/la
 /**
  * TeaGo 全屏设置与关于中心：
  * - 分段 0「AI 配置」：双通道配置（识图 Vision + 问茶 DeepSeek 与多维度评茶师提示词）；
- * - 分段 1「关于 TeaGo」：品牌简介、本地数据概览与安全清缓存、产品向版本历程、参考国标与隐私声明、项目外链与 GPL-3.0 协议。
+ * - 分段 1「外观配色」：浅/深色「墨松茶室」、6 套茶席预设、自定义主色 HSV/HEX 与页面底色风格；
+ * - 分段 2「关于 TeaGo」：品牌简介、本地数据概览与安全清缓存、产品向版本历程、参考国标与隐私声明、项目外链与 GPL-3.0 协议。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TeaSettingsScreen(
     currentSettings: TeaAiSettings,
+    themeSettings: TeaThemeSettings,
     teaRepository: TeaRepository,
     initialSection: Int = 0,
     initialAiChannel: Int = 0,
@@ -104,11 +107,13 @@ fun TeaSettingsScreen(
         chatModel: String,
         chatSystemPrompt: String,
     ) -> Unit,
+    onUpdateThemeSettings: (persist: Boolean, (TeaThemeSettings) -> TeaThemeSettings) -> Unit,
+    onResetThemeDefaults: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var activeSection by remember(initialSection) { mutableIntStateOf(initialSection.coerceIn(0, 1)) }
+    var activeSection by remember(initialSection) { mutableIntStateOf(initialSection.coerceIn(0, 2)) }
     var activeAiChannel by remember(initialAiChannel) { mutableIntStateOf(initialAiChannel.coerceIn(0, 1)) }
 
     // 识图模型状态
@@ -139,7 +144,7 @@ fun TeaSettingsScreen(
     }
 
     LaunchedEffect(activeSection) {
-        if (activeSection == 1) {
+        if (activeSection == 2) {
             val (mSize, cSize) = withContext(Dispatchers.IO) {
                 dirSizeBytes(File(context.filesDir, "media")) to dirSizeBytes(context.cacheDir)
             }
@@ -181,14 +186,14 @@ fun TeaSettingsScreen(
                         }
                     }
 
-                    // 顶部两段切换条：AI 配置 | 关于 TeaGo
+                    // 顶部三段切换条：AI 配置 | 外观配色 | 关于 TeaGo
                     Surface(
                         color = TeaGoColors.SurfaceContainer,
                         shape = RoundedCornerShape(TeaGoRadii.Control),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(modifier = Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf("AI 配置", "关于 TeaGo").forEachIndexed { idx, label ->
+                            listOf("AI 配置", "外观配色", "关于 TeaGo").forEachIndexed { idx, label ->
                                 val selected = activeSection == idx
                                 Surface(
                                     color = if (selected) TeaGoColors.PrimaryContainer else Color.Transparent,
@@ -273,7 +278,7 @@ fun TeaSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .then(if (activeSection == 1) Modifier.navigationBarsPadding() else Modifier)
+                .then(if (activeSection != 0) Modifier.navigationBarsPadding() else Modifier)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -530,6 +535,12 @@ fun TeaSettingsScreen(
                         )
                     }
                 }
+            } else if (activeSection == 1) {
+                TeaThemeSettingsSection(
+                    settings = themeSettings,
+                    onUpdateSettings = onUpdateThemeSettings,
+                    onResetDefaults = onResetThemeDefaults,
+                )
             } else {
                 // 关于 TeaGo 分段
                 // 1. 品牌头卡与项目简介
@@ -555,7 +566,7 @@ fun TeaSettingsScreen(
                                 }
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text("TeaGo · 宣纸青瓷", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.Primary)
+                                Text("TeaGo · ${themeSettings.preset.label}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.Primary)
                                 Text(
                                     text = "v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE}) · ${BuildConfig.BUILD_DATE}",
                                     style = TeaGoTypographyTokens.MonoTabular,

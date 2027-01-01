@@ -333,7 +333,7 @@ fun QuickIdentifyScreen(
                             onClick = onTransferDrinking,
                             enabled = !state.isPreparingCabinetTransfer && !state.isIdentifying,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = TeaGoColors.Primary,
+                                containerColor = TeaGoColors.PrimaryContainer,
                                 contentColor = Color.White,
                             ),
                             shape = RoundedCornerShape(TeaGoRadii.Control),
@@ -509,7 +509,7 @@ private fun EmptyCapturePromptCard(
                     onClick = onCapturePhoto,
                     enabled = !isLoadingPhoto,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = TeaGoColors.Primary,
+                        containerColor = TeaGoColors.PrimaryContainer,
                         contentColor = Color.White,
                     ),
                     shape = RoundedCornerShape(TeaGoRadii.Control),

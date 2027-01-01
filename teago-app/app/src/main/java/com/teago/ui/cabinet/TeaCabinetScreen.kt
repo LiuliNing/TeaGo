@@ -587,7 +587,7 @@ private fun CategoryMatrixCell(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = category?.let(TeaGoCategoryPalette::colorsFor)
+    val palette = category?.let { TeaGoCategoryPalette.colorsFor(it) }
     val dotColor = palette?.text ?: TeaGoColors.PrimaryContainer
     val bgColor = when {
         selected && palette != null -> palette.background

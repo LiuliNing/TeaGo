@@ -1,13 +1,22 @@
 package com.teago
 
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.teago.data.prefs.TeaThemeMode
 import com.teago.ui.navigation.TeaGoNavHost
 import com.teago.ui.theme.TeaGoTheme
+import com.teago.ui.theme.buildTeaGoPalette
 
 /** 桌面图标长按快捷方式动作类型。 */
 enum class TeaGoShortcutAction {
@@ -34,7 +43,32 @@ class MainActivity : ComponentActivity() {
         }
         val appContainer = (application as TeaGoApplication).container
         setContent {
-            TeaGoTheme {
+            val themeSettings by appContainer.themeStore.settings.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val isDark = when (themeSettings.themeMode) {
+                TeaThemeMode.LIGHT -> false
+                TeaThemeMode.DARK -> true
+                TeaThemeMode.SYSTEM -> systemDark
+            }
+            val palette = remember(themeSettings, isDark) {
+                buildTeaGoPalette(themeSettings, isDark)
+            }
+            DisposableEffect(isDark) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (isDark) {
+                        SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                    },
+                )
+                onDispose {}
+            }
+            TeaGoTheme(palette = palette) {
                 TeaGoNavHost(
                     container = appContainer,
                     pendingShortcut = pendingShortcutState.value,

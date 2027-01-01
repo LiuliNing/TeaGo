@@ -206,6 +206,7 @@ fun TeaGoQrScannerRoute(
             )
 
             // 暗色镂空遮罩 + 青瓷绿 L 型框 + 流动光束
+            val scanBeamColor = TeaGoColors.ScanBeam
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
@@ -229,7 +230,7 @@ fun TeaGoQrScannerRoute(
 
                 val cornerLen = 24.dp.toPx()
                 val stroke = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                val cornerColor = TeaGoColors.ScanBeam
+                val cornerColor = scanBeamColor
                 val right = left + boxSize
                 val bottom = top + boxSize
 
@@ -245,7 +246,7 @@ fun TeaGoQrScannerRoute(
                     val beamY = top + 14.dp.toPx() + (boxSize - 28.dp.toPx()) * beamProgress
                     drawRect(
                         brush = Brush.horizontalGradient(
-                            colors = listOf(Color.Transparent, TeaGoColors.ScanBeam, Color.Transparent),
+                            colors = listOf(Color.Transparent, scanBeamColor, Color.Transparent),
                             startX = left + 12.dp.toPx(),
                             endX = right - 12.dp.toPx(),
                         ),

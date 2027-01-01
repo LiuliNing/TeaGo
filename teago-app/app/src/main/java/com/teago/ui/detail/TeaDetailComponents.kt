@@ -126,7 +126,7 @@ fun TeaDetailHeroCarousel(
                 listOf("包装", "干茶", "汤色", "茶底").forEachIndexed { idx, label ->
                     val selected = heroTab == idx
                     Surface(
-                        color = if (selected) Color.White else Color.Transparent,
+                        color = if (selected) TeaGoColors.SurfaceCard else Color.Transparent,
                         shape = RoundedCornerShape(50),
                         modifier = Modifier.clickable { onSelectTab(idx) },
                     ) {
@@ -153,7 +153,7 @@ fun TeaDetailHeroCarousel(
                 Row(modifier = Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (packagingCount == 1) {
                         Surface(
-                            color = Color.White.copy(alpha = 0.9f),
+                            color = TeaGoColors.SurfaceCard.copy(alpha = 0.92f),
                             shape = RoundedCornerShape(50),
                             modifier = Modifier.clickable(onClick = onAddPackagingBack),
                         ) {
@@ -169,7 +169,7 @@ fun TeaDetailHeroCarousel(
                         listOf("正面", "背面").forEachIndexed { idx, label ->
                             val selected = packagingIndex == idx
                             Surface(
-                                color = if (selected) Color.White else Color.Transparent,
+                                color = if (selected) TeaGoColors.SurfaceCard else Color.Transparent,
                                 shape = RoundedCornerShape(50),
                                 modifier = Modifier.clickable { onSelectPackagingIndex(idx) },
                             ) {

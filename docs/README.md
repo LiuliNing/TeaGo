@@ -29,9 +29,9 @@
 
 | 模块 | 位置 / 配置 | 当前版本 | 目标（下一迭代） | 状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Android (`teago-app`)** | `teago-app/app/build.gradle.kts` | `1.1.0`（`versionCode = 9`） | `1.1.x` | 已发布（v1.1.0） |
+| **Android (`teago-app`)** | `teago-app/app/build.gradle.kts` | `1.2.0`（`versionCode = 10`） | `1.2.x` | 多配色方案与深色模式完成，待真机手测 |
 | **Obsidian 插件 (`teago-ob-plugin`)** | `teago-ob-plugin/package.json` | `1.0.0`（`minAppVersion: 1.9.0`） | `1.1.x` | 向后兼容，待 App 稳定后对齐契约 |
 | **同步契约 (`sync-protocol`)** | `docs/contracts/v0.1-sync-contract.md` | `v1` | `v1.1` | 保持兼容，待对齐新字段 |
-| **文档与治理 (`docs`)** | `docs/CHANGELOG.md` | `1.1.0` | `1.1.x` | 已同步 |
+| **文档与治理 (`docs`)** | `docs/CHANGELOG.md` | `1.2.0` | `1.2.x` | 已同步 |
 
 > **兼容基线**：`TeaGo v1.0` = `teago-app 1.0.x` + `teago-ob-plugin 1.0.x`（均遵循 `sync-protocol v1`）。

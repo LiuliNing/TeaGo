@@ -46,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.teago.domain.FlavorFamily
 import com.teago.domain.TeaDictionaries
+import com.teago.ui.theme.LocalTeaGoPalette
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
@@ -77,10 +79,23 @@ fun FlavorTagChip(
     onRemove: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val isDark = LocalTeaGoPalette.current.isDark
     val family = TeaDictionaries.familyForTag(tag)
     val accent = family?.let { Color(it.accentArgb) } ?: TeaGoColors.PrimaryContainer
-    val tint = family?.let { Color(it.tintArgb) } ?: TeaGoColors.PrimaryTint
-    val fgSelected = family?.let { Color(it.textArgb) } ?: TeaGoColors.Primary
+    val tint = if (family == null) {
+        TeaGoColors.PrimaryTint
+    } else if (isDark) {
+        lerp(TeaGoColors.SurfaceCard, accent, 0.24f)
+    } else {
+        Color(family.tintArgb)
+    }
+    val fgSelected = if (family == null) {
+        TeaGoColors.Primary
+    } else if (isDark) {
+        lerp(accent, Color.White, 0.44f)
+    } else {
+        Color(family.textArgb)
+    }
 
     Surface(
         color = if (selected) tint else TeaGoColors.SurfaceLow,
@@ -146,6 +161,10 @@ fun InteractiveFlavorWheelCanvas(
 ) {
     val families = FlavorFamily.entries
     val textMeasurer = rememberTextMeasurer()
+    val isDark = LocalTeaGoPalette.current.isDark
+    val wheelCenterBg = TeaGoColors.Background
+    val subTextColor = TeaGoColors.TextSecondary
+    val surfaceCard = TeaGoColors.SurfaceCard
 
     Canvas(
         modifier = modifier
@@ -182,8 +201,20 @@ fun InteractiveFlavorWheelCanvas(
             val topLeft = Offset(cx - r, cy - r)
             val arcSize = Size(r * 2f, r * 2f)
 
+            val sectorFill = if (isDark) {
+                val baseFill = lerp(surfaceCard, Color(family.accentArgb), 0.22f)
+                if (isSelected) lerp(surfaceCard, Color(family.accentArgb), 0.38f) else baseFill
+            } else {
+                if (isSelected) Color(family.accentArgb).copy(alpha = 0.28f) else Color(family.tintArgb)
+            }
+            val sectorTextColor = if (isDark) {
+                lerp(Color(family.accentArgb), Color.White, 0.48f)
+            } else {
+                Color(family.textArgb)
+            }
+
             drawArc(
-                color = if (isSelected) Color(family.accentArgb).copy(alpha = 0.28f) else Color(family.tintArgb),
+                color = sectorFill,
                 startAngle = startAngle,
                 sweepAngle = sweep - 1.5f,
                 useCenter = true,
@@ -212,7 +243,7 @@ fun InteractiveFlavorWheelCanvas(
                 style = TextStyle(
                     fontSize = 11.sp,
                     fontWeight = if (isSelected || count > 0) FontWeight.Bold else FontWeight.Medium,
-                    color = Color(family.textArgb),
+                    color = sectorTextColor,
                 ),
             )
             drawText(
@@ -223,7 +254,7 @@ fun InteractiveFlavorWheelCanvas(
 
         // 中心圆盘
         drawCircle(
-            color = Color(0xFFFBF9F4L),
+            color = wheelCenterBg,
             radius = innerRadius,
             center = Offset(cx, cy),
         )
@@ -234,12 +265,17 @@ fun InteractiveFlavorWheelCanvas(
             style = Stroke(width = 1.5.dp.toPx()),
         )
 
+        val centerTitleColor = if (isDark) {
+            lerp(Color(selectedFamily.accentArgb), Color.White, 0.48f)
+        } else {
+            Color(selectedFamily.textArgb)
+        }
         val centerTitle = textMeasurer.measure(
             text = selectedFamily.shortTitle,
             style = TextStyle(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(selectedFamily.textArgb),
+                color = centerTitleColor,
             ),
         )
         val totalSelected = selectedCountsByFamily.values.sum()
@@ -247,7 +283,7 @@ fun InteractiveFlavorWheelCanvas(
             text = "已选 $totalSelected",
             style = TeaGoTypographyTokens.MonoTabular.copy(
                 fontSize = 10.sp,
-                color = TeaGoColors.TextSecondary,
+                color = subTextColor,
             ),
         )
         drawText(
@@ -411,11 +447,16 @@ fun FlavorWheelExplorerSheet(
                 }
 
                 val activeGroup = TeaDictionaries.flavorGroups.first { it.family == selectedFamily }
+                val activeTitleColor = if (LocalTeaGoPalette.current.isDark) {
+                    lerp(Color(selectedFamily.accentArgb), Color.White, 0.48f)
+                } else {
+                    Color(selectedFamily.textArgb)
+                }
                 Text(
                     text = "${activeGroup.title}（${activeGroup.tags.size} 词 · 单击选中，双击写入短评）",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(selectedFamily.textArgb),
+                    color = activeTitleColor,
                 )
                 Column(
                     modifier = Modifier

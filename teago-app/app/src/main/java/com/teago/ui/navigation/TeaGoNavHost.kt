@@ -107,6 +107,7 @@ fun TeaGoNavHost(
     val backStack = remember { mutableStateListOf<TeaGoRoute>(TeaGoRoute.Root()) }
     val current = backStack.last()
     val aiSettings by container.aiSettingsStore.settings.collectAsStateWithLifecycle()
+    val themeSettings by container.themeStore.settings.collectAsStateWithLifecycle()
     val prefColors = remember { TeaPreferenceColors() }
 
     LaunchedEffect(pendingShortcut?.id) {
@@ -403,6 +404,7 @@ fun TeaGoNavHost(
         is TeaGoRoute.Settings -> {
             TeaSettingsScreen(
                 currentSettings = aiSettings,
+                themeSettings = themeSettings,
                 teaRepository = container.teaRepository,
                 initialSection = current.initialSection,
                 initialAiChannel = current.initialAiChannel,
@@ -417,6 +419,12 @@ fun TeaGoNavHost(
                         chatModel = chatModel,
                         chatSystemPrompt = chatPrompt,
                     )
+                },
+                onUpdateThemeSettings = { persist, transform ->
+                    container.themeStore.update(persist = persist, transform = transform)
+                },
+                onResetThemeDefaults = {
+                    container.themeStore.resetDefaults()
                 },
             )
         }

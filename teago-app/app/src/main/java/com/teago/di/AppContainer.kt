@@ -11,6 +11,7 @@ import com.teago.data.codex.TeaCodexRepository
 import com.teago.data.local.TeaGoDatabase
 import com.teago.data.prefs.TeaCabinetPrefsStore
 import com.teago.data.prefs.TeaCustomFlavorsStore
+import com.teago.data.prefs.TeaThemeStore
 import com.teago.data.repository.TeaRepository
 import com.teago.data.sync.TeaGoLanSyncClient
 import com.teago.platform.TeaPhotoEncoder
@@ -35,5 +36,6 @@ class AppContainer(context: Context) {
         TeaAiAdvisorService(appContext, aiSettingsStore)
     val customFlavorsStore: TeaCustomFlavorsStore = TeaCustomFlavorsStore(appContext)
     val cabinetPrefsStore: TeaCabinetPrefsStore = TeaCabinetPrefsStore(appContext)
+    val themeStore: TeaThemeStore = TeaThemeStore(appContext)
     val codexRepository: TeaCodexRepository = TeaCodexRepository(appContext)
 }
