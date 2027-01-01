@@ -77,12 +77,62 @@ jobs:
     outputs:
       release_tag: ${{ steps.meta.outputs.release_tag }}
       artifact_name: TeaGo-${{ steps.meta.outputs.release_tag }}-apk
+      apk_name: ${{ steps.pkg.outputs.apk_name }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Check private codex assets configuration
+        id: codex_cfg
+        env:
+          CODEX_ASSETS_REPO: ${{ secrets.CODEX_ASSETS_REPO }}
+          CODEX_ASSETS_DEPLOY_KEY: ${{ secrets.CODEX_ASSETS_DEPLOY_KEY }}
+        run: |
+          if [ -n "$CODEX_ASSETS_REPO" ] && [ -n "$CODEX_ASSETS_DEPLOY_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "CODEX_ASSETS_REPO or CODEX_ASSETS_DEPLOY_KEY not set; falling back to builtin codex."
+          fi
+
+      - name: Checkout private codex assets
+        if: steps.codex_cfg.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.CODEX_ASSETS_REPO }}
+          ssh-key: ${{ secrets.CODEX_ASSETS_DEPLOY_KEY }}
+          path: .codex-assets-tmp
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Extract and validate private codex assets
+        if: steps.codex_cfg.outputs.enabled == 'true'
+        run: |
+          ARCHIVE_PATH=".codex-assets-tmp/codex-assets.tar.gz"
+          if [ ! -f "$ARCHIVE_PATH" ]; then
+            echo "::error::Missing codex-assets.tar.gz in private codex repository"
+            exit 1
+          fi
+          if [ -f ".codex-assets-tmp/codex-assets.sha256" ]; then
+            (cd .codex-assets-tmp && sha256sum -c codex-assets.sha256)
+          fi
+          ASSETS_DIR="teago-app/app/src/main/assets"
+          mkdir -p "$ASSETS_DIR"
+          tar -xzf "$ARCHIVE_PATH" -C "$ASSETS_DIR"
+          rm -rf .codex-assets-tmp
+          if [ ! -s "$ASSETS_DIR/codex_local.json" ]; then
+            echo "::error::codex_local.json is missing or empty after extraction"
+            exit 1
+          fi
+          IMG_COUNT="$(find "$ASSETS_DIR/codex_images" -maxdepth 1 -type f 2>/dev/null | wc -l | tr -d ' ')"
+          echo "Injected codex_local.json and ${IMG_COUNT} codex images."
+          if [ "$IMG_COUNT" -lt 1 ]; then
+            echo "::error::codex_images directory has no files after extraction"
+            exit 1
+          fi
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -154,6 +204,7 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          CNB_REPO_SLUG: ${{ vars.CNB_REPO_SLUG }}
         run: |
           ./gradlew :app:assembleRelease \
             --no-daemon --no-watch-fs --build-cache --stacktrace \
@@ -170,6 +221,15 @@ jobs:
           fi
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)"
           "$APKSIGNER" verify --verbose "$APK_PATH"
+          CODEX_JSON_IN_APK="$(unzip -l "$APK_PATH" | grep -E 'assets/codex_local\.json$' | wc -l | tr -d ' ')"
+          CODEX_IMG_IN_APK="$(unzip -l "$APK_PATH" | grep -E 'assets/codex_images/[^/]+$' | wc -l | tr -d ' ')"
+          echo "APK codex assets check: codex_local.json=${CODEX_JSON_IN_APK}, codex_images=${CODEX_IMG_IN_APK}"
+          if [ "${{ steps.codex_cfg.outputs.enabled }}" = "true" ]; then
+            if [ "$CODEX_JSON_IN_APK" -lt 1 ] || [ "$CODEX_IMG_IN_APK" -lt 1 ]; then
+              echo "::error::Expected private codex assets inside APK, got json=${CODEX_JSON_IN_APK}, images=${CODEX_IMG_IN_APK}"
+              exit 1
+            fi
+          fi
           mkdir -p dist
           APK_NAME="TeaGo-${{ steps.meta.outputs.release_tag }}-release.apk"
           OUT_APK="dist/${APK_NAME}"
@@ -180,6 +240,7 @@ jobs:
           APK_SIZE="$(awk "BEGIN {printf \"%.2f MB\", ${APK_BYTES}/1048576}")"
           APK_SHA256="$(awk '{print $1}' dist/SHA256SUMS.txt)"
           echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_bytes=${APK_BYTES}" >> "$GITHUB_OUTPUT"
           echo "apk_size=${APK_SIZE}" >> "$GITHUB_OUTPUT"
           echo "apk_sha256=${APK_SHA256}" >> "$GITHUB_OUTPUT"
 
@@ -195,6 +256,21 @@ jobs:
             --prev-tag "${PREV_TAG}" \
             --output dist/RELEASE_NOTES.md
 
+      - name: Generate update manifest
+        run: |
+          CNB_SLUG="${{ vars.CNB_REPO_SLUG }}"
+          if [ -z "$CNB_SLUG" ]; then
+            CNB_SLUG="TeaGo-2027/TeaGo"
+          fi
+          python3 scripts/generate-update-manifest.py \
+            --tag "${{ steps.meta.outputs.release_tag }}" \
+            --apk-name "${{ steps.pkg.outputs.apk_name }}" \
+            --apk-bytes "${{ steps.pkg.outputs.apk_bytes }}" \
+            --sha256 "${{ steps.pkg.outputs.apk_sha256 }}" \
+            --github-repo "${{ github.repository }}" \
+            --cnb-repo "$CNB_SLUG" \
+            --output dist/update-manifest.json
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
@@ -203,19 +279,27 @@ jobs:
             dist/*.apk
             dist/SHA256SUMS.txt
             dist/RELEASE_NOTES.md
+            dist/update-manifest.json
 
-      - name: Clean up temporary keystore
+      - name: Clean up temporary keystore and codex staging
         if: always()
         run: |
           rm -f "${{ runner.temp }}/teago-release.jks"
+          rm -rf .codex-assets-tmp
 
   publish-release:
-    name: Publish GitHub Release
+    name: Publish GitHub & CNB Releases
     needs: [unit-tests, build-release-apk]
     if: startsWith(github.ref, 'refs/tags/v') || inputs.tag_name != ''
     runs-on: ubuntu-latest
+    environment: release
 
     steps:
+      - name: Checkout repository for mirror script
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - name: Download APK artifact
         uses: actions/download-artifact@v4
         with:
@@ -232,3 +316,22 @@ jobs:
           files: |
             dist/*.apk
             dist/SHA256SUMS.txt
+            dist/update-manifest.json
+
+      - name: Publish CNB Release (China Mirror)
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+        run: |
+          CNB_SLUG="${{ vars.CNB_REPO_SLUG }}"
+          if [ -z "$CNB_SLUG" ]; then
+            CNB_SLUG="TeaGo-2027/TeaGo"
+          fi
+          python3 scripts/publish-cnb-release.py \
+            --repo "$CNB_SLUG" \
+            --tag "${{ needs.build-release-apk.outputs.release_tag }}" \
+            --title "TeaGo ${{ needs.build-release-apk.outputs.release_tag }}" \
+            --body-file dist/RELEASE_NOTES.md \
+            --files \
+              "dist/${{ needs.build-release-apk.outputs.apk_name }}" \
+              dist/SHA256SUMS.txt \
+              dist/update-manifest.json
