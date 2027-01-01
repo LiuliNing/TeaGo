@@ -25,6 +25,9 @@ val releaseKeyPassword = readConfig("RELEASE_KEY_PASSWORD")
 val visionBaseUrl = readConfig("VISION_BASE_URL").trim()
 val visionApiKey = readConfig("VISION_API_KEY").trim()
 val visionModel = readConfig("VISION_MODEL").trim()
+val chatBaseUrl = readConfig("CHAT_BASE_URL").trim()
+val chatApiKey = readConfig("CHAT_API_KEY").trim()
+val chatModel = readConfig("CHAT_MODEL").trim()
 val releaseStoreFile = releaseStoreFilePath.takeIf { it.isNotEmpty() }?.let(::file)
 val hasReleaseSigning = releaseStoreFile != null &&
     releaseStoreFile.exists() &&
@@ -40,11 +43,11 @@ android {
         applicationId = "com.teago"
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.0.3"
+        versionCode = 9
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "BUILD_DATE", "\"2026-12-29\"")
+        buildConfigField("String", "BUILD_DATE", "\"2027-01-01\"")
     }
 
     signingConfigs {
@@ -63,6 +66,9 @@ android {
             buildConfigField("String", "VISION_BASE_URL", "\"${visionBaseUrl.replace("\"", "\\\"")}\"")
             buildConfigField("String", "VISION_API_KEY", "\"${visionApiKey.replace("\"", "\\\"")}\"")
             buildConfigField("String", "VISION_MODEL", "\"${visionModel.replace("\"", "\\\"")}\"")
+            buildConfigField("String", "CHAT_BASE_URL", "\"${chatBaseUrl.replace("\"", "\\\"")}\"")
+            buildConfigField("String", "CHAT_API_KEY", "\"${chatApiKey.replace("\"", "\\\"")}\"")
+            buildConfigField("String", "CHAT_MODEL", "\"${chatModel.replace("\"", "\\\"")}\"")
             val allAbis = providers.gradleProperty("allAbis").orNull == "true"
             if (!allAbis) {
                 ndk {
@@ -74,6 +80,9 @@ android {
             buildConfigField("String", "VISION_BASE_URL", "\"\"")
             buildConfigField("String", "VISION_API_KEY", "\"\"")
             buildConfigField("String", "VISION_MODEL", "\"\"")
+            buildConfigField("String", "CHAT_BASE_URL", "\"\"")
+            buildConfigField("String", "CHAT_API_KEY", "\"\"")
+            buildConfigField("String", "CHAT_MODEL", "\"\"")
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }

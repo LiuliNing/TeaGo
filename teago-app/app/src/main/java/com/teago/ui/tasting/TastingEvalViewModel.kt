@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.teago.data.ai.TeaAiAdvisorService
 import com.teago.data.ai.TeaAiKnowledgeStore
 import com.teago.data.ai.TeaAiQuickCard
 import com.teago.data.codex.CodexTeaEntry
@@ -27,8 +28,11 @@ import com.teago.domain.GbQualityTier
 import com.teago.domain.GbScoringEngine
 import com.teago.domain.GbStandardsCatalog
 import com.teago.domain.RepurchaseIntent
+import com.teago.domain.SteepCurveRecord
+import com.teago.domain.TastingEvalMode
 import com.teago.domain.TastingSession
 import com.teago.domain.TeaCategory
+import com.teago.domain.TeaItem
 import com.teago.platform.TeaPhotoEncoder
 import java.time.OffsetDateTime
 import kotlinx.coroutines.Job
@@ -36,16 +40,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** 三态拍照槽位类型。 */
 enum class PhotoSlot { DRY, LIQUOR, LEAF }
 
-/** 国标与主观评茶页 UI 状态。 */
+/** 评茶页 UI 状态（支持日常品饮轻记与国标审评双模式 + 功夫茶进阶参数与最佳泡法）。 */
 data class TastingEvalUiState(
     val teaId: String = "",
     val editingSessionId: String? = null,
+    val evalMode: TastingEvalMode = TastingEvalMode.DAILY,
     val teaName: String = "",
     val category: TeaCategory = TeaCategory.OOLONG,
     val gbEvalProfile: GbEvalProfile = GbEvalProfile.OOLONG,
@@ -53,6 +59,12 @@ data class TastingEvalUiState(
     val leafGramsText: String = "7",
     val waterTempText: String = "100",
     val volumeMlText: String = "110",
+    val waterType: String = "",
+    val wakingState: String = "",
+    val steepCurve: SteepCurveRecord = SteepCurveRecord(),
+    val isSteepCurveExpanded: Boolean = false,
+    val isBestBrew: Boolean = false,
+    val bestBrewSession: TastingSession? = null,
     val factorScores: GbFactorScores = GbFactorScores(84, 84, 84, 84, 84),
     val factorSelections: GbFactorSelectionMap = GbFactorSelectionMap(),
     val expandedFactor: GbFactorKey? = GbFactorKey.SHAPE,
@@ -60,7 +72,7 @@ data class TastingEvalUiState(
     val endurance: EnduranceLevel = EnduranceLevel.FIVE_PLUS,
     val aftertaste: AftertasteLevel = AftertasteLevel.MEDIUM,
     val caffeineLevel: CaffeineLevel = CaffeineLevel.LOW,
-    val repurchaseIntent: RepurchaseIntent = RepurchaseIntent.MUST_BUY,
+    val repurchaseIntent: RepurchaseIntent = RepurchaseIntent.UNDECIDED,
     val activeFlavorTabIdx: Int = 0,
     val selectedTags: List<String> = emptyList(),
     val customFlavorPool: List<String> = emptyList(),
@@ -80,6 +92,9 @@ data class TastingEvalUiState(
     val isTimerRunning: Boolean = false,
     val timerFinished: Boolean = false,
     val matchedProductStandard: GbProductStandardSpec? = null,
+    val isDiagnosingBrew: Boolean = false,
+    val brewDiagnosisReply: String? = null,
+    val brewDiagnosisError: String? = null,
 ) {
     val weights: GbCategoryWeights
         get() = GbScoringEngine.weightsFor(gbEvalProfile)
@@ -100,7 +115,7 @@ data class TastingEvalUiState(
         get() = listOfNotNull(dryPhotoRef, liquorPhotoRef, leafPhotoRef).size
 }
 
-/** 国标与主观评茶页 ViewModel。 */
+/** 评茶页 ViewModel：兼顾 30 秒日常轻记、GB/T 23776 国标审评、功夫茶最佳泡法记忆与 AI 冲泡排障。 */
 class TastingEvalViewModel(
     private val repository: TeaRepository,
     private val photoEncoder: TeaPhotoEncoder,
@@ -108,20 +123,25 @@ class TastingEvalViewModel(
     private val customFlavorsStore: TeaCustomFlavorsStore,
     private val teaId: String,
     sessionId: String?,
+    initialEvalMode: TastingEvalMode = TastingEvalMode.DAILY,
     applyCodexOnOpen: Boolean = false,
     private val aiKnowledgeStore: TeaAiKnowledgeStore? = null,
     applyAiPresetOnOpen: Boolean = false,
+    applyBestBrewOnOpen: Boolean = false,
+    private val aiAdvisorService: TeaAiAdvisorService? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         TastingEvalUiState(
             teaId = teaId,
             editingSessionId = sessionId,
+            evalMode = initialEvalMode,
             customFlavorPool = customFlavorsStore.customTags.value,
         ),
     )
     val uiState: StateFlow<TastingEvalUiState> = _uiState.asStateFlow()
 
+    private var loadedTea: TeaItem? = null
     private var existingTastedAt: String? = null
     private var timerJob: Job? = null
 
@@ -133,7 +153,10 @@ class TastingEvalViewModel(
         }
         viewModelScope.launch {
             val tea = repository.getTeaById(teaId)
+            loadedTea = tea
             val sess = sessionId?.let { repository.getTastingById(it) }
+            val allTeaSessions = repository.observeTastingsForTea(teaId).first()
+            val bestBrew = allTeaSessions.firstOrNull { it.isBestBrew }
             val matchedCodex = tea?.let { TeaCodexMatcher.resolveForTea(it, codexRepository.allTeas) }
             val inferredProfile = if (tea != null) {
                 GbScoringEngine.inferProfile(
@@ -165,12 +188,14 @@ class TastingEvalViewModel(
                         repurchaseIntent = tea.repurchaseIntent,
                         linkedCodex = matchedCodex,
                         matchedProductStandard = matchedStandard,
+                        bestBrewSession = bestBrew,
                         currentSteepIndex = 0,
                         timerRemainingSec = initDuration,
                     )
                 } else {
                     state.copy(
                         gbEvalProfile = resolvedProfile,
+                        bestBrewSession = bestBrew,
                         currentSteepIndex = 0,
                         timerRemainingSec = initDuration,
                     )
@@ -183,10 +208,16 @@ class TastingEvalViewModel(
                         GbFactorSelectionMap.fromLegacyScores(sess.factorScores, resolvedProfile)
                     }
                     next = next.copy(
+                        evalMode = sess.evalMode,
                         vessel = sess.vessel,
                         leafGramsText = sess.leafGrams?.let(::fmtNum) ?: "",
                         waterTempText = sess.waterTempC?.toString() ?: "",
                         volumeMlText = sess.volumeMl?.toString() ?: "",
+                        waterType = sess.waterType,
+                        wakingState = sess.wakingState,
+                        steepCurve = sess.steepCurve,
+                        isSteepCurveExpanded = !sess.steepCurve.isBlank,
+                        isBestBrew = sess.isBestBrew,
                         factorScores = sess.factorScores,
                         factorSelections = restoredSelections,
                         personalScore = sess.personalScore,
@@ -200,6 +231,8 @@ class TastingEvalViewModel(
                         liquorPhotoRef = sess.liquorPhotoRef,
                         leafPhotoRef = sess.leafPhotoRef,
                     )
+                } else if (applyBestBrewOnOpen && bestBrew != null) {
+                    next = applyBestBrewToState(next, bestBrew)
                 } else if (applyAiPresetOnOpen) {
                     val aiCard = aiKnowledgeStore?.load(teaId)?.quickCard
                     if (aiCard != null) {
@@ -213,6 +246,11 @@ class TastingEvalViewModel(
                 next
             }
         }
+    }
+
+    /** 切换日常品饮（轻记）与国标审评（GB/T 23776）双模式，保留已填参数不丢失。 */
+    fun setEvalMode(mode: TastingEvalMode) {
+        _uiState.update { it.copy(evalMode = mode) }
     }
 
     /** 切换国标审评形态，实时重算五因子权数并重置倒计时至新方案第 1 泡时长。 */
@@ -239,6 +277,26 @@ class TastingEvalViewModel(
                 timerFinished = false,
             )
         }
+    }
+
+    /** 一键套用本茶记忆的「最佳泡法」参数。 */
+    fun applyBestBrewParams() {
+        val best = _uiState.value.bestBrewSession ?: return
+        _uiState.update { applyBestBrewToState(it, best) }
+    }
+
+    private fun applyBestBrewToState(cur: TastingEvalUiState, best: TastingSession): TastingEvalUiState {
+        return cur.copy(
+            vessel = best.vessel,
+            leafGramsText = best.leafGrams?.let(::fmtNum) ?: cur.leafGramsText,
+            waterTempText = best.waterTempC?.toString() ?: cur.waterTempText,
+            volumeMlText = best.volumeMl?.toString() ?: cur.volumeMlText,
+            waterType = best.waterType,
+            wakingState = best.wakingState,
+            steepCurve = best.steepCurve,
+            isSteepCurveExpanded = !best.steepCurve.isBlank || cur.isSteepCurveExpanded,
+            brewPresetTip = "已套用「最佳泡法」参数",
+        )
     }
 
     /** 一键套用 GB/T 23776-2018 对应审评形态的标准器具与投茶参数，并复位计时器。 */
@@ -398,6 +456,61 @@ class TastingEvalViewModel(
     fun setWaterTemp(v: String) = _uiState.update { it.copy(waterTempText = v.filter(Char::isDigit).take(3)) }
     fun setVolumeMl(v: String) = _uiState.update { it.copy(volumeMlText = v.filter(Char::isDigit).take(4)) }
 
+    fun setWaterType(v: String) = _uiState.update { it.copy(waterType = v) }
+    fun selectWaterTypePreset(preset: String) =
+        _uiState.update { it.copy(waterType = if (it.waterType == preset) "" else preset) }
+
+    fun setWakingState(v: String) = _uiState.update { it.copy(wakingState = v) }
+    fun selectWakingStatePreset(preset: String) =
+        _uiState.update { it.copy(wakingState = if (it.wakingState == preset) "" else preset) }
+
+    fun toggleSteepCurveExpanded() = _uiState.update { it.copy(isSteepCurveExpanded = !it.isSteepCurveExpanded) }
+    fun updateSteepCurve(transform: (SteepCurveRecord) -> SteepCurveRecord) =
+        _uiState.update { it.copy(steepCurve = transform(it.steepCurve)) }
+
+    fun toggleBestBrew() = _uiState.update { it.copy(isBestBrew = !it.isBestBrew) }
+
+    /** 调用 AI 排障调参助手诊断当前泡茶问题。 */
+    fun diagnoseBrewTrouble(issueTags: List<String>, extraNote: String) {
+        val advisor = aiAdvisorService ?: run {
+            _uiState.update { it.copy(brewDiagnosisError = "AI 问茶服务暂不可用") }
+            return
+        }
+        val s = _uiState.value
+        if (s.isDiagnosingBrew) return
+        val brewSummary = listOfNotNull(
+            s.vessel.label,
+            s.leafGramsText.takeIf { it.isNotBlank() }?.let { "投茶 ${it}g" },
+            s.volumeMlText.takeIf { it.isNotBlank() }?.let { "水量 ${it}ml" },
+            s.waterTempText.takeIf { it.isNotBlank() }?.let { "水温 ${it}℃" },
+            s.waterType.takeIf { it.isNotBlank() }?.let { "用水 $it" },
+            s.wakingState.takeIf { it.isNotBlank() }?.let { "醒茶 $it" },
+        ).joinToString(" · ")
+        _uiState.update { it.copy(isDiagnosingBrew = true, brewDiagnosisError = null, brewDiagnosisReply = null) }
+        viewModelScope.launch {
+            advisor.diagnoseBrewIssue(
+                tea = loadedTea,
+                evalMode = s.evalMode,
+                brewParamsSummary = brewSummary,
+                issueTags = issueTags,
+                extraNote = extraNote,
+            ).onSuccess { reply ->
+                _uiState.update { it.copy(isDiagnosingBrew = false, brewDiagnosisReply = reply) }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isDiagnosingBrew = false,
+                        brewDiagnosisError = err.message ?: "排障诊断失败，请重试",
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearBrewDiagnosis() {
+        _uiState.update { it.copy(brewDiagnosisReply = null, brewDiagnosisError = null) }
+    }
+
     /** 展开或收起指定国标审评因子（粉茶叶底 0% 不参与审评）。 */
     fun toggleExpandFactor(factor: GbFactorKey) {
         _uiState.update { cur ->
@@ -494,7 +607,10 @@ class TastingEvalViewModel(
     fun setEndurance(level: EnduranceLevel) = _uiState.update { it.copy(endurance = level) }
     fun setAftertaste(level: AftertasteLevel) = _uiState.update { it.copy(aftertaste = level) }
     fun setCaffeineLevel(level: CaffeineLevel) = _uiState.update { it.copy(caffeineLevel = level) }
-    fun setRepurchaseIntent(intent: RepurchaseIntent) = _uiState.update { it.copy(repurchaseIntent = intent) }
+    fun setRepurchaseIntent(intent: RepurchaseIntent) = _uiState.update { cur ->
+        val toggled = if (cur.repurchaseIntent == intent) RepurchaseIntent.UNDECIDED else intent
+        cur.copy(repurchaseIntent = toggled)
+    }
     fun selectFlavorTab(idx: Int) = _uiState.update { it.copy(activeFlavorTabIdx = idx) }
     fun setNotes(text: String) = _uiState.update { it.copy(notes = text) }
 
@@ -571,7 +687,12 @@ class TastingEvalViewModel(
         stopTimerJob()
         val s = _uiState.value
         val now = OffsetDateTime.now().toString()
-        val resolvedSelections = s.factorSelections.withResolvedSummaries(s.gbEvalProfile)
+        val isGb = s.evalMode == TastingEvalMode.GB_STANDARD
+        val resolvedSelections = if (isGb) {
+            s.factorSelections.withResolvedSummaries(s.gbEvalProfile)
+        } else {
+            GbFactorSelectionMap()
+        }
         val session = TastingSession(
             sessionId = s.editingSessionId ?: TeaRepository.newSessionId(),
             teaId = teaId,
@@ -581,7 +702,7 @@ class TastingEvalViewModel(
             waterTempC = s.waterTempText.toIntOrNull(),
             volumeMl = s.volumeMlText.toIntOrNull(),
             factorScores = s.factorScores,
-            gbWeightedScore = s.liveGbScore,
+            gbWeightedScore = if (isGb) s.liveGbScore else 0.0,
             personalScore = s.personalScore,
             endurance = s.endurance,
             aftertaste = s.aftertaste,
@@ -593,8 +714,13 @@ class TastingEvalViewModel(
             liquorPhotoRef = s.liquorPhotoRef,
             leafPhotoRef = s.leafPhotoRef,
             updatedAt = now,
-            gbEvalProfile = s.gbEvalProfile,
+            gbEvalProfile = if (isGb) s.gbEvalProfile else null,
             factorSelections = resolvedSelections,
+            evalMode = s.evalMode,
+            waterType = s.waterType.trim(),
+            wakingState = s.wakingState.trim(),
+            steepCurve = s.steepCurve,
+            isBestBrew = s.isBestBrew,
         )
         _uiState.update { it.copy(isSaving = true, isTimerRunning = false) }
         viewModelScope.launch {
@@ -629,9 +755,12 @@ class TastingEvalViewModel(
             customFlavorsStore: TeaCustomFlavorsStore,
             teaId: String,
             sessionId: String?,
+            initialEvalMode: TastingEvalMode = TastingEvalMode.DAILY,
             applyCodexOnOpen: Boolean = false,
             aiKnowledgeStore: TeaAiKnowledgeStore? = null,
             applyAiPresetOnOpen: Boolean = false,
+            applyBestBrewOnOpen: Boolean = false,
+            aiAdvisorService: TeaAiAdvisorService? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
@@ -642,9 +771,12 @@ class TastingEvalViewModel(
                     customFlavorsStore = customFlavorsStore,
                     teaId = teaId,
                     sessionId = sessionId,
+                    initialEvalMode = initialEvalMode,
                     applyCodexOnOpen = applyCodexOnOpen,
                     aiKnowledgeStore = aiKnowledgeStore,
                     applyAiPresetOnOpen = applyAiPresetOnOpen,
+                    applyBestBrewOnOpen = applyBestBrewOnOpen,
+                    aiAdvisorService = aiAdvisorService,
                 ) as T
         }
     }

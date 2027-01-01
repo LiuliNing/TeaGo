@@ -14,7 +14,7 @@ import com.teago.data.local.entity.TastingSessionEntity
 import com.teago.data.local.entity.TeaItemEntity
 
 /**
- * TeaGo 本地 Room 数据库（v5：v1->v2 包装标签；v2->v3 图鉴绑定；v3->v4 审评形态；v4->v5 五因子评审选项 JSON）。
+ * TeaGo 本地 Room 数据库（v6：v1->v2 包装标签；v2->v3 图鉴绑定；v3->v4 审评形态；v4->v5 五因子评审选项 JSON；v5->v6 渠道/工艺特征/双模式/功夫泡参数）。
  */
 @Database(
     entities = [
@@ -22,7 +22,7 @@ import com.teago.data.local.entity.TeaItemEntity
         TastingSessionEntity::class,
         MediaAssetEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class TeaGoDatabase : RoomDatabase() {
@@ -71,6 +71,20 @@ abstract class TeaGoDatabase : RoomDatabase() {
             }
         }
 
+        /** v5 -> v6 增量迁移：追加购入渠道/工艺特征、将旧 AVOID 状态迁为 FINISHED+避坑，并追加品饮双模式与功夫茶参数。 */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN purchase_channel TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tea_items ADD COLUMN craft_features TEXT NOT NULL DEFAULT ''")
+                db.execSQL("UPDATE tea_items SET status = 'FINISHED', repurchase_intent = 'AVOID' WHERE status = 'AVOID'")
+                db.execSQL("ALTER TABLE tasting_sessions ADD COLUMN eval_mode TEXT NOT NULL DEFAULT 'GB_STANDARD'")
+                db.execSQL("ALTER TABLE tasting_sessions ADD COLUMN water_type TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tasting_sessions ADD COLUMN waking_state TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tasting_sessions ADD COLUMN steep_curve_json TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE tasting_sessions ADD COLUMN is_best_brew INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getInstance(context: Context): TeaGoDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -78,7 +92,7 @@ abstract class TeaGoDatabase : RoomDatabase() {
                     TeaGoDatabase::class.java,
                     "teago.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { instance = it }
             }

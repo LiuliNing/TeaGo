@@ -46,6 +46,8 @@ data class TeaFormPrefillDraft(
     val storageCondition: String = "",
     val codexEntryId: String = "",
     val codexEntryName: String = "",
+    val purchaseChannel: String = "",
+    val craftFeatures: String = "",
     val packagingPhotoRefs: List<String> = emptyList(),
 )
 
@@ -58,11 +60,12 @@ data class TeaCardFormUiState(
     val brand: String = "",
     val origin: String = "",
     val harvestYearText: String = "",
+    val craftFeatures: String = "",
     val standardCode: String = "",
     val grade: String = "",
     val purchasePriceText: String = "",
     val netWeightText: String = "",
-    val remainingWeightText: String = "",
+    val purchaseChannel: String = "",
     val ingredients: String = "",
     val productionLicense: String = "",
     val manufacturer: String = "",
@@ -141,11 +144,12 @@ class TeaCardFormViewModel(
                             brand = loaded.brand,
                             origin = loaded.origin,
                             harvestYearText = loaded.harvestYear?.toString() ?: "",
+                            craftFeatures = loaded.craftFeatures,
                             standardCode = loaded.standardCode,
                             grade = loaded.grade,
                             purchasePriceText = loaded.purchasePrice?.let(::formatNum) ?: "",
                             netWeightText = loaded.netWeightG?.let(::formatNum) ?: "",
-                            remainingWeightText = loaded.remainingWeightG?.let(::formatNum) ?: "",
+                            purchaseChannel = loaded.purchaseChannel,
                             packagingPhotoRefs = loaded.packagingPhotoRefs.take(2),
                             ingredients = loaded.ingredients,
                             productionLicense = loaded.productionLicense,
@@ -182,10 +186,11 @@ class TeaCardFormViewModel(
                     brand = prefillDraft.brand,
                     origin = prefillDraft.origin,
                     harvestYearText = prefillDraft.harvestYear?.toString() ?: "",
+                    craftFeatures = prefillDraft.craftFeatures,
                     standardCode = prefillDraft.standardCode,
                     grade = prefillDraft.grade,
                     netWeightText = prefillDraft.netWeightG?.let(::formatNum) ?: "",
-                    remainingWeightText = prefillDraft.netWeightG?.let(::formatNum) ?: "",
+                    purchaseChannel = prefillDraft.purchaseChannel,
                     ingredients = prefillDraft.ingredients,
                     productionLicense = prefillDraft.productionLicense,
                     manufacturer = prefillDraft.manufacturer,
@@ -262,11 +267,21 @@ class TeaCardFormViewModel(
         _uiState.update { it.copy(suggestedCodex = match) }
     }
     fun setHarvestYear(year: String) = _uiState.update { it.copy(harvestYearText = year.filter(Char::isDigit).take(4)) }
+    fun setCraftFeatures(features: String) = _uiState.update { it.copy(craftFeatures = features) }
+    fun toggleCraftFeaturePreset(tag: String) {
+        _uiState.update { state ->
+            val tokens = state.craftFeatures.split(Regex("[\\s,，、/]+")).filter { it.isNotBlank() }.toMutableList()
+            if (tokens.contains(tag)) tokens.remove(tag) else tokens.add(tag)
+            state.copy(craftFeatures = tokens.joinToString(" "))
+        }
+    }
     fun setStandardCode(code: String) = _uiState.update { it.copy(standardCode = code) }
     fun setGrade(grade: String) = _uiState.update { it.copy(grade = if (it.grade == grade) "" else grade) }
     fun setPurchasePrice(price: String) = _uiState.update { it.copy(purchasePriceText = price) }
     fun setNetWeight(weight: String) = _uiState.update { it.copy(netWeightText = weight) }
-    fun setRemainingWeight(weight: String) = _uiState.update { it.copy(remainingWeightText = weight) }
+    fun setPurchaseChannel(channel: String) = _uiState.update { it.copy(purchaseChannel = channel) }
+    fun selectPurchaseChannelPreset(channel: String) =
+        _uiState.update { it.copy(purchaseChannel = if (it.purchaseChannel == channel) "" else channel) }
     fun setIngredients(v: String) = _uiState.update { it.copy(ingredients = v) }
     fun setProductionLicense(v: String) = _uiState.update { it.copy(productionLicense = v) }
     fun setManufacturer(v: String) = _uiState.update { it.copy(manufacturer = v) }
@@ -361,6 +376,7 @@ class TeaCardFormViewModel(
                             filledCount++
                             ext.harvestYear.toString()
                         } else cur.harvestYearText
+                        val nextCraft = fillText(cur.craftFeatures, ext.craftFeatures)
                         val nextStd = fillText(cur.standardCode, ext.standardCode)
                         val nextGrade = fillText(cur.grade, ext.grade)
                         val nextWeight = if (cur.netWeightText.isBlank() && ext.netWeightG != null) {
@@ -389,6 +405,7 @@ class TeaCardFormViewModel(
                             brand = nextBrand,
                             origin = nextOrigin,
                             harvestYearText = nextYear,
+                            craftFeatures = nextCraft,
                             standardCode = nextStd,
                             grade = nextGrade,
                             netWeightText = nextWeight,
@@ -426,7 +443,6 @@ class TeaCardFormViewModel(
             return
         }
         val netG = current.netWeightText.toDoubleOrNull()
-        val remG = current.remainingWeightText.toDoubleOrNull() ?: if (existingItem == null) netG else null
         val targetId = current.editingTeaId ?: TeaRepository.newTeaId()
         val now = Instant.now().toString()
 
@@ -444,11 +460,13 @@ class TeaCardFormViewModel(
             brand = current.brand.trim(),
             origin = current.origin.trim(),
             harvestYear = current.harvestYearText.toIntOrNull(),
+            craftFeatures = current.craftFeatures.trim(),
             standardCode = current.standardCode.trim(),
             grade = current.grade.trim(),
             purchasePrice = current.purchasePriceText.toDoubleOrNull(),
             netWeightG = netG,
-            remainingWeightG = remG,
+            remainingWeightG = null,
+            purchaseChannel = current.purchaseChannel.trim(),
             packagingPhotoRefs = current.packagingPhotoRefs.take(2),
             ingredients = current.ingredients.trim(),
             productionLicense = current.productionLicense.trim(),

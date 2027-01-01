@@ -65,6 +65,10 @@ data class TeaItemEntity(
     val codexEntryId: String = "",
     @ColumnInfo(name = "codex_entry_name", defaultValue = "")
     val codexEntryName: String = "",
+    @ColumnInfo(name = "purchase_channel", defaultValue = "")
+    val purchaseChannel: String = "",
+    @ColumnInfo(name = "craft_features", defaultValue = "")
+    val craftFeatures: String = "",
     @ColumnInfo(name = "latest_gb_score")
     val latestGbScore: Double?,
     @ColumnInfo(name = "latest_personal_score")
@@ -150,6 +154,16 @@ data class TastingSessionEntity(
     val gbEvalProfile: String = "",
     @ColumnInfo(name = "gb_factor_selections_json", defaultValue = "")
     val gbFactorSelectionsJson: String = "",
+    @ColumnInfo(name = "eval_mode", defaultValue = "GB_STANDARD")
+    val evalMode: String = "GB_STANDARD",
+    @ColumnInfo(name = "water_type", defaultValue = "")
+    val waterType: String = "",
+    @ColumnInfo(name = "waking_state", defaultValue = "")
+    val wakingState: String = "",
+    @ColumnInfo(name = "steep_curve_json", defaultValue = "")
+    val steepCurveJson: String = "",
+    @ColumnInfo(name = "is_best_brew", defaultValue = "0")
+    val isBestBrew: Int = 0,
 )
 
 /**

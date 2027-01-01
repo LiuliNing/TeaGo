@@ -5,6 +5,9 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.teago.data.codex.CodexTeaEntry
 import com.teago.domain.BrewVessel
+import com.teago.domain.TastingEvalMode
+import com.teago.domain.TastingSession
+import com.teago.domain.TeaCostCalculator
 import com.teago.domain.TeaItem
 import java.io.InterruptedIOException
 import java.net.SocketTimeoutException
@@ -103,12 +106,145 @@ class TeaAiAdvisorService(
         }
     }
 
+    /** 评茶现场「冲泡排障 AI 助手」：结合茶品工艺、当前泡茶参数与异常体感给出下一泡调参建议。 */
+    suspend fun diagnoseBrewIssue(
+        tea: TeaItem?,
+        evalMode: TastingEvalMode,
+        brewParamsSummary: String,
+        issueTags: List<String>,
+        extraNote: String,
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val cleanNote = extraNote.trim()
+            require(issueTags.isNotEmpty() || cleanNote.isNotEmpty()) { "请至少选择一个排障现象或补充描述" }
+            val (baseUrl, apiKey, model) = requireValidConfig()
+
+            val sysPrompt = """
+                你是资深功夫茶艺师与国家一级评茶师。用户正在茶桌旁现场冲泡，遇到口感或香气问题。
+                请用简明、可直接上手的简体中文输出：
+                1. 【可能原因】（1~2句，结合茶类工艺与当前水茶比/水温/出汤时间）；
+                2. 【下一泡调参方案】（明确给出克重/注水温度/出汤秒数/注水与醒茶手法调整）；
+                3. 【注意事项】（1句，避免越泡越涩或越闷）。
+            """.trimIndent()
+
+            val userPrompt = buildString {
+                if (tea != null) {
+                    appendLine("茶品：${tea.name}（${tea.category.label}）")
+                    if (tea.origin.isNotBlank()) appendLine("产区：${tea.origin}")
+                    if (tea.craftFeatures.isNotBlank()) appendLine("工艺特征：${tea.craftFeatures}")
+                }
+                appendLine("记录模式：${evalMode.label}")
+                appendLine("当前冲泡参数：$brewParamsSummary")
+                if (issueTags.isNotEmpty()) {
+                    appendLine("出现现象：${issueTags.joinToString("、")}")
+                }
+                if (cleanNote.isNotEmpty()) {
+                    appendLine("补充描述：$cleanNote")
+                }
+            }
+
+            val messages = JSONArray()
+                .put(JSONObject().put("role", "system").put("content", sysPrompt))
+                .put(JSONObject().put("role", "user").put("content", userPrompt))
+
+            val answer = callChatCompletions(
+                baseUrl = baseUrl,
+                apiKey = apiKey,
+                model = model,
+                messages = messages,
+                temperature = 0.4,
+                maxTokens = 900,
+            )
+            Result.success(answer)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
+    }
+
+    /**
+     * 全局「AI 问茶（DeepSeek 文本通道）」：注入多维度专业评茶师默认提示词，并可选携带 `@引用茶品` 完整档案与近期评测。
+     */
+    suspend fun askGlobalTeaQuestion(
+        referencedTea: TeaItem?,
+        referencedSessions: List<TastingSession>,
+        history: List<TeaAiChatMessage>,
+        question: String,
+    ): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val cleanQuestion = question.trim()
+            require(cleanQuestion.isNotEmpty()) { "请输入想了解的茶叶问题" }
+            val (baseUrl, apiKey, model) = requireValidConfig()
+            val customSysPrompt = settingsStore.settings.value.effectiveChatSystemPrompt
+
+            val systemContent = buildString {
+                appendLine(customSysPrompt)
+                if (referencedTea != null) {
+                    appendLine()
+                    appendLine("【用户本次 `@引用` 了茶柜中的这款茶，请结合其真实档案作答】")
+                    appendTeaProfileLines(this, referencedTea, null)
+                    TeaCostCalculator.calculate(referencedTea.purchasePrice, referencedTea.netWeightG)?.let { cost ->
+                        appendLine("- 折合单价：¥${String.format("%.2f", cost.pricePerGram)}/g（约 ¥${String.format("%.2f", cost.pricePerBrew)}/泡）")
+                    }
+                    if (referencedTea.purchaseChannel.isNotBlank()) {
+                        appendLine("- 购入渠道：${referencedTea.purchaseChannel}")
+                    }
+                    if (referencedTea.craftFeatures.isNotBlank()) {
+                        appendLine("- 季别/工艺特征：${referencedTea.craftFeatures}")
+                    }
+                    referencedTea.latestGbScore?.let {
+                        appendLine("- 已有国标审评分：${String.format("%.1f", it)}")
+                    }
+                    if (referencedTea.repurchaseIntent.label != "未标") {
+                        appendLine("- 用户口碑标记：${referencedTea.repurchaseIntent.label}")
+                    }
+                    val recent = referencedSessions.firstOrNull()
+                    if (recent != null) {
+                        appendLine(
+                            "- 最近一次品饮：${recent.tastedAt.take(10)} · ${recent.vessel.label} · " +
+                                "${recent.leafGrams?.let { "${it}g" } ?: ""} ${recent.waterTempC?.let { "${it}℃" } ?: ""} " +
+                                "${recent.waterType} ${recent.wakingState}".trim(),
+                        )
+                        if (recent.notes.isNotBlank()) appendLine("- 最近品饮短评：${recent.notes}")
+                    }
+                }
+            }
+
+            val messages = JSONArray().apply {
+                put(JSONObject().put("role", "system").put("content", systemContent))
+                history.takeLast(MAX_HISTORY_MESSAGES).forEach { msg ->
+                    put(
+                        JSONObject()
+                            .put("role", msg.role)
+                            .put("content", msg.content),
+                    )
+                }
+                put(JSONObject().put("role", "user").put("content", cleanQuestion))
+            }
+
+            val answer = callChatCompletions(
+                baseUrl = baseUrl,
+                apiKey = apiKey,
+                model = model,
+                messages = messages,
+                temperature = 0.55,
+                maxTokens = 1800,
+            )
+            Result.success(answer)
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            Result.failure(t)
+        }
+    }
+
     private fun requireValidConfig(): Triple<String, String, String> {
         ensureNetworkAvailable()
         val settings = settingsStore.settings.value
-        val baseUrl = settings.effectiveBaseUrl
-        val apiKey = settings.effectiveApiKey
-        val model = settings.effectiveModel
+        val baseUrl = settings.effectiveChatBaseUrl
+        val apiKey = settings.effectiveChatApiKey
+        val model = settings.effectiveChatModel
         check(
             baseUrl.isNotBlank() &&
                 apiKey.isNotBlank() &&
@@ -116,7 +252,7 @@ class TeaAiAdvisorService(
                 !model.startsWith("http://", ignoreCase = true) &&
                 !model.startsWith("https://", ignoreCase = true),
         ) {
-            "请先返回首页右上角设置（⚙️）填写有效的模型地址、API Key 与模型名"
+            "请先点击「配置 / 提示词」或首页右上角 ⚙️ 填写有效的 DeepSeek 问茶模型地址、API Key 与模型名"
         }
         return Triple(TeaAiNetworkSecurity.requireHttpsUrl(baseUrl), apiKey, model)
     }

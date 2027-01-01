@@ -37,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.teago.TeaGoShortcutAction
 import com.teago.TeaGoShortcutEvent
 import com.teago.di.AppContainer
+import com.teago.domain.TastingEvalMode
 import com.teago.ui.cabinet.TeaCabinetRoute
 import com.teago.ui.cabinet.TeaCabinetViewModel
 import com.teago.ui.codex.TeaCodexDetailScreen
@@ -60,7 +61,7 @@ import com.teago.ui.theme.TeaGoColors
 /** 根 Tab 枚举。 */
 enum class TeaGoBottomTab(val label: String, val icon: ImageVector) {
     CABINET("茶柜", TeaGoIcons.Cabinet),
-    JOURNAL("记茶", TeaGoIcons.Journal),
+    JOURNAL("茶桌", TeaGoIcons.Journal),
     CODEX("茶谱", TeaGoIcons.Codex),
 }
 
@@ -83,8 +84,10 @@ sealed interface TeaGoRoute {
     data class TastingEval(
         val teaId: String,
         val sessionId: String? = null,
+        val initialEvalMode: TastingEvalMode = TastingEvalMode.DAILY,
         val applyCodexOnOpen: Boolean = false,
         val applyAiPresetOnOpen: Boolean = false,
+        val applyBestBrewOnOpen: Boolean = false,
         val instanceId: Long = System.nanoTime(),
     ) : TeaGoRoute
     data class CodexDetail(val entryId: String) : TeaGoRoute
@@ -102,6 +105,7 @@ fun TeaGoNavHost(
     val aiSettings by container.aiSettingsStore.settings.collectAsStateWithLifecycle()
     val prefColors by container.preferenceColorsStore.colors.collectAsStateWithLifecycle()
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var settingsInitialTab by remember { mutableStateOf(0) }
 
     LaunchedEffect(pendingShortcut?.id) {
         val shortcut = pendingShortcut ?: return@LaunchedEffect
@@ -201,13 +205,29 @@ fun TeaGoNavHost(
                                 onOpenTeaDetail = { id -> push(TeaGoRoute.TeaDetail(id)) },
                                 onOpenAddTea = { push(TeaGoRoute.TeaForm(null)) },
                                 onOpenQrSync = { push(TeaGoRoute.QrScanner()) },
-                                onOpenAiSettings = { showSettingsDialog = true },
+                                onOpenAiSettings = {
+                                    settingsInitialTab = 0
+                                    showSettingsDialog = true
+                                },
                             )
                         }
                         TeaGoBottomTab.JOURNAL -> {
                             QuickTastingTabScreen(
                                 repository = container.teaRepository,
-                                onStartEval = { id -> push(TeaGoRoute.TastingEval(id, null)) },
+                                preferenceColors = prefColors,
+                                onStartEval = { id, mode, applyBest ->
+                                    push(
+                                        TeaGoRoute.TastingEval(
+                                            teaId = id,
+                                            sessionId = null,
+                                            initialEvalMode = mode,
+                                            applyBestBrewOnOpen = applyBest,
+                                        ),
+                                    )
+                                },
+                                onEditSession = { teaId, sessId ->
+                                    push(TeaGoRoute.TastingEval(teaId = teaId, sessionId = sessId))
+                                },
                                 onOpenTeaDetail = { id -> push(TeaGoRoute.TeaDetail(id)) },
                                 onAddTea = { push(TeaGoRoute.TeaForm(null)) },
                             )
@@ -215,6 +235,13 @@ fun TeaGoNavHost(
                         TeaGoBottomTab.CODEX -> TeaCodexScreen(
                             codexRepository = container.codexRepository,
                             teaRepository = container.teaRepository,
+                            aiSettings = aiSettings,
+                            aiAdvisorService = container.teaAiAdvisorService,
+                            globalChatStore = container.globalChatStore,
+                            onOpenAiSettings = {
+                                settingsInitialTab = 2
+                                showSettingsDialog = true
+                            },
                             onOpenCodexDetail = { entryId -> push(TeaGoRoute.CodexDetail(entryId)) },
                         )
                     }
@@ -240,10 +267,34 @@ fun TeaGoNavHost(
                 onBack = ::pop,
                 onEditTea = { id -> push(TeaGoRoute.TeaForm(id)) },
                 onAddTasting = { id, applyCodex ->
-                    push(TeaGoRoute.TastingEval(id, null, applyCodexOnOpen = applyCodex))
+                    push(
+                        TeaGoRoute.TastingEval(
+                            teaId = id,
+                            sessionId = null,
+                            initialEvalMode = if (applyCodex) TastingEvalMode.GB_STANDARD else TastingEvalMode.DAILY,
+                            applyCodexOnOpen = applyCodex,
+                        ),
+                    )
                 },
                 onAddTastingWithAi = { id ->
-                    push(TeaGoRoute.TastingEval(id, null, applyAiPresetOnOpen = true))
+                    push(
+                        TeaGoRoute.TastingEval(
+                            teaId = id,
+                            sessionId = null,
+                            initialEvalMode = TastingEvalMode.DAILY,
+                            applyAiPresetOnOpen = true,
+                        ),
+                    )
+                },
+                onAddTastingWithBestBrew = { id ->
+                    push(
+                        TeaGoRoute.TastingEval(
+                            teaId = id,
+                            sessionId = null,
+                            initialEvalMode = TastingEvalMode.DAILY,
+                            applyBestBrewOnOpen = true,
+                        ),
+                    )
                 },
                 onEditTasting = { teaId, sessId -> push(TeaGoRoute.TastingEval(teaId, sessId)) },
                 onOpenCodexDetail = { entryId -> push(TeaGoRoute.CodexDetail(entryId)) },
@@ -300,13 +351,16 @@ fun TeaGoNavHost(
                     pop()
                     push(TeaGoRoute.TeaForm(prefillDraft = draft))
                 },
-                onOpenAiSettings = { showSettingsDialog = true },
+                onOpenAiSettings = {
+                    settingsInitialTab = 1
+                    showSettingsDialog = true
+                },
             )
         }
 
         is TeaGoRoute.TastingEval -> {
             val vm: TastingEvalViewModel = viewModel(
-                key = "eval_${current.teaId}_${current.sessionId ?: "new"}_${current.applyCodexOnOpen}_${current.applyAiPresetOnOpen}_${current.instanceId}",
+                key = "eval_${current.teaId}_${current.sessionId ?: "new"}_${current.initialEvalMode}_${current.applyCodexOnOpen}_${current.applyAiPresetOnOpen}_${current.applyBestBrewOnOpen}_${current.instanceId}",
                 factory = TastingEvalViewModel.factory(
                     repository = container.teaRepository,
                     photoEncoder = container.photoEncoder,
@@ -314,12 +368,19 @@ fun TeaGoNavHost(
                     customFlavorsStore = container.customFlavorsStore,
                     teaId = current.teaId,
                     sessionId = current.sessionId,
+                    initialEvalMode = current.initialEvalMode,
                     applyCodexOnOpen = current.applyCodexOnOpen,
                     aiKnowledgeStore = container.teaAiKnowledgeStore,
                     applyAiPresetOnOpen = current.applyAiPresetOnOpen,
+                    applyBestBrewOnOpen = current.applyBestBrewOnOpen,
+                    aiAdvisorService = container.teaAiAdvisorService,
                 ),
             )
-            TastingEvalRoute(viewModel = vm, onBack = ::pop)
+            TastingEvalRoute(
+                viewModel = vm,
+                preferenceColors = prefColors,
+                onBack = ::pop,
+            )
         }
 
         is TeaGoRoute.CodexDetail -> {
@@ -349,10 +410,19 @@ fun TeaGoNavHost(
         TeaAiSettingsDialog(
             currentSettings = aiSettings,
             currentPrefColors = prefColors,
+            initialTab = settingsInitialTab,
             onDismiss = { showSettingsDialog = false },
-            onSave = { url, key, model, likeArgb, neutralArgb, dislikeArgb ->
-                container.aiSettingsStore.save(url, key, model)
-                container.preferenceColorsStore.save(likeArgb, neutralArgb, dislikeArgb)
+            onSave = { visionUrl, visionKey, visionModel, chatUrl, chatKey, chatModel, chatPrompt, mustBuyArgb, dailyArgb, neutralArgb, avoidArgb ->
+                container.aiSettingsStore.saveAll(
+                    visionBaseUrl = visionUrl,
+                    visionApiKey = visionKey,
+                    visionModel = visionModel,
+                    chatBaseUrl = chatUrl,
+                    chatApiKey = chatKey,
+                    chatModel = chatModel,
+                    chatSystemPrompt = chatPrompt,
+                )
+                container.preferenceColorsStore.save(mustBuyArgb, dailyArgb, neutralArgb, avoidArgb)
                 showSettingsDialog = false
             },
         )

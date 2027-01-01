@@ -49,11 +49,165 @@ import com.teago.domain.GbFactorReviewCatalog
 import com.teago.domain.GbFactorSelection
 import com.teago.domain.GbQualityTier
 import com.teago.domain.GbStandardsCatalog
+import com.teago.domain.SteepCurveRecord
+import com.teago.domain.TastingEvalMode
+import com.teago.domain.TeaDictionaries
 import com.teago.ui.components.TeaGoIcons
 import com.teago.ui.components.TeaMediaImage
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
+
+/** 评茶页顶部双模式切换条：「日常品饮（轻记）」vs「国标审评（GB/T 23776）」。 */
+@Composable
+fun EvalModeSwitcherBar(
+    evalMode: TastingEvalMode,
+    onSelectMode: (TastingEvalMode) -> Unit,
+) {
+    Surface(
+        color = TeaGoColors.SurfaceContainer,
+        shape = RoundedCornerShape(TeaGoRadii.Control),
+        border = BorderStroke(1.dp, TeaGoColors.Border),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            listOf(
+                TastingEvalMode.DAILY to "日常品饮 · 轻记",
+                TastingEvalMode.GB_STANDARD to "国标审评 · 23776",
+            ).forEach { (mode, label) ->
+                val active = evalMode == mode
+                Surface(
+                    color = if (active) TeaGoColors.PrimaryContainer else Color.Transparent,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onSelectMode(mode) },
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 7.dp)) {
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (active) Color.White else TeaGoColors.TextSecondary,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 紧凑单行「本次留影（可选）」条：干茶 / 汤色 / 叶底 3 个 54dp 小方槽，兼顾零干扰记录与陈化对比留底。 */
+@Composable
+fun CompactTastingPhotoStrip(
+    state: TastingEvalUiState,
+    onCaptureCamera: (PhotoSlot) -> Unit,
+    onPickGallery: (PhotoSlot) -> Unit,
+    onPreviewPhoto: (PhotoSlot) -> Unit,
+) {
+    EvalCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("本次留影", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TeaGoColors.TextPrimary)
+                    Text("${state.capturedCount}/3", style = TeaGoTypographyTokens.MonoTabular, fontSize = 10.sp, color = TeaGoColors.Outline)
+                }
+                Text("可选拍干茶、汤色或叶底（点击拍，角标选相册）", fontSize = 10.sp, color = TeaGoColors.TextMuted)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                CompactPhotoSlotBox(
+                    label = "干茶",
+                    mediaRef = state.dryPhotoRef,
+                    onCameraClick = { onCaptureCamera(PhotoSlot.DRY) },
+                    onGalleryClick = { onPickGallery(PhotoSlot.DRY) },
+                    onPreviewClick = { onPreviewPhoto(PhotoSlot.DRY) },
+                )
+                CompactPhotoSlotBox(
+                    label = "汤色",
+                    mediaRef = state.liquorPhotoRef,
+                    onCameraClick = { onCaptureCamera(PhotoSlot.LIQUOR) },
+                    onGalleryClick = { onPickGallery(PhotoSlot.LIQUOR) },
+                    onPreviewClick = { onPreviewPhoto(PhotoSlot.LIQUOR) },
+                )
+                CompactPhotoSlotBox(
+                    label = "叶底",
+                    mediaRef = state.leafPhotoRef,
+                    onCameraClick = { onCaptureCamera(PhotoSlot.LEAF) },
+                    onGalleryClick = { onPickGallery(PhotoSlot.LEAF) },
+                    onPreviewClick = { onPreviewPhoto(PhotoSlot.LEAF) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactPhotoSlotBox(
+    label: String,
+    mediaRef: String?,
+    onCameraClick: () -> Unit,
+    onGalleryClick: () -> Unit,
+    onPreviewClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .size(54.dp)
+            .clickable(onClick = if (mediaRef != null) onPreviewClick else onCameraClick),
+        color = TeaGoColors.SurfaceLow,
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, if (mediaRef != null) TeaGoColors.PrimaryContainer else TeaGoColors.OutlineVariant),
+    ) {
+        if (mediaRef != null) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                TeaMediaImage(mediaRef = mediaRef, contentDescription = label, cornerRadius = 8.dp, modifier = Modifier.fillMaxSize())
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .padding(vertical = 1.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(label, fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Medium)
+                }
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(TeaGoIcons.CameraAdd, contentDescription = label, tint = TeaGoColors.PrimaryContainer, modifier = Modifier.size(15.dp))
+                    Text(label, fontSize = 9.sp, color = TeaGoColors.TextSecondary)
+                }
+                Surface(
+                    color = TeaGoColors.SurfaceCard,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, TeaGoColors.Border),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(2.dp)
+                        .size(16.dp)
+                        .clickable(onClick = onGalleryClick),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(TeaGoIcons.Gallery, contentDescription = "相册", tint = TeaGoColors.TextSecondary, modifier = Modifier.size(9.dp))
+                    }
+                }
+            }
+        }
+    }
+}
 
 /** 国标 GB/T 23776-2018 感官审评流程导引条。 */
 @Composable
@@ -197,7 +351,7 @@ private fun PhotoSlotBox(
     }
 }
 
-/** Card 2: 冲泡器具、国标 11 类审评形态切换与内置泡次倒计时卡片。 */
+/** Card 2: 冲泡参数、功夫茶进阶（用水/醒茶/前中后段）、最佳泡法复用、AI 排障与计时卡片。 */
 @Composable
 fun BrewParamsCard(
     state: TastingEvalUiState,
@@ -206,8 +360,16 @@ fun BrewParamsCard(
     onLeafGramsChange: (String) -> Unit,
     onWaterTempChange: (String) -> Unit,
     onVolumeChange: (String) -> Unit,
+    onSelectWaterTypePreset: (String) -> Unit,
+    onWaterTypeChange: (String) -> Unit,
+    onSelectWakingPreset: (String) -> Unit,
+    onWakingStateChange: (String) -> Unit,
+    onToggleSteepCurve: () -> Unit,
+    onUpdateSteepCurve: ((SteepCurveRecord) -> SteepCurveRecord) -> Unit,
+    onApplyBestBrew: () -> Unit,
     onApplyCodexBrew: () -> Unit,
     onApplyGbBrew: () -> Unit,
+    onOpenBrewTrouble: () -> Unit,
     onSelectSteepStep: (Int) -> Unit,
     onToggleTimer: () -> Unit,
     onResetTimer: () -> Unit,
@@ -230,20 +392,47 @@ fun BrewParamsCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("冲泡参数与国标计时", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TeaGoColors.TextSecondary)
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    color = TeaGoColors.SecondaryTint,
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.clickable(onClick = onApplyGbBrew),
-                ) {
-                    Text(
-                        text = "套用国标参数",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = TeaGoColors.Secondary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
+            Text(
+                text = if (state.evalMode == TastingEvalMode.GB_STANDARD) "冲泡参数与国标计时" else "冲泡参数与功夫茶记录",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TeaGoColors.TextSecondary,
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (state.bestBrewSession != null) {
+                    Surface(
+                        color = TeaGoColors.SecondaryTint,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, TeaGoColors.Secondary.copy(alpha = 0.35f)),
+                        modifier = Modifier.clickable(onClick = onApplyBestBrew),
+                    ) {
+                        Text(
+                            text = "★ 最佳泡法",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TeaGoColors.Secondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+                if (state.evalMode == TastingEvalMode.GB_STANDARD) {
+                    Surface(
+                        color = TeaGoColors.SecondaryTint,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.clickable(onClick = onApplyGbBrew),
+                    ) {
+                        Text(
+                            text = "套用国标",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TeaGoColors.Secondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
                 }
                 if (codex != null) {
                     Surface(
@@ -260,32 +449,48 @@ fun BrewParamsCard(
                         )
                     }
                 }
+                Surface(
+                    color = TeaGoColors.PrimaryTint,
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.3f)),
+                    modifier = Modifier.clickable(onClick = onOpenBrewTrouble),
+                ) {
+                    Text(
+                        text = "AI 排障",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TeaGoColors.Primary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
             }
         }
 
-        // 国标 11 类审评形态（影响权数表 4 与审评计时方案）
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("国标审评形态（决定权数与审评泡法）", fontSize = 10.sp, color = TeaGoColors.TextMuted)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                GbEvalProfile.entries.forEach { profile ->
-                    val active = state.gbEvalProfile == profile
-                    Surface(
-                        color = if (active) TeaGoColors.PrimaryContainer else TeaGoColors.SurfaceContainer,
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier.clickable { onSelectProfile(profile) },
-                    ) {
-                        Text(
-                            text = profile.label,
-                            fontSize = 11.sp,
-                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (active) Color.White else TeaGoColors.TextSecondary,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        )
+        // 国标 11 类审评形态（仅国标审评模式下展示）
+        AnimatedVisibility(visible = state.evalMode == TastingEvalMode.GB_STANDARD) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("国标审评形态（决定权数与审评泡法）", fontSize = 10.sp, color = TeaGoColors.TextMuted)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    GbEvalProfile.entries.forEach { profile ->
+                        val active = state.gbEvalProfile == profile
+                        Surface(
+                            color = if (active) TeaGoColors.PrimaryContainer else TeaGoColors.SurfaceContainer,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.clickable { onSelectProfile(profile) },
+                        ) {
+                            Text(
+                                text = profile.label,
+                                fontSize = 11.sp,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (active) Color.White else TeaGoColors.TextSecondary,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -329,6 +534,109 @@ fun BrewParamsCard(
             MiniParamField("投茶(g)", state.leafGramsText, onLeafGramsChange, Modifier.weight(1f))
             MiniParamField("水温(℃)", state.waterTempText, onWaterTempChange, Modifier.weight(1f))
             MiniParamField("容量(ml)", state.volumeMlText, onVolumeChange, Modifier.weight(1f))
+        }
+
+        // 功夫茶进阶：冲泡用水 & 醒茶状态快选
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("用水", fontSize = 10.sp, color = TeaGoColors.TextMuted, modifier = Modifier.padding(end = 2.dp))
+                TeaDictionaries.waterTypePresets.forEach { preset ->
+                    val active = state.waterType == preset
+                    Surface(
+                        color = if (active) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceLow,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, if (active) TeaGoColors.PrimaryContainer else TeaGoColors.Border),
+                        modifier = Modifier.clickable { onSelectWaterTypePreset(preset) },
+                    ) {
+                        Text(
+                            text = preset,
+                            fontSize = 10.sp,
+                            color = if (active) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("醒茶", fontSize = 10.sp, color = TeaGoColors.TextMuted, modifier = Modifier.padding(end = 2.dp))
+                TeaDictionaries.wakingStatePresets.forEach { preset ->
+                    val active = state.wakingState == preset
+                    Surface(
+                        color = if (active) TeaGoColors.SecondaryTint else TeaGoColors.SurfaceLow,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, if (active) TeaGoColors.Secondary else TeaGoColors.Border),
+                        modifier = Modifier.clickable { onSelectWakingPreset(preset) },
+                    ) {
+                        Text(
+                            text = preset,
+                            fontSize = 10.sp,
+                            color = if (active) TeaGoColors.Secondary else TeaGoColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        // 可折叠：前中后段出汤变化（功夫茶核心风味演进记录）
+        Surface(
+            color = TeaGoColors.SurfaceLow,
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, TeaGoColors.Border),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onToggleSteepCurve),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (state.steepCurve.isBlank) "前中后段出汤变化（可选折叠）" else "前中后段出汤变化 · 已记",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (state.steepCurve.isBlank) TeaGoColors.TextSecondary else TeaGoColors.Primary,
+                    )
+                    Text(
+                        text = if (state.isSteepCurveExpanded) "收起" else "展开",
+                        fontSize = 10.sp,
+                        color = TeaGoColors.Primary,
+                    )
+                }
+                AnimatedVisibility(visible = state.isSteepCurveExpanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SteepStageRow(
+                            stageLabel = "前段 1-3泡",
+                            sec = state.steepCurve.earlySeconds,
+                            note = state.steepCurve.earlyNotes,
+                            onSecChange = { v -> onUpdateSteepCurve { it.copy(earlySeconds = v) } },
+                            onNoteChange = { v -> onUpdateSteepCurve { it.copy(earlyNotes = v) } },
+                        )
+                        SteepStageRow(
+                            stageLabel = "中段 4-6泡",
+                            sec = state.steepCurve.midSeconds,
+                            note = state.steepCurve.midNotes,
+                            onSecChange = { v -> onUpdateSteepCurve { it.copy(midSeconds = v) } },
+                            onNoteChange = { v -> onUpdateSteepCurve { it.copy(midNotes = v) } },
+                        )
+                        SteepStageRow(
+                            stageLabel = "尾水 7泡+",
+                            sec = state.steepCurve.lateSeconds,
+                            note = state.steepCurve.lateNotes,
+                            onSecChange = { v -> onUpdateSteepCurve { it.copy(lateSeconds = v) } },
+                            onNoteChange = { v -> onUpdateSteepCurve { it.copy(lateNotes = v) } },
+                        )
+                    }
+                }
+            }
         }
 
         // 内置国标审评泡次倒计时条
@@ -464,6 +772,37 @@ fun BrewParamsCard(
 private fun formatTimerMmSs(totalSec: Int): String {
     val safe = totalSec.coerceAtLeast(0)
     return String.format("%02d:%02d", safe / 60, safe % 60)
+}
+
+@Composable
+private fun SteepStageRow(
+    stageLabel: String,
+    sec: String,
+    note: String,
+    onSecChange: (String) -> Unit,
+    onNoteChange: (String) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stageLabel, fontSize = 10.sp, color = TeaGoColors.TextSecondary, modifier = Modifier.width(56.dp))
+        OutlinedTextField(
+            value = sec,
+            onValueChange = onSecChange,
+            singleLine = true,
+            placeholder = { Text("5s/8s", fontSize = 10.sp) },
+            textStyle = TeaGoTypographyTokens.MonoTabular.copy(fontSize = 11.sp),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.weight(0.75f),
+        )
+        OutlinedTextField(
+            value = note,
+            onValueChange = onNoteChange,
+            singleLine = true,
+            placeholder = { Text("花香清甜/汤稠", fontSize = 10.sp) },
+            textStyle = TeaGoTypographyTokens.MonoTabular.copy(fontSize = 11.sp, fontWeight = FontWeight.Normal),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.weight(1.35f),
+        )
+    }
 }
 
 @Composable

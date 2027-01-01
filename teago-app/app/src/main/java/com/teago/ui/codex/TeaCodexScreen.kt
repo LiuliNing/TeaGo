@@ -41,6 +41,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.teago.data.ai.TeaAiAdvisorService
+import com.teago.data.ai.TeaAiSettings
+import com.teago.data.ai.TeaGlobalChatStore
 import com.teago.data.codex.CodexTeaEntry
 import com.teago.data.codex.TeaCodexMatcher
 import com.teago.data.codex.TeaCodexRepository
@@ -54,15 +57,19 @@ import com.teago.ui.theme.TeaGoTypographyTokens
 
 /**
  * 底栏 Tab 3「茶谱」页面（4 段知识体系）：
- * 1) 名茶图鉴（对齐 OB 分类层级：大类 + 二级子类 + 顶部茶类工艺概述卡 + 茶柜点亮收集）；
- * 2) 泡茶茶学（含茶学交互实验室：六大茶类氧化光谱 & 酚氨比标尺 + OB/茶学深读全文检索）；
- * 3) 茶学祛魅（16 条茶圈流行说法逐条科学核查，含属实/半真/误解判定）；
- * 4) 国标速查（32 份国家标准结构化速查：茶叶分类 / 11 类权数与冲泡 / 28 项单品国标 / 贮存规范 / 风味词典）。
+ * 1) AI 问茶（DeepSeek 多维度评茶顾问 + `@引用茶卡`）；
+ * 2) 名茶图鉴（对齐 OB 分类层级：大类 + 二级子类 + 顶部茶类工艺概述卡 + 茶柜点亮收集）；
+ * 3) 国标速查（32 份国家标准结构化速查：茶叶分类 / 11 类权数与冲泡 / 28 项单品国标 / 贮存规范 / 风味词典）；
+ * 4) 茶学速读（合并茶学实验室与深读 + 16 条茶学祛魅）。
  */
 @Composable
 fun TeaCodexScreen(
     codexRepository: TeaCodexRepository,
     teaRepository: TeaRepository,
+    aiSettings: TeaAiSettings,
+    aiAdvisorService: TeaAiAdvisorService,
+    globalChatStore: TeaGlobalChatStore,
+    onOpenAiSettings: () -> Unit,
     onOpenCodexDetail: (String) -> Unit,
 ) {
     var modeTab by remember { mutableIntStateOf(0) }
@@ -72,6 +79,7 @@ fun TeaCodexScreen(
     var onlyLit by remember { mutableStateOf(false) }
     var overviewExpanded by remember { mutableStateOf(false) }
 
+    var studySubTab by remember { mutableIntStateOf(0) }
     var selectedGuideCategory by remember { mutableStateOf<String?>(null) }
     var guideQuery by remember { mutableStateOf("") }
     var expandedArticleId by remember { mutableStateOf<String?>(null) }
@@ -140,10 +148,13 @@ fun TeaCodexScreen(
             Surface(
                 color = TeaGoColors.PrimaryTint,
                 shape = RoundedCornerShape(50),
-                modifier = Modifier.clickable { onlyLit = !onlyLit },
+                modifier = Modifier.clickable {
+                    modeTab = 1
+                    onlyLit = !onlyLit
+                },
             ) {
                 Text(
-                    text = if (onlyLit) "已点亮 $totalLitSpecies · 仅看点亮" else "已点亮 $totalLitSpecies/${allEntries.size}",
+                    text = if (onlyLit && modeTab == 1) "已点亮 $totalLitSpecies · 仅看点亮" else "已点亮 $totalLitSpecies/${allEntries.size}",
                     style = TeaGoTypographyTokens.MonoTabular,
                     fontSize = 11.sp,
                     color = TeaGoColors.Primary,
@@ -161,7 +172,7 @@ fun TeaCodexScreen(
                 .padding(horizontal = 16.dp),
         ) {
             Row(modifier = Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                listOf("名茶图鉴", "泡茶茶学", "茶学祛魅", "国标速查").forEachIndexed { idx, label ->
+                listOf("AI 问茶", "名茶图鉴", "国标速查", "茶学速读").forEachIndexed { idx, label ->
                     val selected = modeTab == idx
                     Surface(
                         color = if (selected) TeaGoColors.PrimaryContainer else Color.Transparent,
@@ -186,7 +197,16 @@ fun TeaCodexScreen(
         }
 
         when (modeTab) {
-            0 -> {
+            0 -> CodexAiChatTab(
+                aiSettings = aiSettings,
+                aiAdvisorService = aiAdvisorService,
+                globalChatStore = globalChatStore,
+                teaRepository = teaRepository,
+                activeTeas = activeTeas,
+                onOpenAiSettings = onOpenAiSettings,
+            )
+
+            1 -> {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
@@ -340,21 +360,42 @@ fun TeaCodexScreen(
                 }
             }
 
-            1 -> CodexGuidesTabContent(
-                allGuides = allGuides,
-                classificationGuides = codexRepository.classificationGuides,
-                categories = codexRepository.guideFilterCategories,
-                selectedCategory = selectedGuideCategory,
-                guideQuery = guideQuery,
-                expandedArticleId = expandedArticleId,
-                onSelectCategory = { selectedGuideCategory = it },
-                onGuideQueryChange = { guideQuery = it },
-                onToggleArticle = { id -> expandedArticleId = if (expandedArticleId == id) null else id },
-            )
+            2 -> CodexGbStandardsTabContent()
 
-            2 -> CodexMythsTabContent()
-
-            else -> CodexGbStandardsTabContent()
+            else -> Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    CodexFilterChip(
+                        label = "茶学实验室与深读 (${allGuides.size})",
+                        selected = studySubTab == 0,
+                        onClick = { studySubTab = 0 },
+                    )
+                    CodexFilterChip(
+                        label = "茶学祛魅 (${TeaCultureCatalog.myths.size})",
+                        selected = studySubTab == 1,
+                        onClick = { studySubTab = 1 },
+                    )
+                }
+                if (studySubTab == 0) {
+                    CodexGuidesTabContent(
+                        allGuides = allGuides,
+                        classificationGuides = codexRepository.classificationGuides,
+                        categories = codexRepository.guideFilterCategories,
+                        selectedCategory = selectedGuideCategory,
+                        guideQuery = guideQuery,
+                        expandedArticleId = expandedArticleId,
+                        onSelectCategory = { selectedGuideCategory = it },
+                        onGuideQueryChange = { guideQuery = it },
+                        onToggleArticle = { id -> expandedArticleId = if (expandedArticleId == id) null else id },
+                    )
+                } else {
+                    CodexMythsTabContent()
+                }
+            }
         }
     }
 }

@@ -95,6 +95,41 @@ class TeaAiSecurityTest {
         val corruptedStore = TeaAiSettingsStore(context, cipher)
         assertEquals("", corruptedStore.settings.value.visionApiKey)
         assertNull(prefs.getString("vision_api_key_enc", null))
+
+        // 5. 验证双通道存储：单独配置问茶通道加密、多维度提示词及未配置时优雅回退
+        store.saveAll(
+            visionBaseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            visionApiKey = "sk-vision-111",
+            visionModel = "qwen-vl-plus",
+            chatBaseUrl = "",
+            chatApiKey = "",
+            chatModel = "",
+            chatSystemPrompt = "",
+        )
+        // 问茶留空时自动回退复用识图通道
+        assertEquals("https://dashscope.aliyuncs.com/compatible-mode/v1", store.settings.value.effectiveChatBaseUrl)
+        assertEquals("sk-vision-111", store.settings.value.effectiveChatApiKey)
+        assertEquals("qwen-vl-plus", store.settings.value.effectiveChatModel)
+        assertTrue(store.settings.value.effectiveChatSystemPrompt.contains("GB/T 23776-2018"))
+
+        // 独立配置 DeepSeek 问茶通道时，Key 同样加密保存且独立于识图通道
+        store.saveAll(
+            visionBaseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1",
+            visionApiKey = "sk-vision-111",
+            visionModel = "qwen-vl-plus",
+            chatBaseUrl = "https://api.deepseek.com",
+            chatApiKey = "sk-deepseek-222",
+            chatModel = "deepseek-chat",
+            chatSystemPrompt = "自定义评茶提示词",
+        )
+        val reloaded = TeaAiSettingsStore(context, cipher).settings.value
+        assertEquals("https://api.deepseek.com", reloaded.effectiveChatBaseUrl)
+        assertEquals("sk-deepseek-222", reloaded.effectiveChatApiKey)
+        assertEquals("deepseek-chat", reloaded.effectiveChatModel)
+        assertEquals("自定义评茶提示词", reloaded.effectiveChatSystemPrompt)
+        val storedChatEnc = prefs.getString("chat_api_key_enc", null)
+        assertTrue(storedChatEnc != null && storedChatEnc.startsWith(AesGcmSecretCipher.PREFIX))
+        assertFalse(storedChatEnc!!.contains("sk-deepseek-222"))
     }
 
     @Test

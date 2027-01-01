@@ -84,6 +84,7 @@ fun TeaDetailRoute(
     onEditTea: (String) -> Unit,
     onAddTasting: (String, Boolean) -> Unit,
     onAddTastingWithAi: (String) -> Unit,
+    onAddTastingWithBestBrew: (String) -> Unit,
     onEditTasting: (String, String) -> Unit,
     onOpenCodexDetail: (String) -> Unit,
 ) {
@@ -150,6 +151,7 @@ fun TeaDetailRoute(
         onEditTea = { state.tea?.let { onEditTea(it.teaId) } },
         onAddTasting = { applyCodex -> state.tea?.let { onAddTasting(it.teaId, applyCodex) } },
         onAddTastingWithAi = { state.tea?.let { onAddTastingWithAi(it.teaId) } },
+        onAddTastingWithBestBrew = { state.tea?.let { onAddTastingWithBestBrew(it.teaId) } },
         onEditTasting = { sessId -> state.tea?.let { onEditTasting(it.teaId, sessId) } },
         onDeleteTasting = viewModel::deleteTasting,
         onDeleteTea = { viewModel.deleteTea(onBack) },
@@ -205,6 +207,7 @@ fun TeaDetailScreen(
     onEditTea: () -> Unit,
     onAddTasting: (Boolean) -> Unit,
     onAddTastingWithAi: () -> Unit,
+    onAddTastingWithBestBrew: () -> Unit,
     onEditTasting: (String) -> Unit,
     onDeleteTasting: (String) -> Unit,
     onDeleteTea: () -> Unit,
@@ -290,7 +293,7 @@ fun TeaDetailScreen(
             tea.coverLeafRef?.let { add(DetailPhotoSlot.LEAF to LightboxPhotoItem(it, "茶底")) }
         }
     }
-    val latestSession = state.tastings.firstOrNull()
+    val latestGbSession = state.latestGbSession
 
     Scaffold(
         containerColor = TeaGoColors.Background,
@@ -472,6 +475,32 @@ fun TeaDetailScreen(
                                     )
                                 }
                             }
+                            if (tea.craftFeatures.isNotBlank()) {
+                                Surface(
+                                    color = TeaGoColors.PrimaryTint.copy(alpha = 0.7f),
+                                    shape = RoundedCornerShape(TeaGoRadii.Micro),
+                                ) {
+                                    Text(
+                                        text = tea.craftFeatures,
+                                        fontSize = 10.sp,
+                                        color = TeaGoColors.Primary,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
+                            if (tea.purchaseChannel.isNotBlank()) {
+                                Surface(
+                                    color = TeaGoColors.SecondaryTint.copy(alpha = 0.75f),
+                                    shape = RoundedCornerShape(TeaGoRadii.Micro),
+                                ) {
+                                    Text(
+                                        text = "来源 ${tea.purchaseChannel}",
+                                        fontSize = 10.sp,
+                                        color = TeaGoColors.Secondary,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                    )
+                                }
+                            }
                         }
                         HorizontalDivider(color = TeaGoColors.Border.copy(alpha = 0.6f))
                         val cost = state.costSummary
@@ -526,6 +555,53 @@ fun TeaDetailScreen(
                     PackagingDetailInfoCard(tea = tea)
                 }
 
+                // 最佳泡法记忆速览卡
+                state.bestBrewSession?.let { best ->
+                    val summary = listOfNotNull(
+                        best.vessel.label,
+                        best.leafGrams?.let { "${formatTrimNum(it)}g" },
+                        best.waterTempC?.let { "${it}℃" },
+                        best.volumeMl?.let { "${it}ml" },
+                        best.waterType.takeIf { it.isNotBlank() },
+                        best.wakingState.takeIf { it.isNotBlank() },
+                    ).joinToString(" · ")
+                    Surface(
+                        color = TeaGoColors.SecondaryTint,
+                        shape = RoundedCornerShape(TeaGoRadii.Card),
+                        border = BorderStroke(1.dp, TeaGoColors.Secondary.copy(alpha = 0.35f)),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("★ 已记录最佳泡法", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.Secondary)
+                                Text(summary, style = TeaGoTypographyTokens.MonoTabular, fontSize = 11.sp, color = TeaGoColors.TextPrimary)
+                                val curveText = best.steepCurve.summaryText()
+                                if (curveText.isNotBlank()) {
+                                    Text(curveText, fontSize = 10.sp, color = TeaGoColors.TextSecondary)
+                                }
+                            }
+                            Surface(
+                                color = TeaGoColors.Secondary,
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier.clickable(onClick = onAddTastingWithBestBrew),
+                            ) {
+                                Text(
+                                    text = "按此开泡",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // 《中国茶图鉴》智能冲泡推荐与超链跳转（内嵌 AI 入口）
                 SmartBrewCodexCard(
                     boundEntry = state.boundCodex,
@@ -575,42 +651,42 @@ fun TeaDetailScreen(
                                 )
                             }
                         }
-                        if (latestSession != null && state.weights != null) {
-                            val resolvedProfile = latestSession.gbEvalProfile ?: GbEvalProfile.defaultFor(tea.category)
-                            val w = latestSession.gbEvalProfile?.let(GbScoringEngine::weightsFor) ?: state.weights
-                            val selections = latestSession.factorSelections
+                        if (latestGbSession != null && state.weights != null) {
+                            val resolvedProfile = latestGbSession.gbEvalProfile ?: GbEvalProfile.defaultFor(tea.category)
+                            val w = latestGbSession.gbEvalProfile?.let(GbScoringEngine::weightsFor) ?: state.weights
+                            val selections = latestGbSession.factorSelections
                             FactorProgressRow(
                                 name = "外形",
                                 weightPct = w.shapePct,
-                                score = latestSession.factorScores.shape,
+                                score = latestGbSession.factorScores.shape,
                                 reviewSummary = selections.resolveSummary(resolvedProfile, GbFactorKey.SHAPE),
                             )
                             FactorProgressRow(
                                 name = "汤色",
                                 weightPct = w.liquorColorPct,
-                                score = latestSession.factorScores.liquorColor,
+                                score = latestGbSession.factorScores.liquorColor,
                                 reviewSummary = selections.resolveSummary(resolvedProfile, GbFactorKey.LIQUOR_COLOR),
                             )
                             FactorProgressRow(
                                 name = "香气",
                                 weightPct = w.aromaPct,
-                                score = latestSession.factorScores.aroma,
+                                score = latestGbSession.factorScores.aroma,
                                 reviewSummary = selections.resolveSummary(resolvedProfile, GbFactorKey.AROMA),
                             )
                             FactorProgressRow(
                                 name = "滋味",
                                 weightPct = w.tastePct,
-                                score = latestSession.factorScores.taste,
+                                score = latestGbSession.factorScores.taste,
                                 reviewSummary = selections.resolveSummary(resolvedProfile, GbFactorKey.TASTE),
                             )
                             FactorProgressRow(
                                 name = "叶底",
                                 weightPct = w.infusedLeafPct,
-                                score = latestSession.factorScores.infusedLeaf,
+                                score = latestGbSession.factorScores.infusedLeaf,
                                 reviewSummary = selections.resolveSummary(resolvedProfile, GbFactorKey.INFUSED_LEAF),
                             )
                         } else {
-                            Text("尚无国标因子记录", fontSize = 11.sp, color = TeaGoColors.TextMuted)
+                            Text("尚无国标五因子审评（日常轻记不计入国标分）", fontSize = 11.sp, color = TeaGoColors.TextMuted)
                         }
 
                         if (tea.flavorTags.isNotEmpty()) {

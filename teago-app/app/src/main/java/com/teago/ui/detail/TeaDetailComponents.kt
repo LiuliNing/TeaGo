@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.teago.data.codex.CodexTeaEntry
+import com.teago.domain.TastingEvalMode
 import com.teago.domain.TastingSession
 import com.teago.domain.TeaItem
 import com.teago.ui.components.TeaGoIcons
@@ -626,34 +627,63 @@ fun TastingTimelineItem(
         session.volumeMl?.let { "${it}ml" },
         session.leafGrams?.let { "${formatTrimNum(it)}g" },
         session.waterTempC?.let { "${it}℃" },
+        session.waterType.takeIf { it.isNotBlank() },
+        session.wakingState.takeIf { it.isNotBlank() },
     ).joinToString(" · ")
+    val isGb = session.evalMode == TastingEvalMode.GB_STANDARD
+    val photos = listOfNotNull(session.dryPhotoRef, session.liquorPhotoRef, session.leafPhotoRef)
 
     Surface(
         color = TeaGoColors.SurfaceLow,
         shape = RoundedCornerShape(TeaGoRadii.Control),
-        border = BorderStroke(1.dp, TeaGoColors.Border),
+        border = BorderStroke(1.dp, if (session.isBestBrew) TeaGoColors.Secondary.copy(alpha = 0.45f) else TeaGoColors.Border),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onEdit),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = session.tastedAt.take(10),
-                    style = TeaGoTypographyTokens.MonoTabular,
-                    fontSize = 11.sp,
-                    color = TeaGoColors.TextPrimary,
-                )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "国标 ${String.format("%.1f", session.gbWeightedScore)} · ${session.endurance.label}",
+                        text = session.tastedAt.take(10),
                         style = TeaGoTypographyTokens.MonoTabular,
                         fontSize = 11.sp,
-                        color = TeaGoColors.PrimaryContainer,
+                        color = TeaGoColors.TextPrimary,
+                    )
+                    if (session.isBestBrew) {
+                        Surface(color = TeaGoColors.SecondaryTint, shape = RoundedCornerShape(4.dp)) {
+                            Text(
+                                text = "★ 最佳泡法",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TeaGoColors.Secondary,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                            )
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(
+                        color = if (isGb) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceContainer,
+                        shape = RoundedCornerShape(4.dp),
+                    ) {
+                        Text(
+                            text = if (isGb) "国标 ${String.format("%.1f", session.gbWeightedScore)}" else "日常轻记",
+                            style = TeaGoTypographyTokens.MonoTabular,
+                            fontSize = 10.sp,
+                            color = if (isGb) TeaGoColors.PrimaryContainer else TeaGoColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                        )
+                    }
+                    Text(
+                        text = session.endurance.label,
+                        style = TeaGoTypographyTokens.MonoTabular,
+                        fontSize = 10.sp,
+                        color = TeaGoColors.TextMuted,
                     )
                     IconButton(onClick = onDelete, modifier = Modifier.size(18.dp)) {
                         Icon(TeaGoIcons.Delete, contentDescription = "删除评测", tint = TeaGoColors.TextMuted, modifier = Modifier.size(13.dp))
@@ -661,8 +691,24 @@ fun TastingTimelineItem(
                 }
             }
             Text(params, style = TeaGoTypographyTokens.MonoTabular, fontSize = 11.sp, color = TeaGoColors.TextSecondary)
+            val curveText = session.steepCurve.summaryText()
+            if (curveText.isNotBlank()) {
+                Text(curveText, fontSize = 10.sp, color = TeaGoColors.Primary, lineHeight = 14.sp)
+            }
             if (session.notes.isNotBlank()) {
                 Text(session.notes, fontSize = 11.sp, color = TeaGoColors.TextPrimary, lineHeight = 15.sp)
+            }
+            if (photos.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    photos.forEach { ref ->
+                        TeaMediaImage(
+                            mediaRef = ref,
+                            contentDescription = "品饮留影",
+                            cornerRadius = 6.dp,
+                            modifier = Modifier.size(36.dp),
+                        )
+                    }
+                }
             }
         }
     }

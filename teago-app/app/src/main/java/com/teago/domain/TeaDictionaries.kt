@@ -50,6 +50,25 @@ object TeaDictionaries {
 
     val gradePresets = listOf("特级", "一级", "二级")
 
+    /** 常用季别与工艺特征快选词（用于茶卡建档与检索）。 */
+    val craftFeaturePresets = listOf(
+        "明前", "雨前", "春茶", "秋茶", "轻火", "中火", "足火", "生茶", "熟茶", "散茶", "饼茶",
+    )
+
+    /** 常用购入渠道与来源快选词。 */
+    val purchaseChannelPresets = listOf(
+        "线上官旗", "淘宝茶店", "线下茶城", "茶友派样", "伴手礼",
+    )
+
+    /** 常用冲泡用水快选词。 */
+    val waterTypePresets = listOf("山泉水", "纯净水", "过滤水", "农夫山泉", "怡宝")
+
+    /** 常用醒茶 / 润茶状态快选词。 */
+    val wakingStatePresets = listOf("温润泡1次", "已醒茶", "免洗茶", "撬饼醒茶")
+
+    /** 评茶 AI 排障常见症状快选词。 */
+    val brewTroubleTags = listOf("偏苦涩", "出水味淡薄", "有闷熟味", "香气不扬", "锁喉燥感", "汤感偏薄")
+
     val standardPresets: List<StandardPreset> = listOf(
         StandardPreset("GB/T 18745", "GB/T 18745 岩茶", TeaCategory.OOLONG),
         StandardPreset("GB/T 19598", "GB/T 19598 安溪铁观音", TeaCategory.OOLONG),

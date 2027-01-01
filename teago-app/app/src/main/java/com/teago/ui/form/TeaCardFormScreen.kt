@@ -141,11 +141,14 @@ fun TeaCardFormRoute(
         onBrandChange = viewModel::setBrand,
         onOriginChange = viewModel::setOrigin,
         onYearChange = viewModel::setHarvestYear,
+        onCraftFeaturesChange = viewModel::setCraftFeatures,
+        onToggleCraftPreset = viewModel::toggleCraftFeaturePreset,
         onStandardChange = viewModel::setStandardCode,
         onGradeToggle = viewModel::setGrade,
         onPriceChange = viewModel::setPurchasePrice,
         onNetWeightChange = viewModel::setNetWeight,
-        onRemainingWeightChange = viewModel::setRemainingWeight,
+        onPurchaseChannelChange = viewModel::setPurchaseChannel,
+        onSelectChannelPreset = viewModel::selectPurchaseChannelPreset,
         onToggleDetail = viewModel::toggleDetailExpanded,
         onIngredientsChange = viewModel::setIngredients,
         onProductionLicenseChange = viewModel::setProductionLicense,
@@ -207,11 +210,14 @@ fun TeaCardFormScreen(
     onBrandChange: (String) -> Unit,
     onOriginChange: (String) -> Unit,
     onYearChange: (String) -> Unit,
+    onCraftFeaturesChange: (String) -> Unit,
+    onToggleCraftPreset: (String) -> Unit,
     onStandardChange: (String) -> Unit,
     onGradeToggle: (String) -> Unit,
     onPriceChange: (String) -> Unit,
     onNetWeightChange: (String) -> Unit,
-    onRemainingWeightChange: (String) -> Unit,
+    onPurchaseChannelChange: (String) -> Unit,
+    onSelectChannelPreset: (String) -> Unit,
     onToggleDetail: () -> Unit,
     onIngredientsChange: (String) -> Unit,
     onProductionLicenseChange: (String) -> Unit,
@@ -302,7 +308,7 @@ fun TeaCardFormScreen(
                 onRecognize = onRecognizePackaging,
             )
 
-            // 5 档状态分段控件
+            // 4 档纯生命周期状态分段控件
             Surface(
                 color = TeaGoColors.SurfaceContainer,
                 shape = RoundedCornerShape(TeaGoRadii.Control),
@@ -388,6 +394,26 @@ fun TeaCardFormScreen(
                     FormTextField("产地", state.origin, onOriginChange, "如：福建武夷山", Modifier.weight(1f))
                 }
                 FormTextField("采摘 / 生产年份", state.harvestYearText, onYearChange, "2025", keyboardType = KeyboardType.Number)
+                FormTextField("季别 / 工艺特征（可选）", state.craftFeatures, onCraftFeaturesChange, "如：明前春茶 轻火 / 熟茶饼茶")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val activeTokens = state.craftFeatures.split(Regex("[\\s,，、/]+")).filter { it.isNotBlank() }.toSet()
+                    TeaDictionaries.craftFeaturePresets.forEach { preset ->
+                        val active = preset in activeTokens
+                        Surface(
+                            color = if (active) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceLow,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, if (active) TeaGoColors.PrimaryContainer else TeaGoColors.Border),
+                            modifier = Modifier.clickable { onToggleCraftPreset(preset) },
+                        ) {
+                            Text(
+                                text = preset,
+                                fontSize = 11.sp,
+                                color = if (active) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
+                }
                 // 图鉴品种快捷绑定条
                 Surface(
                     color = TeaGoColors.PrimaryTint.copy(alpha = 0.65f),
@@ -490,7 +516,25 @@ fun TeaCardFormScreen(
                     FormTextField("购入总价 (¥)", state.purchasePriceText, onPriceChange, "165", Modifier.weight(1f), KeyboardType.Decimal)
                     FormTextField("净含量 (g)", state.netWeightText, onNetWeightChange, "100", Modifier.weight(1f), KeyboardType.Decimal)
                 }
-                FormTextField("当前余量 (g，留空默认等于净重)", state.remainingWeightText, onRemainingWeightChange, "35", keyboardType = KeyboardType.Decimal)
+                FormTextField("购入渠道 / 来源（可选）", state.purchaseChannel, onPurchaseChannelChange, "如：旗舰店 / 线下茶友派样")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TeaDictionaries.purchaseChannelPresets.forEach { preset ->
+                        val active = state.purchaseChannel == preset
+                        Surface(
+                            color = if (active) TeaGoColors.SecondaryTint else TeaGoColors.SurfaceLow,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, if (active) TeaGoColors.Secondary else TeaGoColors.Border),
+                            modifier = Modifier.clickable { onSelectChannelPreset(preset) },
+                        ) {
+                            Text(
+                                text = preset,
+                                fontSize = 11.sp,
+                                color = if (active) TeaGoColors.Secondary else TeaGoColors.TextSecondary,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
+                }
                 Surface(
                     color = TeaGoColors.SecondaryTint,
                     shape = RoundedCornerShape(TeaGoRadii.Control),

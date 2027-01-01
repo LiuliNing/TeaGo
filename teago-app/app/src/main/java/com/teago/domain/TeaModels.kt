@@ -18,18 +18,19 @@ enum class TeaCategory(val label: String, val shortLabel: String) {
 }
 
 /**
- * 茶柜生命周期状态枚举。
+ * 茶柜生命周期状态枚举（v1.1 精简为 4 档纯物理状态，避雷收敛至主观口碑 `RepurchaseIntent.AVOID`）。
  */
 enum class TeaStatus(val label: String) {
     WISHLIST("种草"),
     DRINKING("在喝"),
     AGING("存茶"),
-    FINISHED("已喝完"),
-    AVOID("避雷");
+    FINISHED("已喝完");
 
     companion object {
-        fun fromCode(code: String?): TeaStatus =
-            entries.firstOrNull { it.name == code } ?: DRINKING
+        fun fromCode(code: String?): TeaStatus = when (code) {
+            "AVOID" -> FINISHED
+            else -> entries.firstOrNull { it.name == code } ?: DRINKING
+        }
     }
 }
 
@@ -91,16 +92,83 @@ enum class CaffeineLevel(val label: String) {
     }
 }
 
-/** 复购意愿枚举（与国标加权分严格解耦）。 */
+/** 主观口碑等级枚举（与国标加权分严格解耦：必囤 / 口粮 / 无感 / 避坑 / 未标）。 */
 enum class RepurchaseIntent(val label: String, val badgeLabel: String) {
-    MUST_BUY("强烈复购", "会复购"),
-    NEUTRAL("随缘", "随缘"),
-    AVOID("避雷", "避雷"),
-    UNDECIDED("未定", "待评");
+    MUST_BUY("必囤", "必囤"),
+    DAILY("口粮", "口粮"),
+    NEUTRAL("无感", "无感"),
+    AVOID("避坑", "避坑"),
+    UNDECIDED("未标", "未标");
 
     companion object {
         fun fromCode(code: String?): RepurchaseIntent =
             entries.firstOrNull { it.name == code } ?: UNDECIDED
+    }
+}
+
+/** 评茶记录模式：日常品饮（轻记，不污染国标分）或国标审评（GB/T 23776-2018 五因子）。 */
+enum class TastingEvalMode(val label: String) {
+    DAILY("日常品饮"),
+    GB_STANDARD("国标审评");
+
+    companion object {
+        fun fromCode(code: String?): TastingEvalMode =
+            entries.firstOrNull { it.name == code } ?: GB_STANDARD
+    }
+}
+
+/** 功夫茶前中后段出汤节奏与风味演变记录。 */
+data class SteepCurveRecord(
+    val earlySeconds: String = "",
+    val earlyNotes: String = "",
+    val midSeconds: String = "",
+    val midNotes: String = "",
+    val lateSeconds: String = "",
+    val lateNotes: String = "",
+) {
+    val isBlank: Boolean
+        get() = listOf(earlySeconds, earlyNotes, midSeconds, midNotes, lateSeconds, lateNotes)
+            .all { it.isBlank() }
+
+    fun summaryText(): String = buildList {
+        if (earlySeconds.isNotBlank() || earlyNotes.isNotBlank()) {
+            add("前段 ${listOf(earlySeconds, earlyNotes).filter { it.isNotBlank() }.joinToString(" · ")}")
+        }
+        if (midSeconds.isNotBlank() || midNotes.isNotBlank()) {
+            add("中段 ${listOf(midSeconds, midNotes).filter { it.isNotBlank() }.joinToString(" · ")}")
+        }
+        if (lateSeconds.isNotBlank() || lateNotes.isNotBlank()) {
+            add("尾水 ${listOf(lateSeconds, lateNotes).filter { it.isNotBlank() }.joinToString(" · ")}")
+        }
+    }.joinToString(" ｜ ")
+
+    fun encodeJson(): String {
+        if (isBlank) return ""
+        return org.json.JSONObject()
+            .put("earlySeconds", earlySeconds)
+            .put("earlyNotes", earlyNotes)
+            .put("midSeconds", midSeconds)
+            .put("midNotes", midNotes)
+            .put("lateSeconds", lateSeconds)
+            .put("lateNotes", lateNotes)
+            .toString()
+    }
+
+    companion object {
+        fun decodeJson(raw: String?): SteepCurveRecord {
+            if (raw.isNullOrBlank()) return SteepCurveRecord()
+            return runCatching {
+                val obj = org.json.JSONObject(raw)
+                SteepCurveRecord(
+                    earlySeconds = obj.optString("earlySeconds"),
+                    earlyNotes = obj.optString("earlyNotes"),
+                    midSeconds = obj.optString("midSeconds"),
+                    midNotes = obj.optString("midNotes"),
+                    lateSeconds = obj.optString("lateSeconds"),
+                    lateNotes = obj.optString("lateNotes"),
+                )
+            }.getOrDefault(SteepCurveRecord())
+        }
     }
 }
 
@@ -160,6 +228,8 @@ data class TeaItem(
     val storageCondition: String = "",
     val codexEntryId: String = "",
     val codexEntryName: String = "",
+    val purchaseChannel: String = "",
+    val craftFeatures: String = "",
     val latestGbScore: Double? = null,
     val latestPersonalScore: Int? = null,
     val repurchaseIntent: RepurchaseIntent = RepurchaseIntent.UNDECIDED,
@@ -206,4 +276,9 @@ data class TastingSession(
     val updatedAt: String,
     val gbEvalProfile: GbEvalProfile? = null,
     val factorSelections: GbFactorSelectionMap = GbFactorSelectionMap(),
+    val evalMode: TastingEvalMode = TastingEvalMode.GB_STANDARD,
+    val waterType: String = "",
+    val wakingState: String = "",
+    val steepCurve: SteepCurveRecord = SteepCurveRecord(),
+    val isBestBrew: Boolean = false,
 )

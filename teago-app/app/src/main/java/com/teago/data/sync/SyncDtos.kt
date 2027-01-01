@@ -8,6 +8,8 @@ import com.teago.domain.GbEvalProfile
 import com.teago.domain.GbFactorScores
 import com.teago.domain.GbFactorSelectionMap
 import com.teago.domain.RepurchaseIntent
+import com.teago.domain.SteepCurveRecord
+import com.teago.domain.TastingEvalMode
 import com.teago.domain.TastingSession
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaItem
@@ -123,6 +125,8 @@ object SyncJsonMapper {
             .put("storageCondition", tea.storageCondition)
             .put("codexEntryId", tea.codexEntryId)
             .put("codexEntryName", tea.codexEntryName)
+            .put("purchaseChannel", tea.purchaseChannel)
+            .put("craftFeatures", tea.craftFeatures)
             .put("latestGbScore", tea.latestGbScore ?: JSONObject.NULL)
             .put("latestPersonalScore", tea.latestPersonalScore ?: JSONObject.NULL)
             .put("repurchaseIntent", tea.repurchaseIntent.name)
@@ -169,6 +173,12 @@ object SyncJsonMapper {
             if (selJson.isNotEmpty()) {
                 put("factorSelections", JSONObject(selJson))
             }
+            put("evalMode", s.evalMode.name)
+            if (s.waterType.isNotBlank()) put("waterType", s.waterType)
+            if (s.wakingState.isNotBlank()) put("wakingState", s.wakingState)
+            val curveJson = s.steepCurve.encodeJson()
+            if (curveJson.isNotEmpty()) put("steepCurve", JSONObject(curveJson))
+            if (s.isBestBrew) put("isBestBrew", true)
         }
 
     fun parseRestoreManifest(json: String): RestoreManifest {
@@ -224,11 +234,19 @@ object SyncJsonMapper {
 
     private fun decodeTeaBundle(obj: JSONObject): Pair<TeaItem, List<TastingSession>> {
         val teaId = obj.getString("teaId")
+        val rawStatus = obj.optString("status")
+        val parsedStatus = TeaStatus.fromCode(rawStatus)
+        val rawIntent = RepurchaseIntent.fromCode(obj.optString("repurchaseIntent"))
+        val resolvedIntent = if (rawStatus == "AVOID" && rawIntent == RepurchaseIntent.UNDECIDED) {
+            RepurchaseIntent.AVOID
+        } else {
+            rawIntent
+        }
         val tea = TeaItem(
             teaId = teaId,
             name = obj.optString("name"),
             category = TeaCategory.fromCode(obj.optString("category")),
-            status = TeaStatus.fromCode(obj.optString("status")),
+            status = parsedStatus,
             brand = obj.optString("brand"),
             origin = obj.optString("origin"),
             harvestYear = obj.optNullableInt("harvestYear"),
@@ -251,9 +269,11 @@ object SyncJsonMapper {
             storageCondition = obj.optString("storageCondition"),
             codexEntryId = obj.optString("codexEntryId"),
             codexEntryName = obj.optString("codexEntryName"),
+            purchaseChannel = obj.optString("purchaseChannel"),
+            craftFeatures = obj.optString("craftFeatures"),
             latestGbScore = obj.optNullableDouble("latestGbScore"),
             latestPersonalScore = obj.optNullableInt("latestPersonalScore"),
-            repurchaseIntent = RepurchaseIntent.fromCode(obj.optString("repurchaseIntent")),
+            repurchaseIntent = resolvedIntent,
             flavorTags = jsonArrayToStrings(obj.optJSONArray("flavorTags")),
             createdAt = obj.optString("createdAt"),
             updatedAt = obj.optString("updatedAt"),
@@ -296,6 +316,11 @@ object SyncJsonMapper {
                             ?.toString()
                             ?.let(GbFactorSelectionMap::decodeJson)
                             ?: GbFactorSelectionMap(),
+                        evalMode = TastingEvalMode.fromCode(s.optNullableString("evalMode")),
+                        waterType = s.optString("waterType"),
+                        wakingState = s.optString("wakingState"),
+                        steepCurve = SteepCurveRecord.decodeJson(s.optJSONObject("steepCurve")?.toString()),
+                        isBestBrew = s.optBoolean("isBestBrew", false),
                     ),
                 )
             }

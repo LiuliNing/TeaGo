@@ -30,19 +30,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.teago.data.prefs.TeaPreferenceColors
 import com.teago.domain.AftertasteLevel
 import com.teago.domain.CaffeineLevel
 import com.teago.domain.EnduranceLevel
+import com.teago.domain.RepurchaseIntent
 import com.teago.domain.TeaDictionaries
 import com.teago.ui.components.FlavorTagChip
 import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
 
-/** Card 4: 口感与体感卡片（已移除数值喜爱度与复购意愿，行距紧凑展示）。 */
+/** Card 4: 口碑直选 + 口感与体感卡片（支持评茶现场直接标记 必囤 / 口粮 / 无感 / 避坑）。 */
 @Composable
 fun PersonalSubjectiveCard(
     state: TastingEvalUiState,
+    preferenceColors: TeaPreferenceColors,
+    onRepurchaseSelect: (RepurchaseIntent) -> Unit,
     onEnduranceSelect: (EnduranceLevel) -> Unit,
     onAftertasteSelect: (AftertasteLevel) -> Unit,
     onCaffeineSelect: (CaffeineLevel) -> Unit,
@@ -55,9 +59,47 @@ fun PersonalSubjectiveCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(TeaGoColors.Secondary))
-                Text("口感与体感", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
+                Text("口碑与体感", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
             }
-            Text("喜爱等级请在首页设置", fontSize = 10.sp, color = TeaGoColors.TextMuted)
+            Text("当场定口碑 · 同步至茶柜", fontSize = 10.sp, color = TeaGoColors.TextMuted)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("主观口碑", fontSize = 11.sp, color = TeaGoColors.TextSecondary)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(
+                    RepurchaseIntent.MUST_BUY,
+                    RepurchaseIntent.DAILY,
+                    RepurchaseIntent.NEUTRAL,
+                    RepurchaseIntent.AVOID,
+                ).forEach { tier ->
+                    val active = state.repurchaseIntent == tier
+                    val c = preferenceColors.colorFor(tier)
+                    Surface(
+                        color = if (active) c.copy(alpha = 0.16f) else TeaGoColors.SurfaceContainer,
+                        shape = RoundedCornerShape(50),
+                        border = if (active) BorderStroke(1.dp, c) else null,
+                        modifier = Modifier.clickable { onRepurchaseSelect(tier) },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(c))
+                            Text(
+                                text = preferenceColors.labelFor(tier),
+                                fontSize = 11.sp,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (active) c else TeaGoColors.TextSecondary,
+                            )
+                        }
+                    }
+                }
+            }
         }
         SubjectivePillRow("耐泡度", EnduranceLevel.entries, state.endurance, { it.label }, onEnduranceSelect)
         SubjectivePillRow("回甘生津", AftertasteLevel.entries, state.aftertaste, { it.label }, onAftertasteSelect)

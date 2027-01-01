@@ -33,6 +33,7 @@ data class TeaPackagingExtract(
     val harvestYear: Int? = null,
     val standardCode: String? = null,
     val grade: String? = null,
+    val craftFeatures: String? = null,
     val netWeightG: Double? = null,
     val ingredients: String? = null,
     val productionLicense: String? = null,
@@ -331,6 +332,7 @@ class TeaPackagingVisionService(
             - origin 对应食品产地/原料产地原文（如“云南省临沧市”或“福建武夷山”）。
             - standardCode 规范写为产品标准号/国标或企标编号（如 "GB/T 22111" 或 "GB/T 18745-2006"）。
             - grade 尽量规范为 "特级" / "一级" / "二级" 或包装原文等级。
+            - craftFeatures 提取包装上明确印出的季别或工艺特征（如 "明前"、"春茶"、"秋茶"、"特制熟茶"、"轻火"、"足火"、"饼茶" 等，多项用空格分隔），无则 null。
             - rawMaterialDate 填包装印刷的原料日期原文（如 "2018年9月18日"）；productionDate 填生产日期原文（如 "2022年9月24日"）。
             - harvestYear 为 4 位整数年份：若同时印有原料日期和生产日期，优先提取原料日期年份；否则提取采摘或生产年份；无则 null。
             - netWeightG 为净含量数值（单位统一换算为克，如 357克 / 357g -> 357.0，1kg -> 1000.0），无则 null。
@@ -344,6 +346,7 @@ class TeaPackagingVisionService(
               "harvestYear": number|null,
               "standardCode": string|null,
               "grade": string|null,
+              "craftFeatures": string|null,
               "netWeightG": number|null,
               "ingredients": string|null,
               "productionLicense": string|null,
@@ -400,6 +403,7 @@ class TeaPackagingVisionService(
                 harvestYear = yearVal,
                 standardCode = optCleanString("standardCode"),
                 grade = optCleanString("grade"),
+                craftFeatures = optCleanString("craftFeatures"),
                 netWeightG = weightVal,
                 ingredients = optCleanString("ingredients"),
                 productionLicense = optCleanString("productionLicense"),

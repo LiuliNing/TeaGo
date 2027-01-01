@@ -3,6 +3,7 @@ package com.teago.ui.cabinet
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,8 +36,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -64,6 +71,8 @@ fun TeaCabinetRoute(
         preferenceColors = preferenceColors,
         onSelectStatus = viewModel::selectStatus,
         onSelectCategory = viewModel::selectCategory,
+        onSelectPreference = viewModel::selectPreference,
+        onSelectSort = viewModel::selectSort,
         onToggleSearch = viewModel::toggleSearch,
         onSearchQueryChange = viewModel::updateSearchQuery,
         onToggleViewMode = viewModel::toggleViewMode,
@@ -81,6 +90,8 @@ fun TeaCabinetScreen(
     preferenceColors: TeaPreferenceColors,
     onSelectStatus: (TeaStatus?) -> Unit,
     onSelectCategory: (TeaCategory?) -> Unit,
+    onSelectPreference: (RepurchaseIntent?) -> Unit,
+    onSelectSort: (TeaCabinetSort) -> Unit,
     onToggleSearch: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onToggleViewMode: () -> Unit,
@@ -90,6 +101,8 @@ fun TeaCabinetScreen(
     onOpenQrSync: () -> Unit,
     onOpenAiSettings: () -> Unit,
 ) {
+    var showInsightsSheet by remember { mutableStateOf(false) }
+    var sortMenuExpanded by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -133,7 +146,10 @@ fun TeaCabinetScreen(
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    IconButton(onClick = { showInsightsSheet = true }, modifier = Modifier.size(36.dp)) {
+                        Icon(TeaGoIcons.Chart, contentDescription = "茶账本洞察", tint = TeaGoColors.TextSecondary, modifier = Modifier.size(20.dp))
+                    }
                     IconButton(onClick = onToggleSearch, modifier = Modifier.size(36.dp)) {
                         Icon(TeaGoIcons.Search, contentDescription = "搜索", tint = TeaGoColors.TextSecondary, modifier = Modifier.size(20.dp))
                     }
@@ -157,7 +173,7 @@ fun TeaCabinetScreen(
                         )
                     }
                     IconButton(onClick = onOpenAiSettings, modifier = Modifier.size(36.dp)) {
-                        Icon(TeaGoIcons.Settings, contentDescription = "AI 识图配置", tint = TeaGoColors.TextSecondary, modifier = Modifier.size(20.dp))
+                        Icon(TeaGoIcons.Settings, contentDescription = "TeaGo 设置", tint = TeaGoColors.TextSecondary, modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -167,7 +183,7 @@ fun TeaCabinetScreen(
                     value = state.searchQuery,
                     onValueChange = onSearchQueryChange,
                     singleLine = true,
-                    placeholder = { Text("搜茶名、品牌、产区、国标或风味词", fontSize = 13.sp) },
+                    placeholder = { Text("搜茶名、品牌、产区、渠道、工艺或风味词", fontSize = 13.sp) },
                     trailingIcon = {
                         if (state.searchQuery.isNotEmpty()) {
                             IconButton(onClick = { onSearchQueryChange("") }) {
@@ -236,6 +252,109 @@ fun TeaCabinetScreen(
                         isPrimaryDark = false,
                         onClick = { onSelectCategory(if (state.selectedCategory == cat) null else cat) },
                     )
+                }
+            }
+
+            // 第三行：口碑色标快筛 + 排序开关
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(
+                        RepurchaseIntent.MUST_BUY,
+                        RepurchaseIntent.DAILY,
+                        RepurchaseIntent.NEUTRAL,
+                        RepurchaseIntent.AVOID,
+                    ).forEach { tier ->
+                        val active = state.selectedPreference == tier
+                        val c = preferenceColors.colorFor(tier)
+                        Surface(
+                            color = if (active) c.copy(alpha = 0.16f) else TeaGoColors.SurfaceLow,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, if (active) c else TeaGoColors.Border),
+                            modifier = Modifier.clickable { onSelectPreference(tier) },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(c),
+                                )
+                                Text(
+                                    text = preferenceColors.labelFor(tier),
+                                    fontSize = 11.sp,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (active) c else TeaGoColors.TextSecondary,
+                                )
+                            }
+                        }
+                    }
+                }
+                Box(modifier = Modifier.padding(start = 8.dp)) {
+                    Surface(
+                        color = if (state.sort != TeaCabinetSort.RECENT) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceLow,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(
+                            1.dp,
+                            if (state.sort != TeaCabinetSort.RECENT) TeaGoColors.PrimaryContainer else TeaGoColors.Border,
+                        ),
+                        modifier = Modifier.clickable { sortMenuExpanded = true },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = TeaGoIcons.Sort,
+                                contentDescription = "排序",
+                                tint = if (state.sort != TeaCabinetSort.RECENT) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = state.sort.label,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = if (state.sort != TeaCabinetSort.RECENT) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+                            )
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = sortMenuExpanded,
+                        onDismissRequest = { sortMenuExpanded = false },
+                    ) {
+                        TeaCabinetSort.entries.forEach { option ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = option.label,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (option == state.sort) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (option == state.sort) TeaGoColors.Primary else TeaGoColors.TextPrimary,
+                                    )
+                                },
+                                onClick = {
+                                    sortMenuExpanded = false
+                                    onSelectSort(option)
+                                },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -324,6 +443,15 @@ fun TeaCabinetScreen(
                 Text("记一款茶", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
+    }
+
+    if (showInsightsSheet) {
+        TeaCabinetInsightsSheet(
+            insights = state.insights,
+            preferenceColors = preferenceColors,
+            onOpenTeaDetail = onOpenTeaDetail,
+            onDismiss = { showInsightsSheet = false },
+        )
     }
 }
 

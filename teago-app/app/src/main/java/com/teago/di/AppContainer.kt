@@ -4,6 +4,7 @@ import android.content.Context
 import com.teago.data.ai.TeaAiAdvisorService
 import com.teago.data.ai.TeaAiKnowledgeStore
 import com.teago.data.ai.TeaAiSettingsStore
+import com.teago.data.ai.TeaGlobalChatStore
 import com.teago.data.ai.TeaPackagingVisionService
 import com.teago.data.ai.TeaQuickIdentifyService
 import com.teago.data.codex.TeaCodexRepository
@@ -29,6 +30,7 @@ class AppContainer(context: Context) {
     val teaQuickIdentifyService: TeaQuickIdentifyService =
         TeaQuickIdentifyService(packagingVisionService)
     val teaAiKnowledgeStore: TeaAiKnowledgeStore = TeaAiKnowledgeStore(appContext)
+    val globalChatStore: TeaGlobalChatStore = TeaGlobalChatStore(appContext)
     val teaAiAdvisorService: TeaAiAdvisorService =
         TeaAiAdvisorService(appContext, aiSettingsStore)
     val preferenceColorsStore: TeaPreferenceColorsStore = TeaPreferenceColorsStore(appContext)

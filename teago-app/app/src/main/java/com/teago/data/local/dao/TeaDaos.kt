@@ -66,6 +66,9 @@ interface TastingSessionDao {
 
     @Query("DELETE FROM tasting_sessions WHERE tea_id = :teaId")
     suspend fun deleteForTea(teaId: String)
+
+    @Query("UPDATE tasting_sessions SET is_best_brew = 0 WHERE tea_id = :teaId AND is_best_brew != 0")
+    suspend fun clearBestBrewForTea(teaId: String)
 }
 
 /** 媒体资产索引 DAO。 */

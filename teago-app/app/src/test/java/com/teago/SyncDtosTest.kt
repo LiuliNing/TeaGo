@@ -12,6 +12,8 @@ import com.teago.domain.GbFactorSelection
 import com.teago.domain.GbFactorSelectionMap
 import com.teago.domain.GbQualityTier
 import com.teago.domain.RepurchaseIntent
+import com.teago.domain.SteepCurveRecord
+import com.teago.domain.TastingEvalMode
 import com.teago.domain.TastingSession
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaItem
@@ -68,6 +70,8 @@ class SyncDtosTest {
             storageCondition = "避光防潮密封",
             codexEntryId = "codex_builtin_wuyi_shuixian",
             codexEntryName = "武夷水仙",
+            purchaseChannel = "线上官旗",
+            craftFeatures = "春茶 足火",
             latestGbScore = 89.5,
             latestPersonalScore = 92,
             repurchaseIntent = RepurchaseIntent.MUST_BUY,
@@ -104,6 +108,11 @@ class SyncDtosTest {
                     summary = "甲 · 品种花果香·浓郁优雅（兰花/果香高扬）",
                 ),
             ),
+            evalMode = TastingEvalMode.DAILY,
+            waterType = "山泉水",
+            wakingState = "温润泡1次",
+            steepCurve = SteepCurveRecord(earlySeconds = "5s/8s", earlyNotes = "兰花高扬"),
+            isBestBrew = true,
         )
 
         val commitJson = SyncJsonMapper.encodeCommitBody(listOf(tea to listOf(sess)))
@@ -117,6 +126,8 @@ class SyncDtosTest {
         assertEquals("示例茶业有限公司", decoded[0].first.manufacturer)
         assertEquals("codex_builtin_wuyi_shuixian", decoded[0].first.codexEntryId)
         assertEquals("武夷水仙", decoded[0].first.codexEntryName)
+        assertEquals("线上官旗", decoded[0].first.purchaseChannel)
+        assertEquals("春茶 足火", decoded[0].first.craftFeatures)
         val restoredSess = decoded[0].second[0]
         assertEquals(89.5, restoredSess.gbWeightedScore, 0.001)
         assertEquals(EnduranceLevel.THREE_PLUS, restoredSess.endurance)
@@ -124,5 +135,33 @@ class SyncDtosTest {
         assertEquals(GbEvalProfile.OOLONG, restoredSess.gbEvalProfile)
         assertEquals(GbQualityTier.GRADE_A, restoredSess.factorSelections.aroma.tier)
         assertEquals(listOf("兰花/果香高扬"), restoredSess.factorSelections.aroma.selectedTags)
+        assertEquals(TastingEvalMode.DAILY, restoredSess.evalMode)
+        assertEquals("山泉水", restoredSess.waterType)
+        assertEquals("温润泡1次", restoredSess.wakingState)
+        assertEquals("5s/8s", restoredSess.steepCurve.earlySeconds)
+        assertTrue(restoredSess.isBestBrew)
+    }
+
+    @Test
+    fun `restores legacy AVOID tea status cleanly as FINISHED with AVOID intent`() {
+        val legacyJson = """
+            {
+              "teas": [
+                {
+                  "teaId": "tea_legacy_avoid_sync",
+                  "name": "旧避雷茶",
+                  "category": "DARK",
+                  "status": "AVOID",
+                  "repurchaseIntent": "UNDECIDED",
+                  "tastings": []
+                }
+              ],
+              "mediaRefs": []
+            }
+        """.trimIndent()
+        val (decoded, _) = SyncJsonMapper.parseRestorePayload(legacyJson)
+        assertEquals(1, decoded.size)
+        assertEquals(TeaStatus.FINISHED, decoded[0].first.status)
+        assertEquals(RepurchaseIntent.AVOID, decoded[0].first.repurchaseIntent)
     }
 }

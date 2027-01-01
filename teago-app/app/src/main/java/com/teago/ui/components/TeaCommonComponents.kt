@@ -173,7 +173,6 @@ fun TeaStatusChip(status: TeaStatus, modifier: Modifier = Modifier) {
         TeaStatus.WISHLIST -> TeaGoColors.SecondaryTint to TeaGoColors.Secondary
         TeaStatus.AGING -> TeaGoColors.SurfaceContainer to TeaGoColors.TextSecondary
         TeaStatus.FINISHED -> TeaGoColors.SurfaceLow to TeaGoColors.TextMuted
-        TeaStatus.AVOID -> TeaGoColors.ErrorContainer to TeaGoColors.OnErrorContainer
     }
     Surface(
         modifier = modifier,

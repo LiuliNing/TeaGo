@@ -17,6 +17,8 @@ import com.teago.domain.GbFactorSelection
 import com.teago.domain.GbFactorSelectionMap
 import com.teago.domain.GbQualityTier
 import com.teago.domain.RepurchaseIntent
+import com.teago.domain.SteepCurveRecord
+import com.teago.domain.TastingEvalMode
 import com.teago.domain.TastingSession
 import com.teago.domain.TeaCategory
 import com.teago.domain.TeaItem
@@ -25,7 +27,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -132,17 +136,94 @@ class TeaRepositoryCascadeTest {
         assertEquals(1, sessionsAfterTeaEdit.size)
         assertEquals("双江鼎亿茶业有限公司", repository.getTeaById(teaId)?.manufacturer)
 
-        // 验证首页切换三级喜爱色标，且后续保存新评测不会覆写首页选定的喜爱色标
-        repository.updateRepurchaseIntent(teaId, RepurchaseIntent.NEUTRAL)
-        assertEquals(RepurchaseIntent.NEUTRAL, repository.getTeaById(teaId)?.repurchaseIntent)
+        // 验证首页切换四档口碑色标后，未选口碑(UNDECIDED)的评测不覆盖原口碑，明确选择口碑的评测同步写回茶卡
+        repository.updateRepurchaseIntent(teaId, RepurchaseIntent.DAILY)
+        assertEquals(RepurchaseIntent.DAILY, repository.getTeaById(teaId)?.repurchaseIntent)
         repository.saveTastingSession(
-            session.copy(sessionId = "sess_1798450002000_ef56", repurchaseIntent = RepurchaseIntent.AVOID),
+            session.copy(sessionId = "sess_1798450002000_ef56", repurchaseIntent = RepurchaseIntent.UNDECIDED),
         )
-        assertEquals(RepurchaseIntent.NEUTRAL, repository.getTeaById(teaId)?.repurchaseIntent)
+        assertEquals(RepurchaseIntent.DAILY, repository.getTeaById(teaId)?.repurchaseIntent)
+        repository.saveTastingSession(
+            session.copy(sessionId = "sess_1798450003000_gh78", repurchaseIntent = RepurchaseIntent.AVOID),
+        )
+        assertEquals(RepurchaseIntent.AVOID, repository.getTeaById(teaId)?.repurchaseIntent)
     }
 
     @Test
-    fun `migration 1 to 4 preserves existing v1 tea rows and adds packaging codex and eval profile columns`() {
+    fun `daily tasting never pollutes gb score and best brew stays unique per tea`() = runBlocking {
+        val teaId = "tea_daily_best_1"
+        repository.saveTea(
+            TeaItem(
+                teaId = teaId,
+                name = "正山小种野茶",
+                category = TeaCategory.BLACK,
+                status = TeaStatus.DRINKING,
+                purchaseChannel = "线上官旗",
+                craftFeatures = "春茶 轻烟",
+                createdAt = "2027-01-01T08:00:00Z",
+                updatedAt = "2027-01-01T08:00:00Z",
+            ),
+        )
+
+        // 1. 仅记录日常品饮（DAILY）：latestGbScore 必须保持 null
+        val dailySess1 = TastingSession(
+            sessionId = "sess_daily_1",
+            teaId = teaId,
+            tastedAt = "2027-01-01T09:00:00Z",
+            vessel = BrewVessel.GAIWAN,
+            leafGrams = 5.0,
+            waterTempC = 92,
+            volumeMl = 110,
+            factorScores = GbFactorScores(85, 85, 85, 85, 85),
+            gbWeightedScore = 0.0,
+            personalScore = 90,
+            endurance = EnduranceLevel.FIVE_PLUS,
+            aftertaste = AftertasteLevel.MEDIUM,
+            caffeineLevel = CaffeineLevel.LOW,
+            repurchaseIntent = RepurchaseIntent.DAILY,
+            flavorTags = listOf("蜜香"),
+            notes = "日常顺口",
+            dryPhotoRef = null,
+            liquorPhotoRef = null,
+            leafPhotoRef = null,
+            updatedAt = "2027-01-01T09:00:00Z",
+            evalMode = TastingEvalMode.DAILY,
+            waterType = "山泉水",
+            wakingState = "温润泡1次",
+            steepCurve = SteepCurveRecord(earlySeconds = "5s/8s", earlyNotes = "蜜甜"),
+            isBestBrew = true,
+        )
+        repository.saveTastingSession(dailySess1)
+        assertNull(repository.getTeaById(teaId)?.latestGbScore)
+        assertEquals(RepurchaseIntent.DAILY, repository.getTeaById(teaId)?.repurchaseIntent)
+        assertTrue(repository.getTastingById("sess_daily_1")?.isBestBrew == true)
+
+        // 2. 新增国标审评：写入真实国标分；随后再记日常品饮，不可覆盖该国标分
+        val gbSess = dailySess1.copy(
+            sessionId = "sess_gb_1",
+            tastedAt = "2027-01-01T10:00:00Z",
+            gbWeightedScore = 91.2,
+            evalMode = TastingEvalMode.GB_STANDARD,
+            isBestBrew = false,
+        )
+        repository.saveTastingSession(gbSess)
+        assertEquals(91.2, repository.getTeaById(teaId)?.latestGbScore!!, 0.001)
+
+        val dailySess2 = dailySess1.copy(
+            sessionId = "sess_daily_2",
+            tastedAt = "2027-01-01T11:00:00Z",
+            gbWeightedScore = 0.0,
+            isBestBrew = true,
+        )
+        repository.saveTastingSession(dailySess2)
+        assertEquals(91.2, repository.getTeaById(teaId)?.latestGbScore!!, 0.001)
+        // 验证最佳泡法唯一性：sess_daily_1 已被清零，仅 sess_daily_2 为 true
+        assertFalse(repository.getTastingById("sess_daily_1")?.isBestBrew == true)
+        assertTrue(repository.getTastingById("sess_daily_2")?.isBestBrew == true)
+    }
+
+    @Test
+    fun `migration 1 to 6 preserves existing v1 tea rows and migrates legacy AVOID status`() {
         val dbName = "teago_migration_test.db"
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         context.deleteDatabase(dbName)
@@ -236,6 +317,16 @@ class TeaRepositoryCascadeTest {
                             )
                             """.trimIndent(),
                         )
+                        db.execSQL(
+                            """
+                            INSERT INTO tea_items VALUES (
+                                'tea_legacy_avoid', '踩坑碎银子', 'DARK', 'AVOID', '杂牌', '云南', 2022,
+                                '', '', 50.0, 100.0, 100.0,
+                                NULL, NULL, NULL, NULL, NULL, 'UNDECIDED', '[]',
+                                '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z', 0
+                            )
+                            """.trimIndent(),
+                        )
                     }
 
                     override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {}
@@ -244,13 +335,14 @@ class TeaRepositoryCascadeTest {
         )
         helper.writableDatabase.close()
 
-        // 2. 用 v5 Room Database + MIGRATION_1_2 .. MIGRATION_4_5 打开并校验旧记录与新列默认值
+        // 2. 用 v6 Room Database + MIGRATION_1_2 .. MIGRATION_5_6 打开并校验旧记录与新列默认值
         val migratedDb = Room.databaseBuilder(context, TeaGoDatabase::class.java, dbName)
             .addMigrations(
                 TeaGoDatabase.MIGRATION_1_2,
                 TeaGoDatabase.MIGRATION_2_3,
                 TeaGoDatabase.MIGRATION_3_4,
                 TeaGoDatabase.MIGRATION_4_5,
+                TeaGoDatabase.MIGRATION_5_6,
             )
             .allowMainThreadQueries()
             .build()
@@ -262,6 +354,13 @@ class TeaRepositoryCascadeTest {
             assertTrue(legacyTea?.packagingPhotoRefs?.isEmpty() == true)
             assertEquals("", legacyTea?.manufacturer)
             assertEquals("", legacyTea?.codexEntryId)
+            assertEquals("", legacyTea?.purchaseChannel)
+            assertEquals("", legacyTea?.craftFeatures)
+
+            val avoidTea = runBlocking { repo.getTeaById("tea_legacy_avoid") }
+            assertNotNull(avoidTea)
+            assertEquals(TeaStatus.FINISHED, avoidTea?.status)
+            assertEquals(RepurchaseIntent.AVOID, avoidTea?.repurchaseIntent)
         } finally {
             migratedDb.close()
             context.deleteDatabase(dbName)

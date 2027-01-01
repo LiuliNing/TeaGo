@@ -230,7 +230,7 @@ private fun GbScorePill(gbScore: Double?) {
     }
 }
 
-/** 首页可直选的三级喜爱色标（绿=喜欢 / 黄=一般 / 红=不喜 / 灰=未标，颜色可在设置中自定义）。 */
+/** 首页可直选的四档主观口碑色标（必囤 / 口粮 / 无感 / 避坑 / 未标，颜色可在设置中自定义）。 */
 @Composable
 private fun PreferenceColorBadge(
     intent: RepurchaseIntent,
@@ -276,6 +276,7 @@ private fun PreferenceColorBadge(
         ) {
             listOf(
                 RepurchaseIntent.MUST_BUY,
+                RepurchaseIntent.DAILY,
                 RepurchaseIntent.NEUTRAL,
                 RepurchaseIntent.AVOID,
                 RepurchaseIntent.UNDECIDED,

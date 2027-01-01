@@ -14,6 +14,7 @@ import com.teago.data.codex.TeaCodexRepository
 import com.teago.data.repository.TeaRepository
 import com.teago.domain.GbCategoryWeights
 import com.teago.domain.GbScoringEngine
+import com.teago.domain.TastingEvalMode
 import com.teago.domain.TastingSession
 import com.teago.domain.TeaCostCalculator
 import com.teago.domain.TeaCostSummary
@@ -44,6 +45,8 @@ enum class DetailPhotoSlot(val label: String) {
 data class TeaDetailUiState(
     val tea: TeaItem? = null,
     val tastings: List<TastingSession> = emptyList(),
+    val latestGbSession: TastingSession? = null,
+    val bestBrewSession: TastingSession? = null,
     val weights: GbCategoryWeights? = null,
     val costSummary: TeaCostSummary? = null,
     val boundCodex: CodexTeaEntry? = null,
@@ -113,7 +116,9 @@ class TeaDetailViewModel(
             null
         }
         val refCodex = bound ?: suggested
-        val activeProfile = tastings.firstOrNull()?.gbEvalProfile
+        val latestGbSession = tastings.firstOrNull { it.evalMode == TastingEvalMode.GB_STANDARD }
+        val bestBrewSession = tastings.firstOrNull { it.isBestBrew }
+        val activeProfile = latestGbSession?.gbEvalProfile
             ?: tea?.let {
                 GbScoringEngine.inferProfile(
                     category = it.category,
@@ -125,6 +130,8 @@ class TeaDetailViewModel(
         TeaDetailUiState(
             tea = tea,
             tastings = tastings,
+            latestGbSession = latestGbSession,
+            bestBrewSession = bestBrewSession,
             weights = activeProfile?.let { GbScoringEngine.weightsFor(it) },
             costSummary = tea?.let { TeaCostCalculator.calculate(it.purchasePrice, it.netWeightG) },
             boundCodex = bound,
