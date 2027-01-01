@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.hypot
 
 class TeaBeginnerGuideTest {
 
@@ -75,6 +76,32 @@ class TeaBeginnerGuideTest {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `tea table zones stay inside bounds and never overlap`() {
+        val leftZoneIds = setOf("mug", "easy_cup")
+        val pointNodes = TeaBeginnerCatalog.vessels.filter { it.id != "tea_tray" }
+        assertEquals(11, pointNodes.size)
+
+        for (node in pointNodes) {
+            if (node.id in leftZoneIds) {
+                assertTrue("${node.id} x out of left zone", node.tableZone.x in 0.06f..0.22f)
+                assertTrue("${node.id} y out of left zone", node.tableZone.y in 0.20f..0.85f)
+            } else {
+                assertTrue("${node.id} x out of right zone", node.tableZone.x in 0.34f..0.92f)
+                assertTrue("${node.id} y out of right zone", node.tableZone.y in 0.18f..0.88f)
+            }
+        }
+
+        for (i in pointNodes.indices) {
+            for (j in i + 1 until pointNodes.size) {
+                val a = pointNodes[i]
+                val b = pointNodes[j]
+                val dist = hypot(a.tableZone.x - b.tableZone.x, a.tableZone.y - b.tableZone.y)
+                assertTrue("overlap between ${a.id} and ${b.id}: dist=$dist", dist >= 0.20f)
             }
         }
     }

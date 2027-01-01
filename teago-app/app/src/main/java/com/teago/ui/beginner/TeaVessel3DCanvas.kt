@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -652,10 +653,15 @@ fun TeaVessel3DStage(
     supports3D: Boolean,
     supportsExplode: Boolean,
     explodeHint: String,
+    onSwitchToTableMap: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     if (!supports3D) {
-        TeaToolVectorDiagram(vesselId = vesselId, modifier = modifier)
+        TeaToolVectorDiagram(
+            vesselId = vesselId,
+            onSwitchToTableMap = onSwitchToTableMap,
+            modifier = modifier,
+        )
         return
     }
 
@@ -692,7 +698,7 @@ fun TeaVessel3DStage(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(236.dp)
+                    .height(206.dp)
                     .pointerInput(vesselId) {
                         detectDragGestures { change, dragAmount ->
                             change.consume()
@@ -883,13 +889,29 @@ fun TeaVessel3DStage(
                     )
                 }
 
-                // 右上角模式与复位按钮
+                // 右上角模式、茶席图与复位按钮
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(10.dp),
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
+                    if (onSwitchToTableMap != null) {
+                        Surface(
+                            color = TeaGoColors.PrimaryTint,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.35f)),
+                            modifier = Modifier.clickable(onClick = onSwitchToTableMap),
+                        ) {
+                            Text(
+                                text = "俯视茶席",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TeaGoColors.Primary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
                     Surface(
                         color = TeaGoColors.SurfaceCard.copy(alpha = 0.92f),
                         shape = RoundedCornerShape(50),
@@ -925,30 +947,21 @@ fun TeaVessel3DStage(
             }
 
             if (supportsExplode) {
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(TeaGoColors.SurfaceCard)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = explodeHint.ifBlank { "结构拆解" },
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = TeaGoColors.Primary,
-                        )
-                        Text(
-                            text = "${(explodeProgress * 100).toInt()}%",
-                            style = TeaGoTypographyTokens.MonoTabular,
-                            fontSize = 11.sp,
-                            color = TeaGoColors.TextMuted,
-                        )
-                    }
+                    Text(
+                        text = if (vesselId == "gaiwan") "三才拆解" else "内胆拆解",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TeaGoColors.Primary,
+                        modifier = Modifier.widthIn(min = 44.dp),
+                    )
                     Slider(
                         value = explodeProgress,
                         onValueChange = { explodeProgress = it },
@@ -957,7 +970,15 @@ fun TeaVessel3DStage(
                             activeTrackColor = TeaGoColors.PrimaryContainer,
                             inactiveTrackColor = TeaGoColors.SurfaceContainerHigh,
                         ),
-                        modifier = Modifier.height(26.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(26.dp),
+                    )
+                    Text(
+                        text = "${(explodeProgress * 100).toInt()}%",
+                        style = TeaGoTypographyTokens.MonoTabular,
+                        fontSize = 10.sp,
+                        color = TeaGoColors.TextMuted,
                     )
                 }
             }
@@ -1033,6 +1054,7 @@ private fun DrawScope.drawCallout3D(
 @Composable
 fun TeaToolVectorDiagram(
     vesselId: String,
+    onSwitchToTableMap: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalTeaGoPalette.current
@@ -1050,7 +1072,7 @@ fun TeaToolVectorDiagram(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(176.dp),
+                .height(206.dp),
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val cx = size.width / 2f
@@ -1190,6 +1212,25 @@ fun TeaToolVectorDiagram(
                     color = TeaGoColors.TextSecondary,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                 )
+            }
+            if (onSwitchToTableMap != null) {
+                Surface(
+                    color = TeaGoColors.PrimaryTint,
+                    shape = RoundedCornerShape(50),
+                    border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(10.dp)
+                        .clickable(onClick = onSwitchToTableMap),
+                ) {
+                    Text(
+                        text = "俯视茶席",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TeaGoColors.Primary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
             }
         }
     }

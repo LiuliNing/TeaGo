@@ -2,6 +2,7 @@ package com.teago.ui.beginner
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -37,26 +39,31 @@ import com.teago.ui.theme.TeaGoRadii
 import kotlin.math.hypot
 
 /**
- * 交互式俯视茶席摆台图：点选席上任意器皿位置，立刻选中对应条目联动上方 3D/矢量舞台与讲解卡。
+ * 交互式俯视茶席摆台图（严格 2 区 + 3×3 防碰撞网格）：
+ * - 左栏懒人区（马克杯、飘逸杯）；
+ * - 右栏功夫茶席（9 件圆点均匀分布在 3×3 网格 + 中列壶承底框），杜绝文字遮挡或越界；
+ * - 支持与 3D 舞台原地互切。
  */
 @Composable
 fun InteractiveTeaTableMap(
     vessels: List<BeginnerVesselItem>,
     selectedVesselId: String,
     onSelectVessel: (String) -> Unit,
+    onSwitchTo3D: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalTeaGoPalette.current
     val textMeasurer = rememberTextMeasurer()
     val normalTextStyle = remember(palette.textSecondary) {
-        TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Medium, color = palette.textSecondary)
+        TextStyle(fontSize = 9.5.sp, fontWeight = FontWeight.Medium, color = palette.textSecondary)
     }
     val activeTextStyle = remember(palette.primary) {
-        TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Bold, color = palette.primary)
+        TextStyle(fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = palette.primary)
     }
     val zoneHintStyle = remember(palette.textMuted) {
-        TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Normal, color = palette.textMuted)
+        TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Medium, color = palette.textMuted)
     }
+    val trayActive = selectedVesselId == "tea_tray"
 
     Surface(
         color = TeaGoColors.SurfaceCard,
@@ -64,151 +71,210 @@ fun InteractiveTeaTableMap(
         border = BorderStroke(1.dp, TeaGoColors.Border),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("茶席俯视摆台（点哪件讲哪件）", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
-                Text("左简泡 · 中功夫 · 右工具", fontSize = 10.sp, color = TeaGoColors.TextMuted)
+                Text("俯视茶席（点击选器皿）", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        color = if (trayActive) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceLow,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, if (trayActive) TeaGoColors.Primary else TeaGoColors.Border),
+                        modifier = Modifier.clickable { onSelectVessel("tea_tray") },
+                    ) {
+                        Text(
+                            text = "壶承茶盘",
+                            fontSize = 10.sp,
+                            fontWeight = if (trayActive) FontWeight.Bold else FontWeight.Medium,
+                            color = if (trayActive) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                    if (onSwitchTo3D != null) {
+                        Surface(
+                            color = TeaGoColors.PrimaryContainer,
+                            shape = RoundedCornerShape(50),
+                            modifier = Modifier.clickable(onClick = onSwitchTo3D),
+                        ) {
+                            Text(
+                                text = "看 3D",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
+                }
             }
 
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(172.dp)
+                    .height(196.dp)
                     .pointerInput(vessels) {
                         detectTapGestures { offset ->
                             val w = size.width.toFloat().coerceAtLeast(1f)
                             val h = size.height.toFloat().coerceAtLeast(1f)
-                            // 优先匹配小半径的具体器皿，再匹配较大的茶盘壶承底座
-                            val hit = vessels
-                                .sortedBy { it.tableZone.radius }
-                                .firstOrNull { item ->
-                                    val zx = item.tableZone.x * w
-                                    val zy = item.tableZone.y * h
-                                    val hitR = (item.tableZone.radius * minOf(w, h)).coerceAtLeast(24.dp.toPx())
-                                    hypot(offset.x - zx, offset.y - zy) <= hitR
+                            val hitR = 26.dp.toPx()
+                            val pointNodes = vessels.filter { it.id != "tea_tray" }
+                            val nearest = pointNodes
+                                .map { item ->
+                                    item to hypot(offset.x - item.tableZone.x * w, offset.y - item.tableZone.y * h)
                                 }
-                            if (hit != null) {
-                                onSelectVessel(hit.id)
+                                .minByOrNull { it.second }
+
+                            if (nearest != null && nearest.second <= hitR) {
+                                onSelectVessel(nearest.first.id)
+                            } else if (offset.x in (w * 0.50f)..(w * 0.77f) && offset.y in (h * 0.14f)..(h * 0.68f)) {
+                                // 点中中列壶承茶盘虚线底框空白区域时选中茶盘
+                                onSelectVessel("tea_tray")
                             }
                         }
                     },
             ) {
                 val w = size.width
                 val h = size.height
-                val dash = PathEffect.dashPathEffect(floatArrayOf(8f, 6f), 0f)
+                val dash = PathEffect.dashPathEffect(floatArrayOf(7f, 5f), 0f)
 
-                // 左区：日常简泡区虚线框
+                // 左区：懒人单杯区 (0.02..0.26)
                 drawRoundRect(
                     color = palette.surfaceLow,
-                    topLeft = Offset(w * 0.03f, h * 0.06f),
-                    size = Size(w * 0.27f, h * 0.88f),
+                    topLeft = Offset(w * 0.02f, h * 0.03f),
+                    size = Size(w * 0.24f, h * 0.94f),
                     cornerRadius = CornerRadius(10.dp.toPx()),
                 )
                 drawRoundRect(
                     color = palette.border,
-                    topLeft = Offset(w * 0.03f, h * 0.06f),
-                    size = Size(w * 0.27f, h * 0.88f),
+                    topLeft = Offset(w * 0.02f, h * 0.03f),
+                    size = Size(w * 0.24f, h * 0.94f),
                     cornerRadius = CornerRadius(10.dp.toPx()),
                     style = Stroke(width = 1.dp.toPx(), pathEffect = dash),
                 )
 
-                // 右区：功夫茶席桌垫背景
+                // 右区：功夫茶席 (0.29..0.98)
                 drawRoundRect(
                     color = palette.surfaceLow.copy(alpha = 0.72f),
-                    topLeft = Offset(w * 0.33f, h * 0.06f),
-                    size = Size(w * 0.64f, h * 0.88f),
+                    topLeft = Offset(w * 0.29f, h * 0.03f),
+                    size = Size(w * 0.69f, h * 0.94f),
                     cornerRadius = CornerRadius(10.dp.toPx()),
                 )
                 drawRoundRect(
                     color = palette.border,
-                    topLeft = Offset(w * 0.33f, h * 0.06f),
-                    size = Size(w * 0.64f, h * 0.88f),
+                    topLeft = Offset(w * 0.29f, h * 0.03f),
+                    size = Size(w * 0.69f, h * 0.94f),
                     cornerRadius = CornerRadius(10.dp.toPx()),
                     style = Stroke(width = 1.dp.toPx()),
                 )
 
-                val lazyHint = textMeasurer.measure("懒人单杯区", style = zoneHintStyle)
-                drawText(lazyHint, topLeft = Offset(w * 0.06f, h * 0.09f))
+                val lazyHint = textMeasurer.measure("懒人区", style = zoneHintStyle)
+                drawText(lazyHint, topLeft = Offset(w * 0.045f, h * 0.055f))
 
-                // 先绘制较大底托（tea_tray），再绘制各器皿节点避免覆盖
-                val ordered = vessels.sortedByDescending { it.tableZone.radius }
-                for (item in ordered) {
+                val gongfuHint = textMeasurer.measure("功夫茶席", style = zoneHintStyle)
+                drawText(gongfuHint, topLeft = Offset(w * 0.315f, h * 0.055f))
+
+                // 右区中列主泡区虚线框表示「壶承茶盘」底座（不放字压住节点）
+                drawRoundRect(
+                    color = if (trayActive) palette.primaryTint.copy(alpha = 0.75f) else palette.surfaceCard.copy(alpha = 0.55f),
+                    topLeft = Offset(w * 0.525f, h * 0.14f),
+                    size = Size(w * 0.22f, h * 0.53f),
+                    cornerRadius = CornerRadius(12.dp.toPx()),
+                )
+                drawRoundRect(
+                    color = if (trayActive) palette.primary else palette.outlineVariant,
+                    topLeft = Offset(w * 0.525f, h * 0.14f),
+                    size = Size(w * 0.22f, h * 0.53f),
+                    cornerRadius = CornerRadius(12.dp.toPx()),
+                    style = Stroke(width = if (trayActive) 2.dp.toPx() else 1.dp.toPx(), pathEffect = if (trayActive) null else dash),
+                )
+
+                // 均匀绘制 11 个器皿节点（圆点半径统一 12.5dp，线条全留在圆内）
+                val nodeR = 12.5.dp.toPx()
+                val pointNodes = vessels.filter { it.id != "tea_tray" }
+                for (item in pointNodes) {
                     val active = item.id == selectedVesselId
                     val cx = item.tableZone.x * w
                     val cy = item.tableZone.y * h
-                    val r = (item.tableZone.radius * minOf(w, h) * 0.86f).coerceIn(13.dp.toPx(), 34.dp.toPx())
 
-                    if (item.id == "tea_tray") {
-                        drawRoundRect(
-                            color = if (active) palette.primaryTint else palette.surfaceCard.copy(alpha = 0.75f),
-                            topLeft = Offset(cx - r * 1.45f, cy - r * 1.05f),
-                            size = Size(r * 2.9f, r * 2.1f),
-                            cornerRadius = CornerRadius(12.dp.toPx()),
+                    if (active) {
+                        drawCircle(
+                            color = palette.primaryContainer.copy(alpha = 0.18f),
+                            radius = nodeR + 4.dp.toPx(),
+                            center = Offset(cx, cy),
                         )
-                        drawRoundRect(
-                            color = if (active) palette.primary else palette.outlineVariant,
-                            topLeft = Offset(cx - r * 1.45f, cy - r * 1.05f),
-                            size = Size(r * 2.9f, r * 2.1f),
-                            cornerRadius = CornerRadius(12.dp.toPx()),
-                            style = Stroke(width = if (active) 2.dp.toPx() else 1.dp.toPx(), pathEffect = if (active) null else dash),
+                    }
+                    drawCircle(
+                        color = if (active) palette.primaryTint else palette.surfaceCard,
+                        radius = nodeR,
+                        center = Offset(cx, cy),
+                    )
+                    drawCircle(
+                        color = if (active) palette.primary else palette.outlineVariant,
+                        radius = nodeR,
+                        center = Offset(cx, cy),
+                        style = Stroke(width = if (active) 2.dp.toPx() else 1.2.dp.toPx()),
+                    )
+
+                    val innerColor = if (active) palette.primary else palette.outline
+                    when (item.id) {
+                        "gaiwan" -> drawCircle(
+                            color = innerColor,
+                            radius = nodeR * 0.42f,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = 1.2.dp.toPx()),
                         )
-                    } else {
-                        if (active) {
+                        "zisha", "kettle" -> {
                             drawCircle(
-                                color = palette.primaryContainer.copy(alpha = 0.18f),
-                                radius = r + 5.dp.toPx(),
+                                color = innerColor,
+                                radius = nodeR * 0.24f,
                                 center = Offset(cx, cy),
                             )
-                        }
-                        drawCircle(
-                            color = if (active) palette.primaryTint else palette.surfaceCard,
-                            radius = r,
-                            center = Offset(cx, cy),
-                        )
-                        drawCircle(
-                            color = if (active) palette.primary else palette.outlineVariant,
-                            radius = r,
-                            center = Offset(cx, cy),
-                            style = Stroke(width = if (active) 2.dp.toPx() else 1.2.dp.toPx()),
-                        )
-                        // 器皿简化俯视轮廓细节
-                        when (item.id) {
-                            "gaiwan" -> drawCircle(
-                                color = if (active) palette.primary else palette.outline,
-                                radius = r * 0.34f,
-                                center = Offset(cx, cy),
-                                style = Stroke(width = 1.2.dp.toPx()),
-                            )
-                            "zisha", "kettle" -> drawLine(
-                                color = if (active) palette.primary else palette.outline,
-                                start = Offset(cx - r * 0.6f, cy),
-                                end = Offset(cx - r * 1.25f, cy - r * 0.25f),
-                                strokeWidth = 2.dp.toPx(),
-                                cap = StrokeCap.Round,
-                            )
-                            "strainer" -> drawLine(
-                                color = if (active) palette.primary else palette.outline,
-                                start = Offset(cx + r * 0.7f, cy),
-                                end = Offset(cx + r * 1.4f, cy),
-                                strokeWidth = 2.dp.toPx(),
+                            drawLine(
+                                color = innerColor,
+                                start = Offset(cx - nodeR * 0.35f, cy),
+                                end = Offset(cx - nodeR * 0.80f, cy - nodeR * 0.25f),
+                                strokeWidth = 1.8.dp.toPx(),
                                 cap = StrokeCap.Round,
                             )
                         }
+                        "strainer" -> {
+                            drawLine(
+                                color = innerColor,
+                                start = Offset(cx - nodeR * 0.5f, cy),
+                                end = Offset(cx + nodeR * 0.5f, cy),
+                                strokeWidth = 1.1.dp.toPx(),
+                            )
+                            drawLine(
+                                color = innerColor,
+                                start = Offset(cx, cy - nodeR * 0.5f),
+                                end = Offset(cx, cy + nodeR * 0.5f),
+                                strokeWidth = 1.1.dp.toPx(),
+                            )
+                        }
+                        "mug", "easy_cup", "pitcher" -> drawArc(
+                            color = innerColor,
+                            startAngle = -45f,
+                            sweepAngle = 90f,
+                            useCenter = false,
+                            topLeft = Offset(cx + nodeR * 0.12f, cy - nodeR * 0.42f),
+                            size = Size(nodeR * 0.6f, nodeR * 0.84f),
+                            style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round),
+                        )
                     }
 
-                    val labelY = if (item.id == "tea_tray") cy + r * 1.08f else cy + r + 2.dp.toPx()
                     val m = textMeasurer.measure(item.tableZone.shortLabel, style = if (active) activeTextStyle else normalTextStyle)
-                    drawText(
-                        m,
-                        topLeft = Offset(
-                            (cx - m.size.width / 2f).coerceIn(4.dp.toPx(), w - m.size.width - 4.dp.toPx()),
-                            labelY.coerceAtMost(h - m.size.height - 2.dp.toPx()),
-                        ),
-                    )
+                    val isLeftZone = item.id == "mug" || item.id == "easy_cup"
+                    val minX = if (isLeftZone) w * 0.03f else w * 0.30f
+                    val maxX = if (isLeftZone) w * 0.25f - m.size.width else w * 0.97f - m.size.width
+                    val tx = (cx - m.size.width / 2f).coerceIn(minX, maxX.coerceAtLeast(minX))
+                    val ty = (cy + nodeR + 2.dp.toPx()).coerceAtMost(h - m.size.height - 2.dp.toPx())
+                    drawText(m, topLeft = Offset(tx, ty))
                 }
             }
         }

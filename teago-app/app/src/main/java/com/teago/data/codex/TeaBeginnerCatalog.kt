@@ -125,7 +125,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "不必单买 · 家里现成带把杯子就能用",
             homeAlternative = "普通办公室马克杯、耐热玻璃水杯（避免用保温杯长时间闷泡绿茶）",
             keyTip = "茶叶泡开后若一直浸在水里会越泡越苦，绿茶以外的茶建议配滤网及时把茶渣拎出。",
-            tableZone = TableZone(x = 0.16f, y = 0.24f, radius = 0.085f, shortLabel = "马克杯"),
+            tableZone = TableZone(x = 0.14f, y = 0.34f, radius = 0.075f, shortLabel = "马克杯"),
             linkedBrewVessel = BrewVessel.MUG,
         ),
         BeginnerVesselItem(
@@ -141,7 +141,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "强烈推荐 · 50 元内最省心的入门第一件专业器具",
             homeAlternative = "普通大杯 + 挂耳/不锈钢滤网（泡够时间手动把滤网提起沥干）",
             keyTip = "按按钮出汤时要尽量把内胆里的茶水滤干净，留底水会导致下一泡提前变苦。",
-            tableZone = TableZone(x = 0.16f, y = 0.56f, radius = 0.085f, shortLabel = "飘逸杯"),
+            tableZone = TableZone(x = 0.14f, y = 0.74f, radius = 0.075f, shortLabel = "飘逸杯"),
         ),
 
         // 2) 功夫核心 4 件（4 件）
@@ -158,7 +158,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "必买核心 · 选 110–130ml、碗沿外翻大一点的白瓷款",
             homeAlternative = "飘逸杯或快客杯（练熟盖碗防烫握法之前可先用快客杯过渡）",
             keyTip = "千万别挑「直口」或太薄的便宜盖碗，挑「撇口（碗沿外翻）」且带碗托的款，捏外沿完全不烫手！",
-            tableZone = TableZone(x = 0.48f, y = 0.38f, radius = 0.095f, shortLabel = "盖碗"),
+            tableZone = TableZone(x = 0.635f, y = 0.55f, radius = 0.08f, shortLabel = "盖碗"),
             linkedBrewVessel = BrewVessel.GAIWAN,
         ),
         BeginnerVesselItem(
@@ -174,7 +174,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "必买核心 · 买玻璃款即可，方便观察汤色",
             homeAlternative = "一只干净的透明玻璃量杯、大口径奶盅或另一只干净大马克杯",
             keyTip = "容量要略大于盖碗（例如 110ml 盖碗配 180–220ml 公道杯），倒满时不易撒。",
-            tableZone = TableZone(x = 0.48f, y = 0.68f, radius = 0.09f, shortLabel = "公道杯"),
+            tableZone = TableZone(x = 0.635f, y = 0.82f, radius = 0.08f, shortLabel = "公道杯"),
         ),
         BeginnerVesselItem(
             id = "tasting_cup",
@@ -189,7 +189,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "必买核心 · 白瓷内壁最显汤色，备 2–4 只即可",
             homeAlternative = "小号玻璃杯、烈酒杯或日常小瓷杯",
             keyTip = "倒茶七分满（俗称「茶七酒八」），留三成杯沿不烫嘴也不易洒。",
-            tableZone = TableZone(x = 0.72f, y = 0.74f, radius = 0.085f, shortLabel = "品茗杯"),
+            tableZone = TableZone(x = 0.86f, y = 0.82f, radius = 0.075f, shortLabel = "品茗杯"),
         ),
         BeginnerVesselItem(
             id = "strainer",
@@ -204,7 +204,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "必买核心 · 十几元买 80–100 目纯不锈钢双层滤网",
             homeAlternative = "厨房极细面粉/豆浆过滤网（先用开水烫净无味即可）",
             keyTip = "每次泡完用清水反冲干净，避免选带木框或胶边难洗死角的款式。",
-            tableZone = TableZone(x = 0.48f, y = 0.54f, radius = 0.065f, shortLabel = "茶滤"),
+            tableZone = TableZone(x = 0.41f, y = 0.82f, radius = 0.075f, shortLabel = "茶滤"),
         ),
 
         // 3) 进阶与茶席工具（6 件）
@@ -221,7 +221,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "可后买 · 新手先用白瓷盖碗认清茶的本味，再考虑紫砂",
             homeAlternative = "白瓷盖碗（泡所有茶都不会串味，且更容易观察茶底）",
             keyTip = "紫砂会吸味，跨香型混泡容易串味（比如刚泡熟普又去泡清香乌龙）；入门慎买低价化工艳色壶。",
-            tableZone = TableZone(x = 0.68f, y = 0.36f, radius = 0.085f, shortLabel = "紫砂壶"),
+            tableZone = TableZone(x = 0.635f, y = 0.26f, radius = 0.08f, shortLabel = "紫砂壶"),
             linkedBrewVessel = BrewVessel.ZISHA,
         ),
         BeginnerVesselItem(
@@ -237,7 +237,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "推荐添置 · 带调温显示的电热水壶能直接省掉温度计",
             homeAlternative = "家用电水壶烧开后，先倒进公道杯晃几秒再倒茶，约降 8–10°C",
             keyTip = "壶嘴细而不断水最关键；若家用普通大嘴烧水壶，倒水时水柱一定要放慢放低。",
-            tableZone = TableZone(x = 0.28f, y = 0.20f, radius = 0.09f, shortLabel = "煮水壶"),
+            tableZone = TableZone(x = 0.41f, y = 0.26f, radius = 0.08f, shortLabel = "煮水壶"),
         ),
         BeginnerVesselItem(
             id = "tea_tray",
@@ -252,7 +252,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "推荐简配 · 新手买一块「干泡壶承 + 茶巾」比买大茶盘省空间且好打理",
             homeAlternative = "小陶瓷浅碟（当壶承）+ 干净纯棉无味小方巾（当茶巾）",
             keyTip = "极简干泡更干净卫生，不用天天刷洗茶盘排水管里的茶垢。",
-            tableZone = TableZone(x = 0.56f, y = 0.48f, radius = 0.14f, shortLabel = "壶承茶盘"),
+            tableZone = TableZone(x = 0.635f, y = 0.405f, radius = 0.12f, shortLabel = "壶承茶盘"),
         ),
         BeginnerVesselItem(
             id = "tea_scoop",
@@ -267,7 +267,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "可后买 · 买 0.1g 精度迷你电子秤比茶则更实用",
             homeAlternative = "干净干燥的白瓷小碟子（当茶荷）+ 洁净塑料/不锈钢小勺",
             keyTip = "如果直接用手抓茶叶伸进茶罐，手上的水分和护手霜味道极易让整罐茶受潮串味。",
-            tableZone = TableZone(x = 0.82f, y = 0.30f, radius = 0.08f, shortLabel = "茶荷茶则"),
+            tableZone = TableZone(x = 0.86f, y = 0.26f, radius = 0.075f, shortLabel = "茶荷茶则"),
         ),
         BeginnerVesselItem(
             id = "tea_tongs",
@@ -282,7 +282,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "可后买 · 单独喝茶用公道杯倒水洗杯即可，待客时再配",
             homeAlternative = "一双专门用于茶桌的干净筷子或食品夹",
             keyTip = "木竹茶夹每次用完擦干晾透，防止发霉起黑斑。",
-            tableZone = TableZone(x = 0.84f, y = 0.50f, radius = 0.075f, shortLabel = "茶夹"),
+            tableZone = TableZone(x = 0.86f, y = 0.55f, radius = 0.075f, shortLabel = "茶夹"),
         ),
         BeginnerVesselItem(
             id = "tea_needle",
@@ -297,7 +297,7 @@ object TeaBeginnerCatalog {
             buyAdvice = "看喝什么茶 · 喝茶饼必买茶针；干泡桌面用建水接废水",
             homeAlternative = "建水可用家里的大碗/闲置陶碗代替；撬硬饼不要用水果尖刀硬捅以防伤手",
             keyTip = "撬茶饼口诀：从茶饼侧面「平着」插入分层剥离，千万别从正面往下猛戳（容易戳穿手心且碎成末）。",
-            tableZone = TableZone(x = 0.24f, y = 0.80f, radius = 0.085f, shortLabel = "茶针/建水"),
+            tableZone = TableZone(x = 0.41f, y = 0.55f, radius = 0.075f, shortLabel = "茶针/建水"),
         ),
     )
 

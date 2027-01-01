@@ -19,9 +19,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -236,107 +238,165 @@ private fun VesselsGuideTab(
     onSelectVessel: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    var showTableMap by remember { mutableStateOf(false) }
+    var selectedTier by remember { mutableStateOf<BeginnerVesselTier?>(null) }
+
+    val visibleVessels = remember(selectedTier) {
+        if (selectedTier == null) TeaBeginnerCatalog.vessels
+        else TeaBeginnerCatalog.vessels.filter { it.tier == selectedTier }
+    }
+    val pickerListState = rememberLazyListState()
+    val detailScrollState = rememberScrollState()
+
+    LaunchedEffect(selectedVessel.id, visibleVessels) {
+        val idx = visibleVessels.indexOfFirst { it.id == selectedVessel.id }
+        if (idx >= 0) {
+            pickerListState.animateScrollToItem(idx)
+        }
+    }
+
+    LaunchedEffect(selectedVessel.id) {
+        detailScrollState.scrollTo(0)
+    }
+
+    Column(
         modifier = modifier.fillMaxSize(),
     ) {
-        item(key = "table_map") {
-            InteractiveTeaTableMap(
-                vessels = TeaBeginnerCatalog.vessels,
-                selectedVesselId = selectedVessel.id,
-                onSelectVessel = onSelectVessel,
-            )
+        // 层 1：顶部固定双切舞台（3D/结构图 ↔ 俯视茶席，永远不滚出屏幕）
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            if (showTableMap) {
+                InteractiveTeaTableMap(
+                    vessels = TeaBeginnerCatalog.vessels,
+                    selectedVesselId = selectedVessel.id,
+                    onSelectVessel = { id ->
+                        if (id == selectedVessel.id) {
+                            showTableMap = false
+                        } else {
+                            onSelectVessel(id)
+                        }
+                    },
+                    onSwitchTo3D = { showTableMap = false },
+                )
+            } else {
+                TeaVessel3DStage(
+                    vesselId = selectedVessel.id,
+                    supports3D = selectedVessel.supports3D,
+                    supportsExplode = selectedVessel.supportsExplode,
+                    explodeHint = selectedVessel.explodeHint,
+                    onSwitchToTableMap = { showTableMap = true },
+                )
+            }
         }
 
-        item(key = "stage_3d") {
-            TeaVessel3DStage(
-                vesselId = selectedVessel.id,
-                supports3D = selectedVessel.supports3D,
-                supportsExplode = selectedVessel.supportsExplode,
-                explodeHint = selectedVessel.explodeHint,
-            )
-        }
+        // 层 2：紧贴舞台下方的固定两行快选条（点击名称立刻切换上方 3D）
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                VesselTierChip(
+                    label = "全部 ${TeaBeginnerCatalog.vessels.size}",
+                    selected = selectedTier == null,
+                    onClick = { selectedTier = null },
+                )
+                BeginnerVesselTier.entries.forEach { tier ->
+                    val count = TeaBeginnerCatalog.vessels.count { it.tier == tier }
+                    VesselTierChip(
+                        label = "${tier.label} $count",
+                        selected = selectedTier == tier,
+                        onClick = { selectedTier = if (selectedTier == tier) null else tier },
+                    )
+                }
+            }
 
-        item(key = "selected_vessel_card") {
-            VesselDetailInfoCard(vessel = selectedVessel)
-        }
-
-        BeginnerVesselTier.entries.forEach { tier ->
-            val group = TeaBeginnerCatalog.vessels.filter { it.tier == tier }
-            item(key = "tier_${tier.name}") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            LazyRow(
+                state = pickerListState,
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                items(visibleVessels, key = { it.id }) { item ->
+                    val active = item.id == selectedVessel.id
+                    Surface(
+                        color = if (active) TeaGoColors.PrimaryContainer else TeaGoColors.SurfaceCard,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (active) TeaGoColors.PrimaryContainer else TeaGoColors.Border,
+                        ),
+                        modifier = Modifier.clickable {
+                            onSelectVessel(item.id)
+                            showTableMap = false
+                        },
                     ) {
-                        Text(tier.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
-                        Text("· ${tier.subtitle}", fontSize = 11.sp, color = TeaGoColors.TextMuted)
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        group.forEach { item ->
-                            val active = item.id == selectedVessel.id
-                            Surface(
-                                color = if (active) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceCard,
-                                shape = RoundedCornerShape(TeaGoRadii.Control),
-                                border = BorderStroke(
-                                    width = if (active) 1.5.dp else 1.dp,
-                                    color = if (active) TeaGoColors.PrimaryContainer else TeaGoColors.Border,
-                                ),
-                                modifier = Modifier
-                                    .widthIn(min = 136.dp, max = 166.dp)
-                                    .clickable { onSelectVessel(item.id) },
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            text = item.tableZone.shortLabel,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (active) TeaGoColors.Primary else TeaGoColors.TextPrimary,
-                                        )
-                                        if (item.supports3D) {
-                                            Surface(
-                                                color = if (active) TeaGoColors.PrimaryContainer else TeaGoColors.SurfaceContainer,
-                                                shape = RoundedCornerShape(4.dp),
-                                            ) {
-                                                Text(
-                                                    text = if (item.supportsExplode) "3D 拆解" else "3D",
-                                                    fontSize = 9.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = if (active) Color.White else TeaGoColors.TextSecondary,
-                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Text(
-                                        text = item.oneLiner,
-                                        fontSize = 10.sp,
-                                        color = TeaGoColors.TextSecondary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                        lineHeight = 14.sp,
-                                    )
-                                }
+                        Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = item.tableZone.shortLabel,
+                                fontSize = 12.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = if (active) Color.White else TeaGoColors.TextPrimary,
+                            )
+                            if (item.supports3D) {
+                                Text(
+                                    text = if (item.supportsExplode) "3D·拆" else "3D",
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (active) Color.White.copy(alpha = 0.85f) else TeaGoColors.Primary,
+                                )
                             }
                         }
                     }
                 }
             }
         }
+
+        // 层 3：下方独立滚动详情卡
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(detailScrollState)
+                .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 24.dp),
+        ) {
+            VesselDetailInfoCard(vessel = selectedVessel)
+        }
+    }
+}
+
+@Composable
+private fun VesselTierChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        color = if (selected) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceLow,
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(1.dp, if (selected) TeaGoColors.PrimaryContainer else TeaGoColors.Border),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+        )
     }
 }
 
