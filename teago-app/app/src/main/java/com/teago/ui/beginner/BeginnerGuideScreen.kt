@@ -7,8 +7,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -64,8 +63,8 @@ import com.teago.ui.theme.TeaGoTypographyTokens
 /**
  * 独立全屏「新手泡茶指南」专题页：
  * - Tab 0「认器皿 (12)」：俯视茶席交互摆台 + 纯 Compose 3D 旋转/拆解舞台 + 12 件器皿三档分级卡；
- * - Tab 1「懂流程」：懒人泡/功夫泡双路径 + 7 大茶类实时参数联动 + 一键带参数去茶桌计时；
- * - Tab 2「不踩坑」：盖碗三指防烫图解 + 无秤/无温度计土办法 + 6 大踩坑翻车速救。
+ * - Tab 1「懂流程」：顶部固定交互式泡茶流程动画剧场 + 懒人泡/功夫泡双路径 + 7 大茶类实时联动 + 一键带参数去茶桌计时；
+ * - Tab 2「不踩坑」：盖碗三指防烫动态对比 + 看水泡判水温互动模拟器 + 无秤/无温度计土办法 + 6 大踩坑速救。
  */
 @Composable
 fun BeginnerGuideScreen(
@@ -460,7 +459,6 @@ private fun InfoLineBlock(label: String, body: String) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BrewFlowGuideTab(
     selectedPath: BeginnerBrewPath,
@@ -473,54 +471,98 @@ private fun BrewFlowGuideTab(
     val steps = remember(selectedPath, selectedCategory) {
         TeaBeginnerCatalog.buildStepsFor(selectedPath, selectedCategory)
     }
+    var activeStepIndex by remember(selectedPath, selectedCategory) { mutableIntStateOf(0) }
+    val safeStepIndex = activeStepIndex.coerceIn(0, (steps.size - 1).coerceAtLeast(0))
+    val stepListState = rememberLazyListState()
+
+    LaunchedEffect(safeStepIndex, selectedPath, selectedCategory) {
+        if (steps.isNotEmpty()) {
+            // +1 跳过首项参数摘要卡，仅在目标步骤卡片不在可见区时温和滚入视野
+            val targetItemIndex = safeStepIndex + 1
+            val visibleIndices = stepListState.layoutInfo.visibleItemsInfo.map { it.index }
+            if (targetItemIndex !in visibleIndices) {
+                stepListState.animateScrollToItem(targetItemIndex)
+            }
+        }
+    }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxSize(),
     ) {
-        // 1. 泡法路径切换
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            BeginnerBrewPath.entries.forEach { path ->
-                val active = selectedPath == path
-                Surface(
-                    color = if (active) TeaGoColors.PrimaryTint else TeaGoColors.SurfaceCard,
-                    shape = RoundedCornerShape(TeaGoRadii.Control),
-                    border = BorderStroke(
-                        width = if (active) 1.5.dp else 1.dp,
-                        color = if (active) TeaGoColors.PrimaryContainer else TeaGoColors.Border,
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onSelectPath(path) },
+        // 层 1：顶部固定交互式泡茶流程动画剧场
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            TeaBrewFlowAnimationStage(
+                path = selectedPath,
+                category = selectedCategory,
+                recipe = recipe,
+                steps = steps,
+                activeStepIndex = safeStepIndex,
+                onSelectStep = { idx ->
+                    activeStepIndex = idx.coerceIn(0, (steps.size - 1).coerceAtLeast(0))
+                },
+            )
+        }
+
+        // 层 2：紧贴舞台下方的紧凑泡法路径 + 7 大茶类横滑胶囊条
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Surface(
+                color = TeaGoColors.SurfaceContainer,
+                shape = RoundedCornerShape(TeaGoRadii.Control),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = path.label,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (active) TeaGoColors.Primary else TeaGoColors.TextPrimary,
-                        )
-                        Text(
-                            text = path.subtitle,
-                            fontSize = 10.sp,
-                            color = TeaGoColors.TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    BeginnerBrewPath.entries.forEach { path ->
+                        val active = selectedPath == path
+                        Surface(
+                            color = if (active) TeaGoColors.SurfaceCard else Color.Transparent,
+                            shape = RoundedCornerShape(8.dp),
+                            border = if (active) BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.45f)) else null,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable {
+                                    activeStepIndex = 0
+                                    onSelectPath(path)
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = path.label,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (active) TeaGoColors.Primary else TeaGoColors.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        // 2. 选择你手头的茶类
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("选你手头正在泡的茶类（自动联动参数）", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = TeaGoColors.TextSecondary)
-            FlowRow(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 TeaCategory.entries.forEach { category ->
                     val active = selectedCategory == category
@@ -529,7 +571,10 @@ private fun BrewFlowGuideTab(
                         color = if (active) catColors.background else TeaGoColors.SurfaceCard,
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(1.dp, if (active) catColors.text else TeaGoColors.Border),
-                        modifier = Modifier.clickable { onSelectCategory(category) },
+                        modifier = Modifier.clickable {
+                            activeStepIndex = 0
+                            onSelectCategory(category)
+                        },
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -554,101 +599,142 @@ private fun BrewFlowGuideTab(
             }
         }
 
-        // 3. 当前茶类核心参数摘要卡
-        Surface(
-            color = TeaGoColors.PrimaryTint,
-            shape = RoundedCornerShape(TeaGoRadii.Card),
-            border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.28f)),
-            modifier = Modifier.fillMaxWidth(),
+        // 层 3：下方独立滚动参数卡与分步时间轴（点击步卡联动上方动画）
+        LazyColumn(
+            state = stepListState,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
         ) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
+            item(key = "recipe_summary") {
+                Surface(
+                    color = TeaGoColors.PrimaryTint,
+                    shape = RoundedCornerShape(TeaGoRadii.Card),
+                    border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.28f)),
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = "${recipe.category.label} · 傻瓜参数",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TeaGoColors.Primary,
-                    )
-                    Surface(
-                        color = if (recipe.needRinse) TeaGoColors.SecondaryTint else TeaGoColors.SurfaceCard,
-                        shape = RoundedCornerShape(50),
-                    ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "${recipe.category.label} · 傻瓜参数",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TeaGoColors.Primary,
+                            )
+                            Surface(
+                                color = if (recipe.needRinse) TeaGoColors.SecondaryTint else TeaGoColors.SurfaceCard,
+                                shape = RoundedCornerShape(50),
+                            ) {
+                                Text(
+                                    text = if (recipe.needRinse) "建议 5s 润茶" else "免洗茶直接喝",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (recipe.needRinse) TeaGoColors.Secondary else TeaGoColors.Primary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
                         Text(
-                            text = if (recipe.needRinse) "建议 5s 润茶" else "免洗茶直接喝",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (recipe.needRinse) TeaGoColors.Secondary else TeaGoColors.Primary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            text = "水温 ${recipe.waterTempC} · 投茶 ${if (selectedPath == BeginnerBrewPath.LAZY) recipe.lazyDosage else recipe.gongfuDosage} · 首泡 ${recipe.firstSteepSec}s",
+                            style = TeaGoTypographyTokens.MonoTabular,
+                            fontSize = 11.sp,
+                            color = TeaGoColors.TextPrimary,
+                        )
+                        Text(
+                            text = "核心口诀：${recipe.oneLineKey}",
+                            fontSize = 11.sp,
+                            color = TeaGoColors.TextSecondary,
                         )
                     }
                 }
-                Text(
-                    text = "水温 ${recipe.waterTempC} · 投茶 ${if (selectedPath == BeginnerBrewPath.LAZY) recipe.lazyDosage else recipe.gongfuDosage} · 首泡 ${recipe.firstSteepSec}s",
-                    style = TeaGoTypographyTokens.MonoTabular,
-                    fontSize = 11.sp,
-                    color = TeaGoColors.TextPrimary,
-                )
-                Text(
-                    text = "核心口诀：${recipe.oneLineKey}",
-                    fontSize = 11.sp,
-                    color = TeaGoColors.TextSecondary,
-                )
             }
-        }
 
-        // 4. 分步动作时间轴卡片
-        steps.forEach { step ->
-            Surface(
-                color = TeaGoColors.SurfaceCard,
-                shape = RoundedCornerShape(TeaGoRadii.Card),
-                border = BorderStroke(1.dp, TeaGoColors.Border),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Top,
+            itemsIndexed(
+                items = steps,
+                key = { _, step -> "${selectedPath.name}_${step.stepNumber}" },
+            ) { idx, step ->
+                val isDemonstrating = idx == safeStepIndex
+                Surface(
+                    color = if (isDemonstrating) TeaGoColors.PrimaryTint.copy(alpha = 0.42f) else TeaGoColors.SurfaceCard,
+                    shape = RoundedCornerShape(TeaGoRadii.Card),
+                    border = BorderStroke(
+                        width = if (isDemonstrating) 1.5.dp else 1.dp,
+                        color = if (isDemonstrating) TeaGoColors.PrimaryContainer else TeaGoColors.Border,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { activeStepIndex = idx },
                 ) {
-                    Surface(
-                        color = TeaGoColors.PrimaryContainer,
-                        shape = CircleShape,
-                        modifier = Modifier.size(24.dp),
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = step.stepNumber.toString(),
-                                style = TeaGoTypographyTokens.MonoTabular,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                            )
+                        Surface(
+                            color = if (isDemonstrating) TeaGoColors.Primary else TeaGoColors.PrimaryContainer,
+                            shape = CircleShape,
+                            modifier = Modifier.size(24.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = step.stepNumber.toString(),
+                                    style = TeaGoTypographyTokens.MonoTabular,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                )
+                            }
                         }
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Text(step.title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TeaGoColors.TextPrimary)
-                        Surface(color = TeaGoColors.SecondaryTint, shape = RoundedCornerShape(6.dp)) {
-                            Text(
-                                text = step.highlightChip,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = TeaGoColors.Secondary,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                            )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = step.title,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TeaGoColors.TextPrimary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (isDemonstrating) {
+                                    Surface(color = TeaGoColors.PrimaryTint, shape = RoundedCornerShape(50)) {
+                                        Text(
+                                            text = "演示中",
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = TeaGoColors.Primary,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            Surface(color = TeaGoColors.SecondaryTint, shape = RoundedCornerShape(6.dp)) {
+                                Text(
+                                    text = step.highlightChip,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TeaGoColors.Secondary,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                )
+                            }
+                            Text(step.actionDesc, fontSize = 12.sp, color = TeaGoColors.TextPrimary, lineHeight = 18.sp)
+                            Text("注意：${step.cautionNote}", fontSize = 11.sp, color = TeaGoColors.TextMuted, lineHeight = 15.sp)
                         }
-                        Text(step.actionDesc, fontSize = 12.sp, color = TeaGoColors.TextPrimary, lineHeight = 18.sp)
-                        Text("注意：${step.cautionNote}", fontSize = 11.sp, color = TeaGoColors.TextMuted, lineHeight = 15.sp)
                     }
                 }
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
     }
 }
 
@@ -699,6 +785,10 @@ private fun PitfallsGuideTab(modifier: Modifier = Modifier) {
                     Text(hack.method, fontSize = 12.sp, color = TeaGoColors.TextPrimary, lineHeight = 17.sp)
                     Text("原理：${hack.whyUseful}", fontSize = 11.sp, color = TeaGoColors.TextMuted, lineHeight = 15.sp)
                 }
+            }
+            if (hack.id == "hack_bubbles") {
+                Spacer(modifier = Modifier.height(10.dp))
+                WaterTempBubbleSimulator()
             }
         }
 

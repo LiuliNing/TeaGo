@@ -1,5 +1,9 @@
 package com.teago.ui.beginner
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -20,11 +24,13 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -50,9 +56,13 @@ import com.teago.ui.theme.TeaGoColors
 import com.teago.ui.theme.TeaGoRadii
 import com.teago.ui.theme.TeaGoTypographyTokens
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * 纯 Kotlin 三维空间向量（单位：归一化器皿坐标系，Y 轴向上为正）。
@@ -669,10 +679,26 @@ fun TeaVessel3DStage(
     }
 
     val mesh = remember(vesselId) { TeaVessel3DMeshFactory.buildMesh(vesselId) }
-    var yawDeg by remember(vesselId) { mutableFloatStateOf(mesh.defaultYawDeg) }
-    var pitchDeg by remember(vesselId) { mutableFloatStateOf(mesh.defaultPitchDeg) }
-    var explodeProgress by remember(vesselId) { mutableFloatStateOf(0f) }
+    val yawAnim = remember(vesselId) { Animatable(mesh.defaultYawDeg - 26f) }
+    val pitchAnim = remember(vesselId) { Animatable(mesh.defaultPitchDeg) }
+    val explodeAnim = remember(vesselId) { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    var motionJob by remember(vesselId) { mutableStateOf<Job?>(null) }
     var wireframeOnly by remember { mutableStateOf(false) }
+
+    // 切换器皿时轻缓旋入默认角度，提示支持 360° 手势旋转
+    LaunchedEffect(vesselId) {
+        motionJob?.cancel()
+        yawAnim.snapTo(mesh.defaultYawDeg - 26f)
+        yawAnim.animateTo(
+            targetValue = mesh.defaultYawDeg,
+            animationSpec = tween(durationMillis = 850, easing = FastOutSlowInEasing),
+        )
+    }
+
+    val yawDeg = yawAnim.value
+    val pitchDeg = pitchAnim.value
+    val explodeProgress = explodeAnim.value
 
     val palette = LocalTeaGoPalette.current
     val textMeasurer = rememberTextMeasurer()
@@ -705,10 +731,54 @@ fun TeaVessel3DStage(
                     .fillMaxWidth()
                     .weight(1f)
                     .pointerInput(vesselId) {
-                        detectDragGestures { change, dragAmount ->
+                        var velX = 0f
+                        var velY = 0f
+                        fun launchInertia() {
+                            if (abs(velX) <= 0.25f && abs(velY) <= 0.25f) return
+                            motionJob?.cancel()
+                            motionJob = scope.launch {
+                                var vx = velX.coerceIn(-12f, 12f)
+                                var vy = velY.coerceIn(-8f, 8f)
+                                var lastNanos = 0L
+                                while (abs(vx) > 0.08f || abs(vy) > 0.08f) {
+                                    withFrameNanos { frameNanos ->
+                                        if (lastNanos == 0L) {
+                                            lastNanos = frameNanos
+                                        } else {
+                                            val dtFrames = ((frameNanos - lastNanos) / 16_670_000f).coerceIn(0.2f, 3f)
+                                            lastNanos = frameNanos
+                                            val nextYaw = yawAnim.value + vx * dtFrames
+                                            val nextPitch = (pitchAnim.value + vy * dtFrames).coerceIn(-48f, 62f)
+                                            val decay = 0.90f.pow(dtFrames)
+                                            vx *= decay
+                                            vy *= decay
+                                            launch {
+                                                yawAnim.snapTo(nextYaw)
+                                                pitchAnim.snapTo(nextPitch)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        detectDragGestures(
+                            onDragStart = {
+                                motionJob?.cancel()
+                                velX = 0f
+                                velY = 0f
+                            },
+                            onDragEnd = { launchInertia() },
+                            onDragCancel = { launchInertia() },
+                        ) { change, dragAmount ->
                             change.consume()
-                            yawDeg = (yawDeg + dragAmount.x * 0.65f) % 360f
-                            pitchDeg = (pitchDeg + dragAmount.y * 0.45f).coerceIn(-48f, 62f)
+                            val dx = dragAmount.x * 0.65f
+                            val dy = dragAmount.y * 0.45f
+                            velX = velX * 0.35f + dx * 0.65f
+                            velY = velY * 0.35f + dy * 0.65f
+                            scope.launch {
+                                yawAnim.snapTo(yawAnim.value + dx)
+                                pitchAnim.snapTo((pitchAnim.value + dy).coerceIn(-48f, 62f))
+                            }
                         }
                     },
             ) {
@@ -936,9 +1006,21 @@ fun TeaVessel3DStage(
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(1.dp, TeaGoColors.Border),
                         modifier = Modifier.clickable {
-                            yawDeg = mesh.defaultYawDeg
-                            pitchDeg = mesh.defaultPitchDeg
-                            explodeProgress = 0f
+                            motionJob?.cancel()
+                            motionJob = scope.launch {
+                                val cur = yawAnim.value
+                                val diff = ((mesh.defaultYawDeg - cur) % 360f).let { d ->
+                                    when {
+                                        d > 180f -> d - 360f
+                                        d < -180f -> d + 360f
+                                        else -> d
+                                    }
+                                }
+                                val resetSpec = spring<Float>(dampingRatio = 0.82f, stiffness = 280f)
+                                launch { yawAnim.animateTo(cur + diff, resetSpec) }
+                                launch { pitchAnim.animateTo(mesh.defaultPitchDeg, resetSpec) }
+                                launch { explodeAnim.animateTo(0f, resetSpec) }
+                            }
                         },
                     ) {
                         Text(
@@ -970,7 +1052,9 @@ fun TeaVessel3DStage(
                     )
                     Slider(
                         value = explodeProgress,
-                        onValueChange = { explodeProgress = it },
+                        onValueChange = { target ->
+                            scope.launch { explodeAnim.snapTo(target) }
+                        },
                         colors = SliderDefaults.colors(
                             thumbColor = TeaGoColors.PrimaryContainer,
                             activeTrackColor = TeaGoColors.PrimaryContainer,
@@ -986,6 +1070,28 @@ fun TeaVessel3DStage(
                         fontSize = 10.sp,
                         color = TeaGoColors.TextMuted,
                     )
+                    Surface(
+                        color = TeaGoColors.PrimaryTint,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, TeaGoColors.PrimaryContainer.copy(alpha = 0.35f)),
+                        modifier = Modifier.clickable {
+                            val target = if (explodeProgress >= 0.5f) 0f else 1f
+                            scope.launch {
+                                explodeAnim.animateTo(
+                                    targetValue = target,
+                                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 260f),
+                                )
+                            }
+                        },
+                    ) {
+                        Text(
+                            text = if (explodeProgress >= 0.5f) "合拢" else "拆开",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TeaGoColors.Primary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
                 }
             }
         }

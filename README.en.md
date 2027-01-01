@@ -99,6 +99,7 @@ TeaGo/
 
 ## 🙏 Credits & Documentation
 
+- **Tea Atlas Bibliography**: The Tea Atlas taxonomy, origin notes, and baseline brewing references in TeaGo Codex are gratefully credited to *Chinese Tea Atlas* (*《中国茶图鉴》*) by **Li Tao (李韬)**, Jiangsu Phoenix Science and Technology Press, March 2021 (ISBN `978-7-5713-1380-7`). This repository ships only objective condensed entries and a local parser script (no book text or artwork is redistributed); please support the author by purchasing the official edition.
 - **Tea Science Attribution**: The 7 deep-science essays, Oxidation Spectrum, Phenol/Amino Ratio Slider, and 16 myth fact-checks in TeaGo Codex are adapted with gratitude from [AetheriaCosmi/tea-culture](https://github.com/AetheriaCosmi/tea-culture).
 
 | Module / Doc | Summary | Version | Link |

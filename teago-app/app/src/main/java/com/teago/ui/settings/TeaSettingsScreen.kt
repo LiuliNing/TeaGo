@@ -91,7 +91,7 @@ private const val URL_RELEASES = "https://github.com/LiuliNing/TeaGo/releases/la
  * TeaGo 全屏设置与关于中心：
  * - 分段 0「AI 配置」：双通道配置（识图 Vision + 问茶 DeepSeek 与多维度评茶师提示词）；
  * - 分段 1「外观配色」：浅/深色「墨松茶室」、6 套茶席预设、自定义主色 HSV/HEX 与页面底色风格；
- * - 分段 2「关于 TeaGo」：品牌简介、本地数据概览与安全清缓存、产品向版本历程、参考国标与隐私声明、项目外链与 GPL-3.0 协议。
+ * - 分段 2「关于 TeaGo」：品牌简介、本地数据概览与安全清缓存、产品向版本历程、参考国标、书目致谢与隐私声明、项目外链与 GPL-3.0 协议。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -809,11 +809,23 @@ fun TeaSettingsScreen(
                     }
                 }
 
-                // 4. 参考国家标准与隐私声明
-                SettingsCard(title = "参考国家标准与隐私说明", subtitle = null) {
+                // 4. 参考标准、书目致谢与隐私声明
+                SettingsCard(title = "参考标准、书目致谢与隐私说明", subtitle = null) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "• 审评与分类依据：GB/T 23776-2018《茶叶感官审评方法》、GB/T 30766-2014《茶叶分类》、GB/T 22111-2008《地理标志产品 普洱茶》、GB/T 14487-2017《茶叶感官审评术语》、T/CTSS 58-2022《中国茶风味轮》与 GB/T 30375-2026《茶叶贮存》。",
+                            fontSize = 11.sp,
+                            color = TeaGoColors.TextSecondary,
+                            lineHeight = 16.sp,
+                        )
+                        Text(
+                            text = "• 参考书目致谢：名茶图鉴分类体系、产区与基础冲泡参考致谢李韬著《中国茶图鉴》（江苏凤凰科学技术出版社，2021 年 3 月，ISBN 978-7-5713-1380-7）。仓库仅内置客观精简词条与本地解析脚本，支持正版请购买原书。",
+                            fontSize = 11.sp,
+                            color = TeaGoColors.TextSecondary,
+                            lineHeight = 16.sp,
+                        )
+                        Text(
+                            text = "• 开源茶学致谢：茶谱「茶学深读」「氧化光谱仪」「酚氨比标尺」与「16 条茶学祛魅」整理参考开源项目 AetheriaCosmi/tea-culture。",
                             fontSize = 11.sp,
                             color = TeaGoColors.TextSecondary,
                             lineHeight = 16.sp,

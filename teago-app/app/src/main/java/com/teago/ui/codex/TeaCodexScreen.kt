@@ -57,10 +57,10 @@ import com.teago.ui.theme.TeaGoTypographyTokens
 
 /**
  * 底栏 Tab 3「茶谱」页面（4 段知识体系）：
- * 1) AI 问茶（DeepSeek 多维度评茶顾问 + `@引用茶卡`）；
- * 2) 名茶图鉴（对齐 OB 分类层级：大类 + 二级子类 + 顶部茶类工艺概述卡 + 茶柜点亮收集）；
- * 3) 国标速查（32 份国家标准结构化速查：茶叶分类 / 11 类权数与冲泡 / 28 项单品国标 / 贮存规范 / 风味词典）；
- * 4) 茶学速读（合并茶学实验室与深读 + 16 条茶学祛魅）。
+ * 1) 名茶图鉴（对齐 OB 分类层级：大类 + 二级子类 + 顶部茶类工艺概述卡 + 茶柜点亮收集）；
+ * 2) 国标速查（32 份国家标准结构化速查：茶叶分类 / 11 类权数与冲泡 / 28 项单品国标 / 贮存规范 / 风味词典）；
+ * 3) 茶学速读（合并茶学实验室与深读 + 16 条茶学祛魅）；
+ * 4) AI 问茶（DeepSeek 多维度评茶顾问 + `@引用茶卡`）。
  */
 @Composable
 fun TeaCodexScreen(
@@ -150,12 +150,12 @@ fun TeaCodexScreen(
                 color = TeaGoColors.PrimaryTint,
                 shape = RoundedCornerShape(50),
                 modifier = Modifier.clickable {
-                    modeTab = 1
+                    modeTab = 0
                     onlyLit = !onlyLit
                 },
             ) {
                 Text(
-                    text = if (onlyLit && modeTab == 1) "已点亮 $totalLitSpecies · 仅看点亮" else "已点亮 $totalLitSpecies/${allEntries.size}",
+                    text = if (onlyLit && modeTab == 0) "已点亮 $totalLitSpecies · 仅看点亮" else "已点亮 $totalLitSpecies/${allEntries.size}",
                     style = TeaGoTypographyTokens.MonoTabular,
                     fontSize = 11.sp,
                     color = TeaGoColors.Primary,
@@ -173,7 +173,7 @@ fun TeaCodexScreen(
                 .padding(horizontal = 16.dp),
         ) {
             Row(modifier = Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                listOf("AI 问茶", "名茶图鉴", "国标速查", "茶学速读").forEachIndexed { idx, label ->
+                listOf("名茶图鉴", "国标速查", "茶学速读", "AI 问茶").forEachIndexed { idx, label ->
                     val selected = modeTab == idx
                     Surface(
                         color = if (selected) TeaGoColors.PrimaryContainer else Color.Transparent,
@@ -198,16 +198,7 @@ fun TeaCodexScreen(
         }
 
         when (modeTab) {
-            0 -> CodexAiChatTab(
-                aiSettings = aiSettings,
-                aiAdvisorService = aiAdvisorService,
-                globalChatStore = globalChatStore,
-                teaRepository = teaRepository,
-                activeTeas = activeTeas,
-                onOpenAiSettings = onOpenAiSettings,
-            )
-
-            1 -> {
+            0 -> {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
@@ -361,9 +352,9 @@ fun TeaCodexScreen(
                 }
             }
 
-            2 -> CodexGbStandardsTabContent()
+            1 -> CodexGbStandardsTabContent()
 
-            else -> Column(modifier = Modifier.fillMaxSize()) {
+            2 -> Column(modifier = Modifier.fillMaxSize()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -398,6 +389,15 @@ fun TeaCodexScreen(
                     CodexMythsTabContent()
                 }
             }
+
+            else -> CodexAiChatTab(
+                aiSettings = aiSettings,
+                aiAdvisorService = aiAdvisorService,
+                globalChatStore = globalChatStore,
+                teaRepository = teaRepository,
+                activeTeas = activeTeas,
+                onOpenAiSettings = onOpenAiSettings,
+            )
         }
     }
 }
