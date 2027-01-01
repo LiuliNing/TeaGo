@@ -1,10 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/assets/teago-banner-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="site/assets/teago-banner-light.svg" />
-  <img alt="TeaGo — Warm Paper and Celadon Tea Journal" src="site/assets/teago-banner-light.svg" width="100%" />
-</picture>
+<img alt="TeaGo — Warm Paper and Celadon Tea Journal" src="site/assets/teago-banner-light.svg" width="100%" />
 
 <br />
 
